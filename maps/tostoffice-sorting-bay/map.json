@@ -1,0 +1,138 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "tostoffice-sorting-bay",
+  "name": "\u00a9TostOffice Sorting Bay",
+  "author": "\u00a9\u20acvO Architecture",
+  "dimensions": {
+    "width": 1920,
+    "height": 1080,
+    "openCeiling": true
+  },
+  "layers": {
+    "terrain": {
+      "src": "terrain.png",
+      "alphaThreshold": 128,
+      "scorchColor": "#1a1408",
+      "rimGlowColor": "#ffd23e",
+      "craterScale": 1.0
+    },
+    "backgrounds": [
+      {
+        "src": "bg-sky.webp",
+        "parallaxX": 0.15,
+        "parallaxY": 0.1,
+        "opacity": 1.0
+      },
+      {
+        "src": "bg-mid.webp",
+        "parallaxX": 0.4,
+        "parallaxY": 0.25,
+        "opacity": 0.9
+      }
+    ],
+    "foregroundOverlay": null
+  },
+  "physics": {
+    "gravity": 0.25,
+    "windMin": -0.35,
+    "windMax": 0.35,
+    "friction": 0.85,
+    "defaultRetreatSeconds": 3.0,
+    "closeRangeRetreatSeconds": 5.0
+  },
+  "hazard": {
+    "type": "water",
+    "waterY": 1020,
+    "colorTop": "#00a8ff",
+    "colorBottom": "#04122e",
+    "suddenDeathRisePerTurn": 24
+  },
+  "duck": {
+    "enabled": true,
+    "anchorX": 960,
+    "anchorY": 340,
+    "patrolRadiusX": 180,
+    "oscillationAmpY": 28,
+    "raedonFreqHz": 0.45,
+    "shockPool": [
+      "bull_run",
+      "hollywood_accounting",
+      "sundown_harvest",
+      "beige_bag_freeze",
+      "mayonnaise_slide",
+      "karmamoral_audit"
+    ]
+  },
+  "spawns": {
+    "teamA": [
+      {
+        "x": 320,
+        "y": 540
+      },
+      {
+        "x": 510,
+        "y": 420
+      }
+    ],
+    "teamB": [
+      {
+        "x": 1580,
+        "y": 540
+      },
+      {
+        "x": 1390,
+        "y": 440
+      }
+    ],
+    "crateDropXBounds": [
+      260,
+      1660
+    ]
+  },
+  "specialZones": [
+    {
+      "type": "conveyor",
+      "bounds": {
+        "x": 120,
+        "y": 300,
+        "w": 780,
+        "h": 24
+      },
+      "shiftPxPerTurn": 45
+    },
+    {
+      "type": "conveyor",
+      "bounds": {
+        "x": 1020,
+        "y": 520,
+        "w": 780,
+        "h": 24
+      },
+      "shiftPxPerTurn": -45
+    }
+  ],
+  "audioTheme": {
+    "ambientHumHz": 72,
+    "reverbMix": 0.35
+  },
+  "backgroundOptions": {
+    "note": "Swap-in backgrounds from Terrence's studio images. Defaults (bg-sky/bg-mid in layers) stay as-is unless he says swap.",
+    "swapPath": "../bridge/backups/game-assets/",
+    "options": [
+      "atlanta_peachtree_map_backdrop.png",
+      "blackhawk_crashed_heat_dunes_map.png",
+      "blackhawk_desert_dunes_map_backdrop.png",
+      "nyc_midtown_map_backdrop.png",
+      "og_worms_hell_map_backdrop.png",
+      "og_worms_ice_map_backdrop.png",
+      "realistic_arctic_ice_glacier_backdrop.png",
+      "realistic_atlanta_peachtree_backdrop.png",
+      "realistic_gem_crystal_cavern_backdrop.png",
+      "realistic_hell_volcanic_backdrop.png",
+      "realistic_nondairy_maine_standpipe_backdrop.png",
+      "realistic_nyc_midtown_backdrop.png",
+      "standpipe_reservoir_map_backdrop.png",
+      "starport_dawn_dusk_map_backdrop.png"
+    ]
+  }
+}
