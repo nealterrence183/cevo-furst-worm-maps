@@ -1,0 +1,152 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "crystal-cavern-yosemiti",
+  "name": "Crystal Cavern (#\u00a5o\u00a7emiti)",
+  "author": "\u00a9\u20acvO Architecture",
+  "dimensions": {
+    "width": 1920,
+    "height": 1080,
+    "openCeiling": false
+  },
+  "layers": {
+    "terrain": {
+      "src": "terrain.png",
+      "alphaThreshold": 128,
+      "scorchColor": "#140b1f",
+      "rimGlowColor": "#00f0ff",
+      "craterScale": 1.0
+    },
+    "backgrounds": [
+      {
+        "src": "bg-sky.webp",
+        "parallaxX": 0.15,
+        "parallaxY": 0.1,
+        "opacity": 1.0
+      },
+      {
+        "src": "bg-mid.webp",
+        "parallaxX": 0.4,
+        "parallaxY": 0.25,
+        "opacity": 0.9
+      }
+    ],
+    "foregroundOverlay": null,
+    "bedrock": {
+      "src": "bedrock.png",
+      "alphaThreshold": 128
+    }
+  },
+  "physics": {
+    "gravity": 0.25,
+    "windMin": -0.35,
+    "windMax": 0.35,
+    "friction": 0.85,
+    "defaultRetreatSeconds": 3.0,
+    "closeRangeRetreatSeconds": 5.0
+  },
+  "hazard": {
+    "type": "violet-plasma",
+    "waterY": 1020,
+    "colorTop": "#b026ff",
+    "colorBottom": "#1b042e",
+    "suddenDeathRisePerTurn": 24
+  },
+  "duck": {
+    "enabled": true,
+    "anchorX": 960,
+    "anchorY": 340,
+    "patrolRadiusX": 180,
+    "oscillationAmpY": 28,
+    "raedonFreqHz": 0.45,
+    "shockPool": [
+      "bull_run",
+      "hollywood_accounting",
+      "sundown_harvest",
+      "beige_bag_freeze",
+      "mayonnaise_slide",
+      "karmamoral_audit"
+    ]
+  },
+  "spawns": {
+    "teamA": [
+      {
+        "x": 320,
+        "y": 540
+      },
+      {
+        "x": 510,
+        "y": 420
+      }
+    ],
+    "teamB": [
+      {
+        "x": 1580,
+        "y": 540
+      },
+      {
+        "x": 1390,
+        "y": 440
+      }
+    ],
+    "crateDropXBounds": [
+      260,
+      1660
+    ]
+  },
+  "specialZones": [
+    {
+      "type": "wind_corridor",
+      "bounds": {
+        "x": 760,
+        "y": 0,
+        "w": 400,
+        "h": 1080
+      },
+      "windMultiplier": 2.0
+    },
+    {
+      "type": "conveyor",
+      "bounds": {
+        "x": 420,
+        "y": 640,
+        "w": 360,
+        "h": 24
+      },
+      "shiftPxPerTurn": 45
+    },
+    {
+      "type": "knossos_portal",
+      "entry": {
+        "x": 960,
+        "y": 420,
+        "radius": 70
+      },
+      "gravityMultiplier": 0.65,
+      "exitVelocityBoost": 1.25
+    }
+  ],
+  "audioTheme": {
+    "ambientHumHz": 58,
+    "reverbMix": 0.35
+  },
+  "backgroundOptions": {
+    "note": "Swap-in backgrounds from Terrence's studio images. Defaults (bg-sky/bg-mid in layers) stay as-is unless he says swap.",
+    "swapPath": "../bridge/backups/game-assets/",
+    "options": [
+      "atlanta_peachtree_map_backdrop.png",
+      "blackhawk_crashed_heat_dunes_map.png",
+      "blackhawk_desert_dunes_map_backdrop.png",
+      "nyc_midtown_map_backdrop.png",
+      "og_worms_hell_map_backdrop.png",
+      "og_worms_ice_map_backdrop.png",
+      "realistic_arctic_ice_glacier_backdrop.png",
+      "realistic_atlanta_peachtree_backdrop.png",
+      "realistic_gem_crystal_cavern_backdrop.png",
+      "realistic_hell_volcanic_backdrop.png",
+      "realistic_nondairy_maine_standpipe_backdrop.png",
+      "realistic_nyc_midtown_backdrop.png",
+      "standpipe_reservoir_map_backdrop.png",
+      "starport_dawn_dusk_map_backdrop.png"
+    ]
+  }
+}
