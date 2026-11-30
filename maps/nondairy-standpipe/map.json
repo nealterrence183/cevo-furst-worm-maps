@@ -1,0 +1,64 @@
+{
+  "id": "nondairy-standpipe",
+  "name": "NonDairy Standpipe",
+  "version": "1.0.0",
+  "files": {
+    "terrain": "terrain.png",
+    "bgSky": "bg-sky.png",
+    "bgMid": "bg-mid.png",
+    "thumb": "thumb.webp"
+  },
+  "parallax": {
+    "bgSky": 0.15,
+    "bgMid": 0.4
+  },
+  "physics": {
+    "gravity": 0.25,
+    "wind": 0.0,
+    "friction": 0.85,
+    "defaultRetreatSeconds": 3.0,
+    "closeRangeRetreatSeconds": 5.0
+  },
+  "hazard": {
+    "type": "water",
+    "waterY": 1020
+  },
+  "openCeiling": true,
+  "spawns": [
+    {
+      "x": 200,
+      "y": 200
+    },
+    {
+      "x": 1720,
+      "y": 200
+    }
+  ],
+  "audioTheme": "industrial_hum",
+  "studioArt": {
+    "sky": "realistic_nondairy_maine_standpipe_backdrop.png",
+    "mid": "standpipe_reservoir_map_backdrop.png",
+    "source": "NotebookLM { }ooo Studio, ported 2026-11-30"
+  },
+  "terrainNote": "PLACEHOLDER destructible terrain bitmap \u2014 studio backdrops are RGB with no alpha, so real destructible terrain still needs to be built over them.",
+  "backgroundOptions": {
+    "note": "Swap-in backgrounds from Terrence's studio images. Defaults (bg-sky/bg-mid) stay as-is unless he says swap.",
+    "swapPath": "../bridge/backups/game-assets/",
+    "options": [
+      "atlanta_peachtree_map_backdrop.png",
+      "blackhawk_crashed_heat_dunes_map.png",
+      "blackhawk_desert_dunes_map_backdrop.png",
+      "nyc_midtown_map_backdrop.png",
+      "og_worms_hell_map_backdrop.png",
+      "og_worms_ice_map_backdrop.png",
+      "realistic_arctic_ice_glacier_backdrop.png",
+      "realistic_atlanta_peachtree_backdrop.png",
+      "realistic_gem_crystal_cavern_backdrop.png",
+      "realistic_hell_volcanic_backdrop.png",
+      "realistic_nondairy_maine_standpipe_backdrop.png",
+      "realistic_nyc_midtown_backdrop.png",
+      "standpipe_reservoir_map_backdrop.png",
+      "starport_dawn_dusk_map_backdrop.png"
+    ]
+  }
+}
