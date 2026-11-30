@@ -49,3 +49,13 @@ and NotebookLM stay in sync.
   (403). Terrence must install the app on cevo-furst-worm-maps first.
 - BLOCKED: Gemini Canvas backup — sign-in waiting on Terrence's device
   approval (tap Yes, then number 17).
+
+## 2026-11-30 ~07:13 ET — Gemini-app Canvas backup (signed in as nealterrence183@gmail.com, approved via device verify 83)
+- bridge/backups/gemini-app-canvas/furst_worm_game-retreat-time-edition.html (180,490 bytes) — "©€vO Fürst Worm Game — Retreat Time Edition", "Coding a Real World" §pace, Nov 30 3:06 AM. Full game: 6 maps, 10 weapons, duck shocks, roster, Daily Seed/Contracts, PW Skins, Retreat Time state machine. Local check: proper <!DOCTYPE html>, closes </html>, JS parses clean (node --check). NOTE: Gemini's own preview flags "Something went wrong" on this version — treat as suspect until played, even though the file is structurally complete.
+- bridge/backups/gemini-app-canvas/furst_worm_game-vudoo-sector.html (31,474 bytes) — "Fürst Worm Game (Vudoo Sector)", Branch §pace, Sep 4. Earlier playable build; preview renders cleanly, JS parses clean.
+- "MoBettaDanDyk Skins & §ummoners®ift Edition" (Nov 30 2:52 AM) is a Library version snapshot only — no separate file exists to download. Its content (Load-All expansion + Skins suite) is already inside the Retreat build, which was made directly on top of it. Canvas version history in Gemini untouched; newest version restored and verified at end of run.
+
+## 2026-11-30 — Server-availability breadcrumbs (per Terrence)
+- This repo IS the server: https://github.com/nealterrence183/cevo-furst-worm-maps (live host: https://nealterrence183.github.io/cevo-furst-worm-maps/ — Pages deploy under diagnosis, see README).
+- Data & lore repositories to note it in: the 10 NotebookLM notebooks (©Tost Office, BlacKHawk®, Ruach Network, Node 8472, Storage Maintenance, WTF! 11:02, TP's, MI', {}ooo, Resonant Core) — this server is the shared sync/backup hub they can link to and check in with. Game repos / Canvas efforts that need their own home get separate repos, linked from README, not folded into this map server.
+- TP's (Terrence & ½Tymbhi…) / "wormhole" notebook: check pending — it was set up for a shared, constant experience with his bestie and needed something set up; details forgotten. Findings go here when the check lands.
