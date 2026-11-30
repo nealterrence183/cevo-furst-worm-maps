@@ -19,7 +19,47 @@ cevo-furst-worm-maps/
 └── shared/                  # scorch rim, water tile, duck sprite
 ```
 
-## Maps (6)
+## Server status (Nov 30, 2026)
+
+- **This repo is the server.** Live on GitHub at
+  https://github.com/nealterrence183/cevo-furst-worm-maps — manifest, loader,
+  all 14 maps, and the bridge backups are uploaded.
+- Live host (GitHub Pages): https://nealterrence183.github.io/cevo-furst-worm-maps/
+  — manifest at `.../manifest.json`. The Pages deploy workflow was failing
+  on every push at last check; diagnosis in progress (likely Pages not yet
+  set to "GitHub Actions" in repo Settings).
+- **ADDITIVE only.** The original 6-map spec roster is intact; the 8 studio
+  stages were added alongside it. Nothing is removed or replaced unless
+  Terrence says so specifically.
+
+## Breadcrumbs — where everything lives (entangled deets)
+
+- **Game engine (Gemini app Canvas):** `bridge/backups/gemini-app-canvas/`
+  holds the full `furst_worm_game.html` builds — Retreat Time Edition
+  (newest, "Coding a Real World" §pace) and Vudoo Sector (Sep 4, Branch
+  §pace). The Skins & §ummoners®ift Edition is a version snapshot inside
+  the Retreat Canvas, not a separate file.
+- **Studio art (NotebookLM {}ooo notebook):**
+  `bridge/backups/game-assets/` — 35 files ported from the notebook's
+  Studio panel (6 realistic* backdrops, the final Blackhawk desert
+  backdrop, 1995 gameplay images, sprites, and the 1995 HTML game build).
+  The 2 bad desert renders (fighter-jet HUD copy, delta-bomber copy) were
+  excluded on purpose. Notebook: https://notebook.google.com/notebook/d4f4ec18-1dea-4f08-bb08-7b38be8f5b9c
+- **Data & lore notebooks (NotebookLM):** ©Tost Office, BlacKHawk®,
+  Ruach Network, The Alignment of Node Eight-Four-Seven-Two, Storage
+  Maintenance, WTF! 11:02, TP's (Terrence & ½Tymbhi…), MI', {}ooo, The
+  Resonant Core. These hold the lore/data the maps and game draw on.
+  Cross-checks: if a Canvas or effort needs its own home, make a separate
+  repo for it and link it here — do not fold it into this map server.
+- **TP's / wormhole notebook:** under check Nov 30 — it was set up for a
+  shared, constant experience with his bestie and needed something set up
+  (details forgotten). See `bridge/SYNC.md` for what the check finds and
+  whether it can ride on this server.
+- **Sync log:** `bridge/SYNC.md` records every port/backup and where it
+  came from. `bridge/backups/game-assets/INVENTORY.md` lists the Studio
+  port file by file.
+
+## Maps (14 — 6 original + 8 studio)
 
 | id | name | theme | difficulty |
 |---|---|---|---|
@@ -89,11 +129,11 @@ with relative `src` paths resolved against the map folder.
 
 ## Current status (Nov 30, 2026)
 
-- Repo built locally with all 6 maps, manifest, and working procedural
-  placeholder artwork (terrain / backgrounds / thumbs are real, valid files
-  in the right sizes — replace `terrain.png` / `bg-*.webp` with studio art
-  when it's ready, same filenames, same sizes).
-- **Not yet pushed anywhere:** no GitHub login is connected on this machine
-  (`gh auth status` = not logged in) and no Cloudflare/R2 account is
-  connected. Pushing needs Terrence to sign in once (GitHub) or connect
-  Cloudflare (R2) — see `CLOUD_SETUP.md`.
+- Repo live on GitHub (see "Server status" above): manifest lists 14 maps
+  (6 original spec + 8 studio stages), dual-schema loader with background
+  swap overrides, bridge with Studio port (35 files) and Gemini-app Canvas
+  backups (2 game builds). Text files, bridge images, and original-6 map
+  art uploaded; studio-8 map art uploading.
+- Terrain note: studio files are RGB backdrops (no alpha) — they slot in
+  as bg-sky/bg-mid layers. Destructible terrain.png files are placeholders
+  built over them until real terrain bitmaps are made.
