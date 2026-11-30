@@ -1,0 +1,3887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>©€vO Fürst Worm Game — MoBettaDanDyk Parody Build (Retreat Time Edition)</title>
+    <style>
+        /* =====================================================================
+           VISIBLE TRUTH OBSIDIAN / CYAN / GOLD SCI-FI HUD (ZERO DEPENDENCIES)
+           ===================================================================== */
+        :root {
+            --bg-obsidian: #08090d;
+            --panel-bg: rgba(17, 19, 28, 0.92);
+            --panel-solid: #11131c;
+            --surface: #0c0f18;
+            --border-subtle: rgba(148, 163, 184, 0.22);
+            --accent-cyan: #00f0ff;
+            --accent-gold: #ffb700;
+            --accent-crimson: #ff3355;
+            --accent-emerald: #10b981;
+            --accent-purple: #c084fc;
+            --text-main: #eef2ff;
+            --text-dim: #94a3b8;
+            --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            --font-display: "Segoe UI", system-ui, -apple-system, sans-serif;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100%;
+            background-color: var(--bg-obsidian);
+            background-image:
+                radial-gradient(circle at 12% 8%, rgba(0, 240, 255, 0.1), transparent 36%),
+                radial-gradient(circle at 88% 90%, rgba(255, 183, 0, 0.08), transparent 38%);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+        }
+
+        /* Main Shell */
+        .arena-shell {
+            width: 100%;
+            max-width: 1220px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Glassmorphism Panels & LCARS Accent Rail */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 240, 255, 0.26);
+            border-radius: 14px;
+            box-shadow: 0 8px 26px rgba(0, 0, 0, 0.62);
+        }
+
+        .lcars-rail {
+            border-left: 4px solid var(--accent-cyan);
+        }
+
+        /* Header Layout */
+        .hud-header {
+            padding: 9px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .hud-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .hud-row-border {
+            padding-top: 7px;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+        }
+
+        .cluster {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-right: 4px;
+        }
+
+        .pulse-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+            background: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+            animation: pulseGlow 1.8s infinite ease-in-out;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.84); }
+        }
+
+        .brand-title {
+            font-family: var(--font-display);
+            font-size: 0.96rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            background: linear-gradient(90deg, var(--accent-cyan), #e0f2fe, var(--accent-gold));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            white-space: nowrap;
+        }
+
+        .version-chip {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(0, 240, 255, 0.12);
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            color: var(--accent-cyan);
+            letter-spacing: 0.04em;
+        }
+
+        /* Controls & Buttons */
+        select.hud-select {
+            background: var(--surface);
+            color: #cffafe;
+            border: 1px solid rgba(0, 240, 255, 0.38);
+            border-radius: 8px;
+            padding: 5px 8px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            outline: none;
+            cursor: pointer;
+            max-width: 100%;
+        }
+        select.hud-select:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        .btn {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-main);
+            background: #141928;
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 5px 9px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+            transition: transform 0.1s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 4px 12px rgba(0, 240, 255, 0.22);
+        }
+        .btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+        .btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .btn-cyan { border-color: rgba(0, 240, 255, 0.45); color: #a5f3fc; background: rgba(0, 240, 255, 0.1); }
+        .btn-gold { border-color: rgba(255, 183, 0, 0.5); color: #fde68a; background: rgba(255, 183, 0, 0.13); }
+        .btn-emerald { border-color: rgba(16, 185, 129, 0.5); color: #a7f3d0; background: rgba(16, 185, 129, 0.12); }
+        .btn-purple { border-color: rgba(192, 132, 252, 0.5); color: #e9d5ff; background: rgba(192, 132, 252, 0.12); }
+        .btn-indigo { border-color: rgba(129, 140, 248, 0.5); color: #c7d2fe; background: rgba(99, 102, 241, 0.14); }
+        .btn-crimson { border-color: rgba(255, 51, 85, 0.65); color: #fecdd3; background: rgba(255, 51, 85, 0.2); }
+
+        .btn-primary-gradient {
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-gold));
+            color: #06080f;
+            border: none;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            padding: 9px 16px;
+        }
+
+        .stat-pill {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            background: rgba(8, 10, 17, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 8px;
+            padding: 5px 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .stat-pill .lbl { color: var(--text-dim); font-size: 0.66rem; }
+        .stat-pill .val-cyan { color: var(--accent-cyan); font-weight: 700; }
+        .stat-pill .val-gold { color: var(--accent-gold); font-weight: 700; }
+        .stat-pill .val-emerald { color: #34d399; font-weight: 700; }
+
+        .cd-tag {
+            font-size: 0.63rem;
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: rgba(0, 0, 0, 0.45);
+        }
+
+        /* Prominent Retreat Time HUD Badge & Shrinking Countdown Bar */
+        .retreat-hud-box {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 10px;
+            border-radius: 10px;
+            background: rgba(255, 183, 0, 0.14);
+            border: 1px solid var(--accent-gold);
+            box-shadow: 0 0 16px rgba(255, 183, 0, 0.28);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: var(--accent-gold);
+            transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .retreat-hud-box.active {
+            display: inline-flex;
+        }
+        .retreat-hud-box.urgent {
+            background: rgba(255, 51, 85, 0.22);
+            border-color: var(--accent-crimson);
+            color: #ff6b81;
+            box-shadow: 0 0 18px rgba(255, 51, 85, 0.45);
+            animation: urgentPulse 0.45s infinite alternate;
+        }
+        @keyframes urgentPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+
+        .retreat-bar-track {
+            width: 78px;
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .retreat-bar-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: var(--accent-gold);
+            transition: background-color 0.18s ease;
+        }
+        .retreat-hud-box.urgent .retreat-bar-fill {
+            background: var(--accent-crimson);
+        }
+
+        .turn-pill {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 5px 11px;
+            border-radius: 999px;
+            letter-spacing: 0.05em;
+            border: 1px solid rgba(0, 240, 255, 0.55);
+            background: rgba(0, 240, 255, 0.16);
+            color: #cffafe;
+        }
+        .turn-pill.p2 {
+            border-color: rgba(255, 183, 0, 0.6);
+            background: rgba(255, 183, 0, 0.16);
+            color: #fde68a;
+        }
+        .turn-pill.retreat {
+            border-color: rgba(255, 183, 0, 0.75);
+            background: rgba(255, 183, 0, 0.24);
+            color: #fff3c4;
+        }
+        .turn-pill.resolving {
+            border-color: rgba(192, 132, 252, 0.6);
+            background: rgba(192, 132, 252, 0.18);
+            color: #f3e8ff;
+        }
+        .turn-pill.gameover {
+            border-color: rgba(16, 185, 129, 0.65);
+            background: rgba(16, 185, 129, 0.2);
+            color: #a7f3d0;
+        }
+
+        .shock-pill {
+            display: none;
+            font-family: var(--font-mono);
+            font-size: 0.69rem;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: rgba(255, 183, 0, 0.16);
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            animation: pulseGlow 1.5s infinite;
+        }
+        .shock-pill.active { display: inline-flex; }
+
+        /* Canvas Viewport */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 54vh;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 240, 255, 0.36);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.78), inset 0 0 28px rgba(0, 240, 255, 0.08);
+            background: #05070e;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        #beige-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(226, 206, 174, 0.2), rgba(194, 168, 128, 0.28));
+            mix-blend-mode: screen;
+            opacity: 0;
+            transition: opacity 0.28s ease;
+        }
+
+        .status-ticker {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: none;
+            background: rgba(8, 10, 17, 0.86);
+            border: 1px solid rgba(0, 240, 255, 0.34);
+            backdrop-filter: blur(8px);
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: #e2e8f0;
+            max-width: 94%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ThinnerWisdoms Blade Broadcast Jammer Overlay */
+        .jammer-banner {
+            display: none;
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 92%;
+            max-width: 600px;
+            padding: 4px;
+            border-radius: 12px;
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(255, 183, 0, 0.95),
+                rgba(255, 183, 0, 0.95) 8px,
+                rgba(15, 23, 42, 0.95) 8px,
+                rgba(15, 23, 42, 0.95) 16px
+            );
+            box-shadow: 0 0 26px rgba(255, 183, 0, 0.55);
+            z-index: 10;
+        }
+        .jammer-banner.active { display: block; }
+        .jammer-inner {
+            background: rgba(8, 10, 18, 0.96);
+            border-radius: 9px;
+            padding: 8px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: #fde68a;
+            line-height: 1.35;
+        }
+        .jammer-inner strong { color: var(--accent-gold); }
+
+        /* Victory / Defeat Match Overlay */
+        .match-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 8, 15, 0.86);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            z-index: 20;
+        }
+        .match-overlay.active { display: flex; }
+
+        .match-card {
+            width: 100%;
+            max-width: 440px;
+            padding: 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            border-color: rgba(255, 183, 0, 0.45);
+        }
+
+        .match-stats-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: rgba(8, 10, 17, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 10px;
+            font-family: var(--font-mono);
+        }
+        .match-stats-grid .ms-lbl { font-size: 0.62rem; color: var(--text-dim); }
+        .match-stats-grid .ms-val { font-size: 1rem; font-weight: 800; margin-top: 2px; }
+
+        /* Crew Telemetry Bar */
+        .crew-bar {
+            padding: 6px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+        }
+        .crew-feed {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+        .crew-speaker {
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: rgba(255, 183, 0, 0.16);
+            border: 1px solid rgba(255, 183, 0, 0.45);
+            color: var(--accent-gold);
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+        .crew-line {
+            color: #cbd5e1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .gimmick-tag {
+            font-size: 0.64rem;
+            color: var(--accent-cyan);
+            background: rgba(8, 10, 18, 0.85);
+            border: 1px solid rgba(0, 240, 255, 0.28);
+            border-radius: 999px;
+            padding: 2px 10px;
+            flex-shrink: 0;
+        }
+
+        /* Bottom Command Deck */
+        .command-deck {
+            padding: 9px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .movement-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .move-btn {
+            padding: 7px 11px;
+            font-size: 0.74rem;
+            min-height: 34px;
+        }
+
+        .weapon-info-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.69rem;
+        }
+        .weapon-desc-box {
+            flex: 1;
+            min-width: 200px;
+            background: rgba(8, 10, 17, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 8px;
+            padding: 4px 10px;
+            color: #bae6fd;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .key-hint {
+            color: var(--text-dim);
+            font-size: 0.66rem;
+        }
+
+        /* 10-Weapon Arsenal Grid */
+        .weapon-grid {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(0, 1fr));
+            gap: 5px;
+        }
+
+        .wpn-btn {
+            background: rgba(15, 20, 34, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 10px;
+            padding: 6px 6px 5px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            transition: transform 0.1s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+        }
+        .wpn-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(0, 240, 255, 0.65);
+        }
+        .wpn-btn.weapon-active {
+            border-color: var(--accent-cyan);
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(17, 19, 28, 0.96));
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.34);
+        }
+        .wpn-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2px;
+        }
+        .wpn-icon { font-size: 0.88rem; line-height: 1; }
+        .wpn-retreat-badge {
+            font-family: var(--font-mono);
+            font-size: 0.58rem;
+            font-weight: 800;
+            padding: 1px 4px;
+            border-radius: 5px;
+            border: 1px solid rgba(0, 240, 255, 0.45);
+            background: rgba(0, 240, 255, 0.12);
+            color: var(--accent-cyan);
+        }
+        .wpn-retreat-badge.long {
+            border-color: rgba(255, 183, 0, 0.65);
+            background: rgba(255, 183, 0, 0.18);
+            color: var(--accent-gold);
+        }
+        .wpn-name {
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(4, 6, 12, 0.82);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+        .modal-backdrop.active { display: flex; }
+
+        .modal-panel {
+            width: 100%;
+            max-width: 720px;
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .modal-title {
+            font-size: 1rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+        }
+        .modal-sub {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            margin-top: 3px;
+        }
+
+        .modal-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .modal-col {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .modal-col-title {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 800;
+            margin-bottom: 2px;
+        }
+
+        .roster-item, .contract-card, .skin-card {
+            background: rgba(12, 16, 28, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 10px;
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .roster-item {
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            text-align: left;
+            color: var(--text-main);
+        }
+        .roster-item.selected {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 240, 255, 0.14);
+        }
+        .roster-swatch {
+            width: 14px;
+            height: 14px;
+            border-radius: 999px;
+            border: 2px solid #fff;
+            flex-shrink: 0;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #1e293b;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--accent-cyan);
+        }
+        .progress-fill.done { background: var(--accent-emerald); }
+
+        .hidden { display: none !important; }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+            .weapon-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+            .key-hint { display: none; }
+        }
+        @media (max-width: 640px) {
+            body { padding: 5px; }
+            .hud-header, .command-deck { padding: 7px 9px; }
+            .canvas-wrapper { max-height: 44vh; border-radius: 12px; }
+            .weapon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .modal-grid-2 { grid-template-columns: 1fr; }
+            .version-chip, .gimmick-tag { display: none; }
+            .brand-title { font-size: 0.85rem; }
+            .btn { padding: 5px 7px; font-size: 0.68rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="arena-shell">
+        <!-- ===============================================================
+             TOP LCARS GLASSMORPHIC HUD
+             =============================================================== -->
+        <header class="glass-panel lcars-rail hud-header">
+            <!-- Row 1: Identity, Map, Mode, Retreat Preset, Daily Seed, Telemetry -->
+            <div class="hud-row">
+                <div class="cluster">
+                    <div class="brand-wrap">
+                        <span class="pulse-dot"></span>
+                        <h1 class="brand-title">©€vO FÜRST WORM</h1>
+                        <span class="version-chip">RETREAT EDITION</span>
+                    </div>
+
+                    <select id="map-select" class="hud-select" aria-label="Select Destructible Map">
+                        <option value="obsidian">🗺️ Obsidian Ridge</option>
+                        <option value="cavern">💎 Crystal Cavern (#¥o§emiti)</option>
+                        <option value="tostoffice">📦 ©TostOffice Sorting Bay</option>
+                        <option value="osgood">🏙️ 4810 Osgood vs W. 49th</option>
+                        <option value="knossos">🌀 Gamma Draconis Knossos Rift</option>
+                        <option value="ossett">🏜️ Classic Ossett Ridge</option>
+                    </select>
+
+                    <button id="btn-mode" class="btn btn-indigo" onclick="cycleMatchMode()" title="Switch VS AI or 2-Player Pass-and-Play">
+                        🤖 VS AI
+                    </button>
+
+                    <button id="btn-retreat-preset" class="btn btn-gold" onclick="cycleRetreatPreset()" title="Cycle Classic Worms Retreat Time Preset">
+                        🏃 Classic (3s/5s)
+                    </button>
+
+                    <button id="btn-daily" class="btn btn-emerald" onclick="startDailySeed()" title="Play today's deterministic Daily Volatility Seed">
+                        📅 Daily Seed
+                    </button>
+                </div>
+
+                <div class="cluster">
+                    <div class="stat-pill"><span class="lbl">WIND</span><span id="hud-wind" class="val-cyan">0.0 •</span></div>
+                    <div class="stat-pill"><span class="lbl">DUCK</span><span id="hud-volatility" class="val-gold">1.0x</span></div>
+                    <div class="stat-pill"><span class="lbl">PW</span><span id="hud-pw" class="val-emerald">250</span></div>
+
+                    <button class="btn btn-cyan" onclick="openModal('roster-modal')">👥 Roster</button>
+                    <button class="btn btn-emerald" onclick="openModal('contracts-modal')">📜 <span id="contract-badge">0/3</span></button>
+                    <button class="btn btn-purple" onclick="openModal('skins-modal')">🎨 Skins</button>
+                    <button id="btn-audio" class="btn" onclick="toggleAudio()" title="Toggle Web Audio SFX">🔊</button>
+                    <button class="btn btn-cyan" onclick="resetMatch(false)">↻ Reset</button>
+                </div>
+            </div>
+
+            <!-- Row 2: Tactical Buffs, Live Retreat Countdown HUD, Active Shock & Turn State -->
+            <div class="hud-row hud-row-border">
+                <div class="cluster">
+                    <button id="btn-shield" class="btn btn-cyan" onclick="activateShield()">
+                        🛡️ BabylonFour <span id="cd-shield" class="cd-tag">RDY</span>
+                    </button>
+                    <button id="btn-heal" class="btn btn-emerald" onclick="activateHeal()">
+                        🥓🐣 Harvest +15 <span id="cd-heal" class="cd-tag">RDY</span>
+                    </button>
+                    <button id="btn-stabilize" class="btn btn-purple" onclick="activateStabilize()">
+                        🧬 de Clermont <span id="cd-stabilize" class="cd-tag">RDY</span>
+                    </button>
+                    <button id="btn-beige" class="btn btn-gold" onclick="toggleBeigeFilter()">
+                        👜 Beige: <span id="beige-state">OFF</span>
+                    </button>
+                </div>
+
+                <div class="cluster">
+                    <!-- PROMINENT LIVE RETREAT TIME HUD BADGE -->
+                    <div id="retreat-hud" class="retreat-hud-box" aria-live="polite">
+                        <span id="retreat-hud-label">🏃 RETREAT: 3.0s</span>
+                        <div class="retreat-bar-track">
+                            <div id="retreat-bar-fill" class="retreat-bar-fill"></div>
+                        </div>
+                        <button id="btn-end-retreat-hud" class="btn btn-crimson" style="padding:2px 7px;font-size:0.65rem;" onclick="endRetreatEarly()">
+                            END (E)
+                        </button>
+                    </div>
+
+                    <div id="shock-pill" class="shock-pill">⚡ MARKET SHOCK</div>
+                    <div id="turn-pill" class="turn-pill">AIM — FÜRST ALPHA</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===============================================================
+             PLAYABLE HTML5 CANVAS ARENA
+             =============================================================== -->
+        <div class="canvas-wrapper" id="canvas-wrapper">
+            <canvas id="game-canvas"></canvas>
+            <div id="beige-overlay"></div>
+
+            <div id="status-ticker" class="status-ticker">
+                AIM PHASE: Walk (A/D), Jump (W/Space), Backflip (Shift/Bksp), Drag backward on canvas to fire!
+            </div>
+
+            <!-- ThinnerWisdoms Blade Broadcast Jammer Popup -->
+            <div id="jammer-banner" class="jammer-banner">
+                <div class="jammer-inner">
+                    <strong>📺 THINNERWISDOMS HIJACK — DEXTER "THE BLADE" JACKSON:</strong>
+                    "Wimbledon baseline conditioning! Superior muscle power beats subspace drift — your aim preview is JAMMED for 1 turn! Fire blind or purge with BabylonFour!"
+                </div>
+            </div>
+
+            <!-- Victory / Defeat Match Complete Modal -->
+            <div id="match-overlay" class="match-overlay">
+                <div class="glass-panel match-card">
+                    <span id="overlay-badge" class="version-chip" style="border-color:var(--accent-gold);color:var(--accent-gold);background:rgba(255,183,0,0.16);">
+                        MATCH COMPLETE
+                    </span>
+                    <h2 id="overlay-title" style="font-size:1.5rem;font-weight:900;letter-spacing:0.06em;">FÜRST ALPHA WINS!</h2>
+                    <p id="overlay-desc" style="font-size:0.78rem;color:#cbd5e1;line-height:1.45;">
+                        Target neutralized under the MoBettaDanDyk ballistic standard.
+                    </p>
+                    <div class="match-stats-grid">
+                        <div>
+                            <div class="ms-lbl">MATCH PW</div>
+                            <div id="overlay-match-pw" class="ms-val" style="color:#34d399;">+0</div>
+                        </div>
+                        <div>
+                            <div class="ms-lbl">VAULT PW</div>
+                            <div id="overlay-vault-pw" class="ms-val" style="color:var(--accent-cyan);">250</div>
+                        </div>
+                        <div>
+                            <div class="ms-lbl">PEAK DUCK</div>
+                            <div id="overlay-peak-duck" class="ms-val" style="color:var(--accent-gold);">1.0x</div>
+                        </div>
+                    </div>
+                    <div class="cluster" style="width:100%;justify-content:center;">
+                        <button class="btn btn-primary-gradient" style="flex:1;" onclick="resetMatch(state.isDailySeed)">
+                            ↻ PLAY AGAIN
+                        </button>
+                        <button class="btn btn-purple" style="padding:9px 14px;" onclick="openModal('skins-modal')">
+                            🎨 SPEND PW
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===============================================================
+             LIVE CREW TELEMETRY & MAP GIMMICK BAR
+             =============================================================== -->
+        <div class="glass-panel crew-bar">
+            <div class="crew-feed">
+                <span id="crew-speaker" class="crew-speaker">KAREN WALKER</span>
+                <span id="crew-line" class="crew-line">Classic Worms Retreat Time is live, honey — fire your shot and scramble to cover before the clock hits zero!</span>
+            </div>
+            <span id="map-gimmick-badge" class="gimmick-tag">OBSIDIAN RIDGE // RÆDON SYNC</span>
+        </div>
+
+        <!-- ===============================================================
+             BOTTOM COMMAND DECK: MOVEMENT + RETREAT + 10-WEAPON ARSENAL
+             =============================================================== -->
+        <footer class="glass-panel command-deck">
+            <div class="movement-strip">
+                <div class="cluster">
+                    <button id="btn-left" class="btn btn-cyan move-btn"
+                        onpointerdown="setMoveDir(-1)" onpointerup="setMoveDir(0)" onpointerleave="setMoveDir(0)" onpointercancel="setMoveDir(0)">
+                        ◀ Walk
+                    </button>
+                    <button id="btn-right" class="btn btn-cyan move-btn"
+                        onpointerdown="setMoveDir(1)" onpointerup="setMoveDir(0)" onpointerleave="setMoveDir(0)" onpointercancel="setMoveDir(0)">
+                        Walk ▶
+                    </button>
+                    <button id="btn-jump" class="btn btn-indigo move-btn" onclick="triggerForwardJump()" title="Forward Jump (W / Space)">
+                        🦘 Jump
+                    </button>
+                    <button id="btn-backflip" class="btn btn-gold move-btn" onclick="triggerBackflip()" title="High Backflip (Shift / Backspace)">
+                        🤸 Backflip
+                    </button>
+                </div>
+
+                <div class="cluster">
+                    <button id="btn-tryagra-mode" class="btn btn-crimson move-btn hidden" onclick="toggleTryagraMode()">
+                        💊 <span id="tryagra-label">NIGHTTIME</span>
+                    </button>
+                    <button id="btn-end-retreat" class="btn btn-crimson move-btn hidden" onclick="endRetreatEarly()" title="Hand off turn early (E)">
+                        ⏭ END RETREAT (E)
+                    </button>
+                </div>
+            </div>
+
+            <div class="weapon-info-row">
+                <div id="weapon-desc" class="weapon-desc-box">
+                    ☄️ §-MORTAR [3s Retreat]: Splits into 3 mini-bomblets near trajectory apex!
+                </div>
+                <span class="key-hint">A/D Walk • W/Space Jump • Shift/Bksp Backflip • Drag Canvas to Fire • E End Retreat • 1–0 Weapons</span>
+            </div>
+
+            <div id="weapon-grid" class="weapon-grid"></div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================
+         MODAL 1: 👥 CHARACTER ROSTER (8 FIGHTERS & PASSIVES)
+         =================================================================== -->
+    <div id="roster-modal" class="modal-backdrop" onclick="backdropClose(event, 'roster-modal')">
+        <div class="glass-panel modal-panel" style="border-color:rgba(0,240,255,0.42);">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title" style="color:var(--accent-cyan);">👥 ©€vO SQUAD ROSTER &amp; PASSIVES</h2>
+                    <p class="modal-sub">Select fighters for Player 1 and Opponent — each brings unique visuals &amp; a passive perk.</p>
+                </div>
+                <button class="btn" onclick="closeModal('roster-modal')">✕ Close</button>
+            </div>
+            <div class="modal-grid-2">
+                <div class="modal-col">
+                    <div class="modal-col-title" style="color:var(--accent-cyan);">PLAYER 1 WORM</div>
+                    <div id="roster-p1" class="modal-col"></div>
+                </div>
+                <div class="modal-col">
+                    <div class="modal-col-title" style="color:var(--accent-gold);">OPPONENT WORM</div>
+                    <div id="roster-p2" class="modal-col"></div>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+                <button class="btn btn-primary-gradient" onclick="applyRosterAndClose()">LOCK ROSTER &amp; APPLY</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         MODAL 2: 📜 DAILY CONTRACTS & PW LEDGER
+         =================================================================== -->
+    <div id="contracts-modal" class="modal-backdrop" onclick="backdropClose(event, 'contracts-modal')">
+        <div class="glass-panel modal-panel" style="border-color:rgba(16,185,129,0.45);">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title" style="color:#34d399;">📜 PENNYSWORTH'S (PW) DAILY CONTRACTS</h2>
+                    <p class="modal-sub">Live contracts audited by Pennywise &amp; PennywisER — complete for vault payouts.</p>
+                </div>
+                <button class="btn" onclick="closeModal('contracts-modal')">✕ Close</button>
+            </div>
+            <div id="contracts-list" class="modal-col" style="gap:9px;"></div>
+            <div class="roster-item" style="cursor:default;font-family:var(--font-mono);font-size:0.74rem;">
+                <span>VAULT BALANCE: <strong id="modal-vault-pw" style="color:#34d399;">250 PW</strong></span>
+                <span id="daily-seed-label" style="color:var(--accent-gold);">DAILY SEED: READY</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         MODAL 3: 🎨 SKINS & TRAIL THEMES STORE
+         =================================================================== -->
+    <div id="skins-modal" class="modal-backdrop" onclick="backdropClose(event, 'skins-modal')">
+        <div class="glass-panel modal-panel" style="border-color:rgba(192,132,252,0.48);">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title" style="color:var(--accent-purple);">🎨 PENNYSWORTH'S SKINS &amp; TRAIL STORE</h2>
+                    <p class="modal-sub">Zero pay-to-win: spend earned PW across Grid Starter, Field &amp; Workshop, and Sovereign &amp; Vault tiers.</p>
+                </div>
+                <button class="btn" onclick="closeModal('skins-modal')">✕ Close</button>
+            </div>
+            <div id="skins-list" class="modal-grid-2"></div>
+            <div class="roster-item" style="cursor:default;font-family:var(--font-mono);font-size:0.74rem;">
+                <span>AVAILABLE VAULT: <strong id="skins-vault-pw" style="color:#34d399;">250 PW</strong></span>
+                <button class="btn btn-purple" onclick="closeModal('skins-modal')">DONE</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * ©€vO FÜRST WORM GAME — MOBETTADANDYK PARODY BUILD (RETREAT EDITION)
+         * =====================================================================
+         * Turn State Machine:
+         *   AIM       -> Active worm walks, jumps, backflips, switches weapons,
+         *                triggers buffs, and drags backward to fire.
+         *   RETREAT   -> Triggered immediately upon firing/using a weapon:
+         *                3.0s for standard weapons, 5.0s for 🥓 Bomb (5s timed
+         *                fuse) & 🔨 PennywisER Mallet (close-range slam).
+         *                Retains full Walk / Jump / Backflip mobility, shows
+         *                HUD shrinking bar + floating ring above worm + audio
+         *                ticks at 3, 2, 1s, and supports END RETREAT (E).
+         *   RESOLVING -> Waits smoothly after Retreat hits 0.0s until all
+         *                fuses, projectiles, explosions & airborne worms settle.
+         *   NEXT TURN -> Advances turn, updates wind/conveyors/shocks/cooldowns.
+         */
+
+        const WORLD_W = 960;
+        const WORLD_H = 540;
+        const BASE_GRAVITY = 410;      // Projectile gravity (px/s^2)
+        const WORM_GRAVITY = 640;      // Worm jump/backflip/fall gravity (px/s^2)
+        const WORM_WALK_SPEED = 78;    // Smooth responsive worm walk speed (px/s)
+        const MAX_LAUNCH_SPEED = 600;  // Max slingshot velocity (px/s)
+        const WATER_Y = WORLD_H - 20;  // Bottom water / hazard level
+
+        // =====================================================================
+        // RETREAT TIME PRESETS
+        // =====================================================================
+        const RETREAT_PRESETS = {
+            classic:  { label: 'Classic (3s/5s)',  std: 3.0, close: 5.0, ai: 1.8 },
+            extended: { label: 'Extended (5s/7s)', std: 5.0, close: 7.0, ai: 2.3 },
+            instant:  { label: 'Instant (0s)',     std: 0.0, close: 0.0, ai: 0.0 }
+        };
+        const PRESET_ORDER = ['classic', 'extended', 'instant'];
+
+        // =====================================================================
+        // MAPS, WEAPONS, MARKET SHOCKS, ROSTER & SKINS DATA
+        // =====================================================================
+        const MAP_META = {
+            obsidian:   { name: 'Obsidian Ridge',              gimmick: 'OBSIDIAN RIDGE // SMOOTH NEON HILLS' },
+            cavern:     { name: 'Crystal Cavern (#¥o§emiti)',  gimmick: 'STALACTITE CEILING • VIOLET HAZARD POOL' },
+            tostoffice: { name: '©TostOffice Sorting Bay',     gimmick: '3-TIER DECKS • MOTORIZED CONVEYOR SHIFTS' },
+            osgood:     { name: '4810 Osgood vs W. 49th',      gimmick: 'TWIN TOWERS • 2X CENTER CANYON WIND' },
+            knossos:    { name: 'Gamma Draconis Knossos Rift', gimmick: 'PORTAL WARP • -35% LOW-G • BLACKHAWK FLYBY' },
+            ossett:     { name: 'Classic Ossett Ridge',        gimmick: 'DESTRUCTIBLE BRIDGE & OSSETT SIGN' }
+        };
+
+        const WEAPONS = {
+            mortar:  { id: 'mortar',  icon: '☄️', label: '§-Mortar',          retreatType: 'std',   baseDamage: 24, radius: 36, color: '#00f0ff', speedScale: 1.00, isParody: false, desc: 'Splits into 3 mini-bomblets right near trajectory apex!' },
+            bacon:   { id: 'bacon',   icon: '🥓', label: '🥓 Bomb',           retreatType: 'close', baseDamage: 40, radius: 66, color: '#ffb700', speedScale: 0.36, isParody: false, desc: '[FOR FARMERS ONLY] Dropped/short-toss 5s timed charge! Huge crater + drops +15 HP silo crate!' },
+            emp:     { id: 'emp',     icon: '⚡', label: 'Vudoo EMP',         retreatType: 'std',   baseDamage: 20, radius: 46, color: '#c084fc', speedScale: 1.06, isParody: false, desc: 'Strips enemy shield and jams trajectory preview / AI aim for 1 turn!' },
+            zoning:  { id: 'zoning',  icon: '🚸', label: 'i2-d2 Curb',        retreatType: 'std',   baseDamage: 22, radius: 34, color: '#facc15', speedScale: 0.96, isParody: true,  desc: 'Pours destructible concrete barrier + applies 35% launch velocity tax to nearby enemies!' },
+            jammer:  { id: 'jammer',  icon: '📺', label: 'Blade Jam',         retreatType: 'std',   baseDamage: 18, radius: 42, color: '#fb923c', speedScale: 1.04, isParody: true,  desc: 'Triggers ThinnerWisdoms Wimbledon broadcast hijack jamming enemy aim for 1 turn!' },
+            zeke:    { id: 'zeke',    icon: '🔧', label: 'Zeke Drone',        retreatType: 'std',   baseDamage: 28, radius: 42, color: '#38bdf8', speedScale: 1.00, isParody: true,  desc: 'Wind-immune aerial drop + upward latinum plunger launch stripping shields!' },
+            earhart: { id: 'earhart', icon: '✈️', label: 'Earhart Flyby',     retreatType: 'std',   baseDamage: 22, radius: 38, color: '#4ade80', speedScale: 0.95, isParody: true,  desc: 'Wooden plane flyby dropping 3 high-knockback "Very Bullish" weights!' },
+            iola:    { id: 'iola',    icon: '🐴', label: 'Iola Horse',        retreatType: 'std',   baseDamage: 26, radius: 40, color: '#f472b6', speedScale: 0.90, isParody: true,  desc: 'Spectral pink horse charging across terrain leaving slick Mayonnaise Slide trail!' },
+            mallet:  { id: 'mallet',  icon: '🔨', label: 'PennywisER Mallet', retreatType: 'close', baseDamage: 42, radius: 56, color: '#10b981', speedScale: 0.50, isParody: true,  desc: 'Close-range titanium melee slam! Huge knockback + Hollywood Accounting 40% PW siphon!' },
+            tryagra: { id: 'tryagra', icon: '💊', label: 'Tr¥agra Dart',      retreatType: 'std',   baseDamage: 24, radius: 34, color: '#fb7185', speedScale: 1.15, isParody: true,  desc: 'Fast low-gravity dart: Daytime self-boost OR Nighttime target aim destabilizer!' }
+        };
+
+        const MARKET_SHOCKS = [
+            { id: 'bullrun',     name: 'HYPERINFLATION BULL RUN', turns: 2, color: '#4ade80', desc: '+50% blast radius, 2x wind drift, and 2x PW payouts!' },
+            { id: 'hollywood',   name: 'HOLLYWOOD ACCOUNTING',    turns: 2, color: '#10b981', desc: '30% damage pools in a clickable/shootable emerald Escrow Orb!' },
+            { id: 'sundown',     name: 'SUNDOWN HARVEST',         turns: 2, color: '#f97316', desc: 'Blood-orange sky! Damage dealt heals the shooter for 50% HP!' },
+            { id: 'beigefreeze', name: 'BEIGE BAG FREEZE',        turns: 1, color: '#e2ceae', desc: 'Hides enemy HP & aim preview — blind hits pay +100 PW bonus!' },
+            { id: 'mayoslide',   name: 'MAYONNAISE SLIDE CRASH',  turns: 2, color: '#f472b6', desc: 'Low friction! Knockback slide distance doubled across ridges!' },
+            { id: 'karmakourt',  name: 'KARMAMORAL KOURT AUDIT',  turns: 2, color: '#facc15', desc: 'Spotlight on HP leader (+35% dmg taken) + clickable $2 Bill tokens!' }
+        ];
+
+        const ROSTER = [
+            { id: 'furst',      name: 'Fürst Alpha',  body: '#f4b6a6', trim: '#00f0ff', hp: 100, perk: '+15% PW Payouts',              passive: 'pwBoost' },
+            { id: 'scrouge',    name: 'Scrouge Beta', body: '#e5a38d', trim: '#ffb700', hp: 100, perk: '+20% Damage During Shocks',    passive: 'shockShark' },
+            { id: 'lawanda',    name: 'Lawanda',      body: '#e89999', trim: '#facc15', hp: 100, perk: '+25% Knockback & Duck Boost',  passive: 'knockback' },
+            { id: 'i2d2',       name: 'i2-d2',        body: '#d8a48f', trim: '#facc15', hp: 100, perk: '+20% Curb & EMP Damage',       passive: 'zoningPro' },
+            { id: 'karen',      name: 'Karen Walker', body: '#eab0c4', trim: '#c084fc', hp: 100, perk: 'Starts w/ BabylonFour Shield', passive: 'vipShield' },
+            { id: 'marvin',     name: 'Marvin',       body: '#b8c4d4', trim: '#38bdf8', hp: 115, perk: '115 Max HP Tank Chassis',      passive: 'tank' },
+            { id: 'payne',      name: 'Major Payne',  body: '#c8a088', trim: '#22c55e', hp: 105, perk: '+15% Mortar & Air Damage',     passive: 'blitz' },
+            { id: 'pennywiser', name: 'PennywisER',   body: '#f1e4e1', trim: '#10b981', hp: 100, perk: '+20% Mallet & Audit PW',       passive: 'auditor' }
+        ];
+
+        const SKINS = [
+            { id: 'visible', name: 'Visible Truth Cyan',    tier: 'Grid Starter',       cost: 0,   trail: '#00f0ff', glow: 'rgba(0, 240, 255, 0.36)',   desc: 'Obsidian & electric cyan luminescence.' },
+            { id: 'beige',   name: 'Beige Bag Matte',       tier: 'Grid Starter',       cost: 0,   trail: '#e2ceae', glow: 'rgba(226, 206, 174, 0.44)', desc: 'Ghost-status parchment trail & warm HUD trim.' },
+            { id: 'farmer',  name: '🥓🐣 Farmer Silo Gold', tier: 'Field & Workshop',   cost: 300, trail: '#ffb700', glow: 'rgba(255, 183, 0, 0.48)',   desc: 'Organic harvest gold embers & amber glow.' },
+            { id: 'curb',    name: '🚸 Curb Zoning Neon',   tier: 'Field & Workshop',   cost: 400, trail: '#facc15', glow: 'rgba(250, 204, 21, 0.48)',  desc: 'Municipal yellow-diamond trail sparks.' },
+            { id: 'ledger',  name: 'PennywisER Emerald',    tier: 'Sovereign & Vault',  cost: 650, trail: '#10b981', glow: 'rgba(16, 185, 129, 0.52)',  desc: 'Emerald Macroverse vault trails & blasts.' },
+            { id: 'raedon',  name: 'RÆdon 15⁹ Prestige',    tier: 'Sovereign & Vault',  cost: 900, trail: '#c084fc', glow: 'rgba(192, 132, 252, 0.56)', desc: 'Sub-hertz violet ring FX & sovereign trim.' }
+        ];
+
+        // =====================================================================
+        // PERSISTENT VAULT STORAGE (TRY/CATCH SAFE)
+        // =====================================================================
+        function loadVault() {
+            try {
+                const raw = localStorage.getItem('cevo_furst_worm_retreat_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.vaultPW === 'number') return parsed;
+                }
+            } catch (e) {}
+            return {
+                vaultPW: 250,
+                unlockedSkins: ['visible', 'beige'],
+                activeSkin: 'visible',
+                p1Roster: 'furst',
+                p2Roster: 'scrouge'
+            };
+        }
+
+        function saveVault() {
+            try {
+                localStorage.setItem('cevo_furst_worm_retreat_v1', JSON.stringify(vault));
+            } catch (e) {}
+        }
+        const vault = loadVault();
+
+        // =====================================================================
+        // DETERMINISTIC DAILY SEED PRNG
+        // =====================================================================
+        let rngSeed = 1337;
+        function setRngSeed(str) {
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            rngSeed = Math.abs(h) % 2147483647 || 1337;
+        }
+        function rand() {
+            if (!state.isDailySeed) return Math.random();
+            rngSeed = (rngSeed * 16807) % 2147483647;
+            return (rngSeed - 1) / 2147483646;
+        }
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // =====================================================================
+        // CANVAS & DESTRUCTIBLE TERRAIN BUFFER
+        // =====================================================================
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const terrainCanvas = document.createElement('canvas');
+        terrainCanvas.width = WORLD_W;
+        terrainCanvas.height = WORLD_H;
+        const tCtx = terrainCanvas.getContext('2d', { willReadFrequently: true });
+
+        // =====================================================================
+        // PROCEDURAL WEB AUDIO ENGINE
+        // =====================================================================
+        let audioCtx = null;
+        let audioEnabled = true;
+
+        function ensureAudio() {
+            if (!audioEnabled) return null;
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            } catch (e) {}
+            return audioCtx;
+        }
+
+        function playSound(type, extra) {
+            const ac = ensureAudio();
+            if (!ac) return;
+            const now = ac.currentTime;
+            try {
+                if (type === 'launch') {
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(340, now);
+                    osc.frequency.exponentialRampToValueAtTime(90, now + 0.18);
+                    g.gain.setValueAtTime(0.16, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.21);
+                } else if (type === 'explosion') {
+                    const len = Math.floor(ac.sampleRate * 0.36);
+                    const buf = ac.createBuffer(1, len, ac.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+                    }
+                    const src = ac.createBufferSource(); src.buffer = buf;
+                    const flt = ac.createBiquadFilter(); flt.type = 'lowpass';
+                    flt.frequency.setValueAtTime(760, now);
+                    flt.frequency.exponentialRampToValueAtTime(68, now + 0.36);
+                    const g = ac.createGain();
+                    g.gain.setValueAtTime(0.28, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.37);
+                    src.connect(flt); flt.connect(g); g.connect(ac.destination);
+                    src.start(now);
+                } else if (type === 'jump') {
+                    // Springy jump boing
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(210, now);
+                    osc.frequency.exponentialRampToValueAtTime(480, now + 0.12);
+                    g.gain.setValueAtTime(0.13, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.15);
+                } else if (type === 'backflip') {
+                    // Whooshing backflip arc
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(280, now);
+                    osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+                    osc.frequency.exponentialRampToValueAtTime(380, now + 0.26);
+                    g.gain.setValueAtTime(0.14, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.29);
+                } else if (type === 'duck') {
+                    // Duck squeak
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(540, now);
+                    osc.frequency.exponentialRampToValueAtTime(1040, now + 0.07);
+                    osc.frequency.exponentialRampToValueAtTime(620, now + 0.17);
+                    g.gain.setValueAtTime(0.11, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'shield') {
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(640, now + 0.24);
+                    g.gain.setValueAtTime(0.13, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.27);
+                } else if (type === 'coin') {
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(840, now);
+                    osc.frequency.setValueAtTime(1260, now + 0.06);
+                    g.gain.setValueAtTime(0.12, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.19);
+                } else if (type === 'emp' || type === 'warp') {
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(type === 'warp' ? 280 : 880, now);
+                    osc.frequency.exponentialRampToValueAtTime(type === 'warp' ? 1120 : 120, now + 0.24);
+                    g.gain.setValueAtTime(0.09, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.27);
+                } else if (type === 'tick') {
+                    // Retreat Time countdown tick beep (higher urgency on 1s)
+                    const sec = extra || 3;
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(sec === 1 ? 1040 : (sec === 2 ? 840 : 680), now);
+                    g.gain.setValueAtTime(sec === 1 ? 0.12 : 0.08, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.1);
+                } else if (type === 'mallet') {
+                    // Heavy titanium slam clang
+                    const osc = ac.createOscillator(), g = ac.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.exponentialRampToValueAtTime(52, now + 0.24);
+                    g.gain.setValueAtTime(0.22, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.connect(g); g.connect(ac.destination);
+                    osc.start(now); osc.stop(now + 0.27);
+                }
+            } catch (e) {}
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            document.getElementById('btn-audio').textContent = audioEnabled ? '🔊' : '🔇';
+            if (audioEnabled) playSound('shield');
+        }
+
+        // =====================================================================
+        // MASTER GAME STATE
+        // =====================================================================
+        const state = {
+            mapKey: 'obsidian',
+            matchMode: 'ai',          // 'ai' | 'pvp'
+            retreatPreset: 'classic', // 'classic' | 'extended' | 'instant'
+            isDailySeed: false,
+            turn: 'p1',               // 'p1' | 'p2'
+            phase: 'AIM',             // 'AIM' | 'RETREAT' | 'RESOLVING' | 'GAMEOVER'
+            turnCount: 1,
+            wind: 20,                 // px/s^2
+            volatility: 1.0,
+            peakVolatility: 1.0,
+            matchPW: 0,
+            weapon: 'mortar',
+            tryagraMode: 'night',     // 'day' | 'night'
+            beigeMode: false,
+            shake: 0,
+            time: 0,
+
+            // Retreat Time State
+            retreatDuration: 3.0,
+            retreatTimer: 0,
+            lastTickSec: 4,
+            resolveSettleTimer: 0,
+
+            // Input State
+            moveDir: 0,               // -1, 0, +1
+            aiming: false,
+            dragStart: null,
+            dragCurrent: null,
+
+            // AI State Machine (Aiming + Retreat Scramble)
+            ai: {
+                thinkTimer: 0,
+                retreatDir: 0,
+                retreatHopDone: false,
+                retreatBackflipDone: false
+            },
+
+            // Dynamic World Entities
+            projectiles: [],
+            flybyPlane: null,
+            particles: [],
+            floatTexts: [],
+            stars: [],
+            pickups: [],              // { type: 'silo' | 'bill', x, y }
+            zoningSigns: [],          // { x, y, turns }
+            escrowOrb: { active: false, x: WORLD_W * 0.5, y: 215, storedDmg: 0, storedPW: 0 },
+            activeShock: null,
+            shockIndex: 0,
+            mayoTurns: 0,
+            blackhawkX: -120,
+            bladePopupTimer: 0,
+
+            cooldowns: {
+                p1: { shield: 0, heal: 0, stabilize: 0 },
+                p2: { shield: 0, heal: 0, stabilize: 0 }
+            },
+
+            contracts: [
+                { id: 'duck2',   title: 'Volatility Hunter', desc: 'Trigger the Scrouge Inflation Duck 2 times',        progress: 0, target: 2, reward: 120, done: false },
+                { id: 'retreat', title: 'Tactical Scramble', desc: 'Move or Jump during Retreat Time in 2 turns',       progress: 0, target: 2, reward: 110, done: false },
+                { id: 'parody',  title: 'Parody Arsenal',    desc: 'Land a hit with any Parody Weapon or collect loot', progress: 0, target: 1, reward: 140, done: false }
+            ],
+            retreatContractLoggedThisTurn: false,
+
+            duck: { x: WORLD_W * 0.5, baseY: 132, y: 132, radius: 26, alive: true, respawnTimer: 0, pulse: 0 },
+            p1: null,
+            p2: null
+        };
+
+        function createWorm(rosterId, x, facing) {
+            const spec = ROSTER.find(r => r.id === rosterId) || ROSTER[0];
+            return {
+                rosterId: spec.id,
+                name: spec.name,
+                body: spec.body,
+                trim: spec.trim,
+                passive: spec.passive,
+                x, y: 200,
+                vx: 0, vy: 0,
+                hp: spec.hp,
+                maxHp: spec.hp,
+                facing,
+                aimAngle: facing === 1 ? -0.62 : -(Math.PI - 0.62),
+                grounded: true,
+                walkPhase: 0,
+                breathPhase: Math.random() * Math.PI * 2,
+                flipping: false,
+                flipAngle: 0,
+                tumbling: false,
+                tumbleAngle: 0,
+                hitFlash: 0,
+                squash: 0,
+                bubble: null,
+                shielded: spec.passive === 'vipShield',
+                jammed: false,
+                bladeJammed: false,
+                audited: 0,
+                dayBuff: 0,
+                nightDebuff: 0
+            };
+        }
+
+        function getActiveWorm() { return state.turn === 'p2' ? state.p2 : state.p1; }
+        function getOpponentWorm() { return state.turn === 'p2' ? state.p1 : state.p2; }
+
+        function isHumanActive() {
+            if (state.phase === 'GAMEOVER') return false;
+            return !(state.matchMode === 'ai' && state.turn === 'p2');
+        }
+
+        function canHumanMove() {
+            return isHumanActive() && (state.phase === 'AIM' || state.phase === 'RETREAT');
+        }
+
+        function canHumanFire() {
+            return isHumanActive() && state.phase === 'AIM';
+        }
+
+        function wormSay(w, text, duration = 1.9) {
+            if (!w || w.hp <= 0) return;
+            w.bubble = { text, timer: duration };
+        }
+
+        function crewSay(speaker, line) {
+            document.getElementById('crew-speaker').textContent = speaker;
+            document.getElementById('crew-line').textContent = line;
+        }
+
+        function setStatus(msg) {
+            document.getElementById('status-ticker').textContent = msg;
+        }
+
+        // =====================================================================
+        // PW LEDGER & CONTRACTS
+        // =====================================================================
+        function awardPW(amount, x, y, tag) {
+            let mult = (state.activeShock && state.activeShock.id === 'bullrun') ? 2 : 1;
+            const active = getActiveWorm();
+            if (active && active.passive === 'pwBoost') mult *= 1.15;
+            const gained = Math.round(amount * mult);
+            state.matchPW += gained;
+            vault.vaultPW += gained;
+            saveVault();
+            if (x !== undefined && y !== undefined) {
+                spawnFloatText(x, y, `+${gained} PW${tag ? ' ' + tag : ''}`, '#34d399');
+            }
+            updateHUD();
+        }
+
+        function progressContract(id, amount = 1) {
+            const c = state.contracts.find(item => item.id === id);
+            if (!c || c.done) return;
+            c.progress = Math.min(c.target, c.progress + amount);
+            if (c.progress >= c.target) {
+                c.done = true;
+                awardPW(c.reward, WORLD_W * 0.5, 92, 'CONTRACT!');
+                playSound('coin');
+                crewSay('PENNYWISER', `Contract "${c.title}" verified! +${c.reward} PW deposited into the vault!`);
+            }
+            updateContractBadge();
+        }
+
+        function updateContractBadge() {
+            const done = state.contracts.filter(c => c.done).length;
+            document.getElementById('contract-badge').textContent = `${done}/${state.contracts.length}`;
+        }
+
+        // =====================================================================
+        // 6 DESTRUCTIBLE TERRAIN MAPS
+        // =====================================================================
+        function generateTerrain(mapKey) {
+            tCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+            state.stars = Array.from({ length: 82 }, () => ({
+                x: rand() * WORLD_W,
+                y: rand() * (WORLD_H * 0.72),
+                r: rand() * 1.5 + 0.4,
+                a: rand() * 0.65 + 0.25
+            }));
+
+            if (mapKey === 'obsidian') {
+                // Smooth neon obsidian hills
+                tCtx.beginPath();
+                tCtx.moveTo(0, WORLD_H);
+                for (let x = 0; x <= WORLD_W; x += 4) {
+                    const y = 348 + Math.sin(x * 0.0085) * 56 + Math.cos(x * 0.021) * 20
+                            - Math.exp(-Math.pow((x - WORLD_W * 0.5) / 145, 2)) * 54;
+                    tCtx.lineTo(x, y);
+                }
+                tCtx.lineTo(WORLD_W, WORLD_H);
+                tCtx.closePath();
+                const g = tCtx.createLinearGradient(0, 210, 0, WORLD_H);
+                g.addColorStop(0, '#16253d');
+                g.addColorStop(0.45, '#0c1424');
+                g.addColorStop(1, '#060912');
+                tCtx.fillStyle = g;
+                tCtx.fill();
+                tCtx.lineWidth = 4;
+                tCtx.strokeStyle = '#00f0ff';
+                tCtx.stroke();
+
+            } else if (mapKey === 'cavern') {
+                // Crystal Cavern (#¥o§emiti): emerald/ruby rock + overhanging stalactite ceiling
+                tCtx.beginPath();
+                tCtx.moveTo(0, WORLD_H);
+                for (let x = 0; x <= WORLD_W; x += 5) {
+                    const y = 376 + Math.sin(x * 0.011) * 46 + Math.sin(x * 0.031) * 16
+                            - Math.exp(-Math.pow((x - WORLD_W * 0.5) / 120, 2)) * 74;
+                    tCtx.lineTo(x, y);
+                }
+                tCtx.lineTo(WORLD_W, WORLD_H);
+                tCtx.closePath();
+                const g = tCtx.createLinearGradient(0, 240, 0, WORLD_H);
+                g.addColorStop(0, '#10b981');
+                g.addColorStop(0.28, '#065f46');
+                g.addColorStop(0.58, '#991b1b');
+                g.addColorStop(1, '#0f172a');
+                tCtx.fillStyle = g;
+                tCtx.fill();
+                tCtx.lineWidth = 4;
+                tCtx.strokeStyle = '#34d399';
+                tCtx.stroke();
+
+                // Mineral crystal facets embedded in rock
+                tCtx.save();
+                tCtx.globalCompositeOperation = 'source-atop';
+                for (let i = 0; i < 40; i++) {
+                    const cx = rand() * WORLD_W, cy = 285 + rand() * 235, s = 18 + rand() * 30;
+                    tCtx.fillStyle = i % 3 === 0 ? 'rgba(244,63,94,0.3)' : 'rgba(52,211,153,0.25)';
+                    tCtx.beginPath();
+                    tCtx.moveTo(cx, cy - s * 0.6);
+                    tCtx.lineTo(cx + s * 0.5, cy);
+                    tCtx.lineTo(cx, cy + s * 0.6);
+                    tCtx.lineTo(cx - s * 0.5, cy);
+                    tCtx.closePath();
+                    tCtx.fill();
+                }
+                tCtx.restore();
+
+                // Stalactite roof that physically blocks high lobs
+                const drawStalactites = (sx, ex, pts) => {
+                    tCtx.beginPath();
+                    tCtx.moveTo(sx, 0);
+                    pts.forEach(([px, py]) => tCtx.lineTo(px, py));
+                    tCtx.lineTo(ex, 0);
+                    tCtx.closePath();
+                    const sg = tCtx.createLinearGradient(0, 0, 0, 140);
+                    sg.addColorStop(0, '#312e81');
+                    sg.addColorStop(0.6, '#7e22ce');
+                    sg.addColorStop(1, '#c084fc');
+                    tCtx.fillStyle = sg;
+                    tCtx.fill();
+                    tCtx.strokeStyle = '#d8b4fe';
+                    tCtx.lineWidth = 2;
+                    tCtx.stroke();
+                };
+                drawStalactites(0, 290, [[44, 114], [102, 56], [156, 130], [218, 60], [264, 96]]);
+                drawStalactites(670, WORLD_W, [[712, 92], [776, 56], [838, 128], [898, 62], [936, 110]]);
+
+            } else if (mapKey === 'tostoffice') {
+                // ©TostOffice Sorting Bay: 3-tier platforms + motorized sorting conveyor
+                const deck = (x, y, w, h, fill, stroke) => {
+                    tCtx.fillStyle = fill;
+                    tCtx.fillRect(x, y, w, h);
+                    tCtx.strokeStyle = stroke;
+                    tCtx.lineWidth = 3;
+                    tCtx.strokeRect(x, y, w, h);
+                };
+                deck(0, 355, 290, 185, '#1e293b', '#00f0ff');
+                deck(670, 355, 290, 185, '#1e293b', '#00f0ff');
+                deck(290, 405, 380, 56, '#334155', '#ffb700'); // Motorized center conveyor
+                deck(75, 248, 200, 22, '#0f172a', '#38bdf8');
+                deck(685, 248, 200, 22, '#0f172a', '#fb923c');
+                deck(370, 294, 220, 20, '#0f172a', '#34d399');
+                // Support struts
+                tCtx.fillStyle = '#475569';
+                tCtx.fillRect(105, 270, 14, 85); tCtx.fillRect(235, 270, 14, 85);
+                tCtx.fillRect(715, 270, 14, 85); tCtx.fillRect(845, 270, 14, 85);
+                tCtx.fillRect(410, 314, 14, 91); tCtx.fillRect(536, 314, 14, 91);
+
+            } else if (mapKey === 'osgood') {
+                // 4810 Osgood vs. W. 49th: Twin skyscrapers + deep 2x wind canyon + destructible bridges
+                const tower = (x, y, w, h, accent) => {
+                    const g = tCtx.createLinearGradient(x, y, x, WORLD_H);
+                    g.addColorStop(0, '#1e293b');
+                    g.addColorStop(1, '#090d16');
+                    tCtx.fillStyle = g;
+                    tCtx.fillRect(x, y, w, h);
+                    tCtx.strokeStyle = accent;
+                    tCtx.lineWidth = 3;
+                    tCtx.strokeRect(x, y, w, h);
+                    tCtx.fillStyle = 'rgba(255, 183, 0, 0.25)';
+                    for (let wy = y + 22; wy < WORLD_H - 36; wy += 28) {
+                        for (let wx = x + 18; wx < x + w - 22; wx += 30) {
+                            tCtx.fillRect(wx, wy, 14, 16);
+                        }
+                    }
+                };
+                tower(18, 255, 252, WORLD_H - 255, '#00f0ff');
+                tower(690, 245, 252, WORLD_H - 245, '#ffb700');
+                // Street canyon bottom
+                tCtx.fillStyle = '#1f2937';
+                tCtx.fillRect(270, 460, 420, 80);
+                tCtx.strokeStyle = '#64748b';
+                tCtx.lineWidth = 3;
+                tCtx.strokeRect(270, 460, 420, 80);
+                // Destructible fire escapes & center sky-bridge
+                [[270, 326, 118, 16], [572, 326, 118, 16], [414, 366, 132, 18]].forEach(([px, py, pw, ph]) => {
+                    tCtx.fillStyle = '#334155';
+                    tCtx.fillRect(px, py, pw, ph);
+                    tCtx.strokeStyle = '#facc15';
+                    tCtx.lineWidth = 2.5;
+                    tCtx.strokeRect(px, py, pw, ph);
+                });
+
+            } else if (mapKey === 'knossos') {
+                // Gamma Draconis Knossos Rift: Fractured asteroids framing subspace portal
+                const asteroid = (cx, cy, rx, ry, rim) => {
+                    tCtx.beginPath();
+                    for (let a = 0; a <= Math.PI * 2; a += 0.34) {
+                        const jag = 0.87 + Math.sin(a * 5 + cx) * 0.13;
+                        const px = cx + Math.cos(a) * rx * jag;
+                        const py = cy + Math.sin(a) * ry * jag;
+                        if (a === 0) tCtx.moveTo(px, py); else tCtx.lineTo(px, py);
+                    }
+                    tCtx.closePath();
+                    const g = tCtx.createRadialGradient(cx - rx * 0.2, cy - ry * 0.2, 8, cx, cy, Math.max(rx, ry));
+                    g.addColorStop(0, '#334155');
+                    g.addColorStop(1, '#0f172a');
+                    tCtx.fillStyle = g;
+                    tCtx.fill();
+                    tCtx.strokeStyle = rim;
+                    tCtx.lineWidth = 3;
+                    tCtx.stroke();
+                };
+                asteroid(165, 368, 140, 62, '#00f0ff');
+                asteroid(795, 368, 140, 62, '#38bdf8');
+                asteroid(480, 434, 152, 42, '#818cf8');
+                asteroid(324, 294, 62, 22, '#00f0ff');
+                asteroid(636, 294, 62, 22, '#00f0ff');
+
+            } else if (mapKey === 'ossett') {
+                // Classic Ossett Ridge: Tall desert-obsidian crags, destructible arch bridge & destructible wooden sign!
+                tCtx.beginPath();
+                tCtx.moveTo(0, WORLD_H);
+                for (let x = 0; x <= WORLD_W; x += 5) {
+                    const y = x < 290 ? 304 + Math.sin(x * 0.022) * 24
+                            : x > 670 ? 298 + Math.cos(x * 0.022) * 26
+                            : 438 + Math.sin(x * 0.035) * 16;
+                    tCtx.lineTo(x, y);
+                }
+                tCtx.lineTo(WORLD_W, WORLD_H);
+                tCtx.closePath();
+                const g = tCtx.createLinearGradient(0, 260, 0, WORLD_H);
+                g.addColorStop(0, '#b45309');
+                g.addColorStop(0.35, '#78350f');
+                g.addColorStop(1, '#1c0a00');
+                tCtx.fillStyle = g;
+                tCtx.fill();
+                tCtx.lineWidth = 4;
+                tCtx.strokeStyle = '#ffb700';
+                tCtx.stroke();
+
+                // Destructible stone arch bridge
+                tCtx.beginPath();
+                tCtx.moveTo(265, 318);
+                tCtx.quadraticCurveTo(WORLD_W * 0.5, 255, 695, 318);
+                tCtx.lineTo(695, 350);
+                tCtx.quadraticCurveTo(WORLD_W * 0.5, 294, 265, 350);
+                tCtx.closePath();
+                tCtx.fillStyle = '#92400e';
+                tCtx.fill();
+                tCtx.strokeStyle = '#f59e0b';
+                tCtx.lineWidth = 3;
+                tCtx.stroke();
+
+                // Destructible wooden "WELCOME TO OSSETT!" sign baked right into terrain canvas!
+                tCtx.save();
+                tCtx.translate(105, 286);
+                tCtx.fillStyle = '#713f12';
+                tCtx.fillRect(-5, -24, 10, 44);
+                tCtx.rotate(-0.07);
+                tCtx.fillStyle = '#451a03';
+                tCtx.strokeStyle = '#f59e0b';
+                tCtx.lineWidth = 2.5;
+                tCtx.fillRect(-58, -54, 116, 36);
+                tCtx.strokeRect(-58, -54, 116, 36);
+                tCtx.fillStyle = '#fde68a';
+                tCtx.font = 'bold 10px monospace';
+                tCtx.textAlign = 'center';
+                tCtx.fillText('WELCOME TO', 0, -39);
+                tCtx.fillText('OSSETT!', 0, -26);
+                tCtx.restore();
+            }
+
+            document.getElementById('map-gimmick-badge').textContent = MAP_META[mapKey].gimmick;
+        }
+
+        function isSolid(wx, wy) {
+            const ix = Math.floor(wx), iy = Math.floor(wy);
+            if (ix < 0 || ix >= WORLD_W || iy < 0 || iy >= WORLD_H) return false;
+            return tCtx.getImageData(ix, iy, 1, 1).data[3] > 80;
+        }
+
+        function carveCrater(wx, wy, radius) {
+            tCtx.save();
+            tCtx.globalCompositeOperation = 'destination-out';
+            tCtx.beginPath();
+            tCtx.arc(wx, wy, radius, 0, Math.PI * 2);
+            tCtx.fill();
+            tCtx.restore();
+
+            tCtx.save();
+            tCtx.globalCompositeOperation = 'source-atop';
+            tCtx.beginPath();
+            tCtx.arc(wx, wy, radius + 3, 0, Math.PI * 2);
+            tCtx.strokeStyle = state.mapKey === 'ossett' ? 'rgba(255, 183, 0, 0.72)' : 'rgba(0, 240, 255, 0.6)';
+            tCtx.lineWidth = 4;
+            tCtx.stroke();
+            tCtx.restore();
+        }
+
+        function pourConcreteCurb(wx, wy) {
+            tCtx.save();
+            tCtx.fillStyle = '#475569';
+            tCtx.strokeStyle = '#facc15';
+            tCtx.lineWidth = 3;
+            tCtx.fillRect(wx - 44, wy - 10, 88, 18);
+            tCtx.strokeRect(wx - 44, wy - 10, 88, 18);
+            tCtx.restore();
+            state.zoningSigns.push({ x: wx, y: wy - 10, turns: 3 });
+        }
+
+        function findGroundY(x, startY = 120) {
+            const cx = Math.max(14, Math.min(WORLD_W - 14, Math.floor(x)));
+            for (let y = Math.floor(startY); y < WORLD_H; y++) {
+                if (isSolid(cx, y)) return y;
+            }
+            return WORLD_H + 10;
+        }
+
+        // =====================================================================
+        // PARTICLES & FLOATING TEXT
+        // =====================================================================
+        function spawnParticles(x, y, color, count = 24) {
+            const activeSkin = SKINS.find(s => s.id === vault.activeSkin) || SKINS[0];
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = Math.random() * 230 + 45;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp - 70,
+                    r: Math.random() * 3.5 + 1.3,
+                    color: i % 4 === 0 ? '#ffffff' : (i % 3 === 0 ? activeSkin.trail : color),
+                    life: 1.0,
+                    decay: 1.25 + Math.random() * 1.05
+                });
+            }
+        }
+
+        function spawnDust(x, y, count = 3) {
+            for (let i = 0; i < count; i++) {
+                state.particles.push({
+                    x: x + (Math.random() - 0.5) * 10,
+                    y: y - 2,
+                    vx: (Math.random() - 0.5) * 38,
+                    vy: -(18 + Math.random() * 28),
+                    r: 1.8 + Math.random() * 2.0,
+                    color: state.mapKey === 'ossett' ? '#d97706' : '#94a3b8',
+                    life: 0.65,
+                    decay: 1.8
+                });
+            }
+        }
+
+        function spawnFloatText(x, y, text, color = '#ffffff') {
+            state.floatTexts.push({
+                x: Math.max(72, Math.min(WORLD_W - 72, x)),
+                y, text, color, life: 1.0, vy: -42
+            });
+        }
+
+        // =====================================================================
+        // WORM LOCOMOTION: WALK, FORWARD JUMP, HIGH BACKFLIP & PHYSICS
+        // =====================================================================
+        function setMoveDir(dir) {
+            if (!canHumanMove() && dir !== 0) return;
+            state.moveDir = dir;
+        }
+
+        function markRetreatMovement(w) {
+            if (state.phase === 'RETREAT' && w === state.p1 && !state.retreatContractLoggedThisTurn) {
+                state.retreatContractLoggedThisTurn = true;
+                progressContract('retreat', 1);
+            }
+        }
+
+        function triggerForwardJump(wormOverride = null) {
+            const w = wormOverride || getActiveWorm();
+            if (!wormOverride && !canHumanMove()) return;
+            if (!w || w.hp <= 0 || !w.grounded || w.tumbling) return;
+
+            w.grounded = false;
+            w.vx = w.facing * 155;
+            w.vy = -255;
+            w.squash = -0.32;
+            playSound('jump');
+            spawnDust(w.x, w.y, 5);
+            markRetreatMovement(w);
+
+            if (state.phase === 'RETREAT' && Math.random() < 0.7) {
+                wormSay(w, 'Scrambling!', 1.2);
+            }
+        }
+
+        function triggerBackflip(wormOverride = null) {
+            const w = wormOverride || getActiveWorm();
+            if (!wormOverride && !canHumanMove()) return;
+            if (!w || w.hp <= 0 || !w.grounded || w.tumbling) return;
+
+            // Classic Worms High Backflip: taller vertical arc moving slightly backward!
+            w.grounded = false;
+            w.vx = -w.facing * 78;
+            w.vy = -375;
+            w.flipping = true;
+            w.flipAngle = 0;
+            w.squash = -0.38;
+            playSound('backflip');
+            spawnDust(w.x, w.y, 7);
+            markRetreatMovement(w);
+
+            wormSay(w, state.phase === 'RETREAT' ? 'Backflip retreat!' : 'High ground!', 1.4);
+        }
+
+        function walkWorm(w, dir, dt) {
+            if (dir === 0 || !w.grounded || w.tumbling) return false;
+
+            if (w.facing !== dir) {
+                w.facing = dir;
+                const dx = Math.cos(w.aimAngle);
+                const dy = Math.sin(w.aimAngle);
+                w.aimAngle = Math.atan2(dy, Math.abs(dx) * dir);
+            }
+
+            let speed = WORM_WALK_SPEED;
+            // i2-d2 🚸 zoning sign slows nearby movement
+            if (state.zoningSigns.some(z => Math.hypot(z.x - w.x, z.y - w.y) < 95)) {
+                speed *= 0.65;
+            }
+
+            const stepX = dir * speed * dt;
+            const nx = Math.max(16, Math.min(WORLD_W - 16, w.x + stepX));
+
+            // Allow climbing slopes up to 8px per step
+            let newY = w.y;
+            let climbed = false;
+            for (let c = 0; c <= 8; c++) {
+                if (!isSolid(nx, w.y - c - 1)) {
+                    newY = w.y - c;
+                    climbed = true;
+                    break;
+                }
+            }
+            if (!climbed) return false;
+
+            // Gently step down ledges up to 6px, otherwise step off into gravity fall
+            let groundedDrop = false;
+            for (let d = 0; d <= 6; d++) {
+                if (isSolid(nx, newY + d + 1)) {
+                    newY = newY + d;
+                    groundedDrop = true;
+                    break;
+                }
+            }
+
+            const prevCycle = Math.floor(w.walkPhase / Math.PI);
+            w.walkPhase += dt * 11;
+            w.x = nx;
+            w.y = newY;
+            if (!groundedDrop) {
+                w.grounded = false;
+                w.vx = dir * speed * 0.7;
+                w.vy = 10;
+            }
+
+            if (Math.floor(w.walkPhase / Math.PI) !== prevCycle) {
+                spawnDust(w.x - dir * 7, w.y, 2);
+            }
+
+            markRetreatMovement(w);
+            checkWormPickups(w);
+            return true;
+        }
+
+        function updateWormPhysics(w, dt) {
+            if (w.hp <= 0) return;
+
+            w.breathPhase += dt * 2.8;
+            if (w.hitFlash > 0) w.hitFlash = Math.max(0, w.hitFlash - dt * 2.6);
+            w.squash += (0 - w.squash) * Math.min(1, dt * 12);
+            if (w.bubble) {
+                w.bubble.timer -= dt;
+                if (w.bubble.timer <= 0) w.bubble = null;
+            }
+
+            // Detect crater opened underneath grounded worm
+            if (w.grounded && !isSolid(w.x, w.y + 2)) {
+                w.grounded = false;
+            }
+
+            if (!w.grounded || Math.abs(w.vx) > 5 || Math.abs(w.vy) > 5) {
+                w.vy += WORM_GRAVITY * dt;
+
+                // Horizontal motion
+                const nx = Math.max(16, Math.min(WORLD_W - 16, w.x + w.vx * dt));
+                if (!isSolid(nx, w.y - 8)) {
+                    w.x = nx;
+                } else {
+                    w.vx *= -0.3;
+                }
+
+                // Vertical motion
+                const ny = w.y + w.vy * dt;
+                if (w.vy >= 0 && isSolid(w.x, ny)) {
+                    let safeY = ny;
+                    while (isSolid(w.x, safeY - 1) && safeY > 20) safeY -= 1;
+                    const impactSpeed = w.vy;
+                    w.y = safeY;
+                    w.vy = 0;
+
+                    if (!w.grounded) {
+                        w.grounded = true;
+                        w.squash = Math.min(0.4, impactSpeed / 650);
+                        spawnDust(w.x, w.y, 5);
+                        if (impactSpeed > 470) {
+                            const fallDmg = Math.min(14, Math.round((impactSpeed - 450) * 0.05));
+                            if (fallDmg > 0) {
+                                w.hp = Math.max(0, w.hp - fallDmg);
+                                spawnFloatText(w.x, w.y - 40, `-${fallDmg} FALL`, '#f97316');
+                            }
+                        }
+                        if (w.flipping) {
+                            w.flipping = false;
+                            w.flipAngle = 0;
+                        }
+                    }
+
+                    // Friction (Mayonnaise Slide Crash doubles slide distance!)
+                    const friction = state.mayoTurns > 0 ? Math.pow(0.52, dt) : Math.pow(0.008, dt);
+                    w.vx *= friction;
+                    if (Math.abs(w.vx) < 12) {
+                        w.vx = 0;
+                        if (w.tumbling) {
+                            w.tumbling = false;
+                            w.tumbleAngle = 0;
+                        }
+                    }
+                } else if (w.vy < 0 && isSolid(w.x, ny - 22)) {
+                    // Ceiling / stalactite head bonk
+                    w.vy *= -0.25;
+                } else {
+                    w.y = ny;
+                    w.grounded = false;
+                }
+
+                if (w.flipping) {
+                    w.flipAngle += (-w.facing * Math.PI * 2) * (dt / 0.85);
+                    if (Math.abs(w.flipAngle) >= Math.PI * 2) {
+                        w.flipAngle = 0;
+                        w.flipping = false;
+                    }
+                }
+                if (w.tumbling && !w.grounded) {
+                    w.tumbleAngle += (w.vx >= 0 ? 1 : -1) * dt * 8.5;
+                }
+
+                // Water / Violet Hazard Pool Ring-out
+                if (w.y >= WATER_Y + 2) {
+                    w.hp = 0;
+                    w.vx = 0;
+                    w.vy = 0;
+                    playSound('explosion');
+                    spawnFloatText(w.x, WATER_Y - 26, 'RING OUT!', '#ff3355');
+                    spawnParticles(w.x, WATER_Y, '#00f0ff', 30);
+                }
+                checkWormPickups(w);
+            }
+        }
+
+        function isAnyWormMoving() {
+            return [state.p1, state.p2].some(w =>
+                w.hp > 0 && (!w.grounded || Math.abs(w.vx) > 8 || Math.abs(w.vy) > 8 || w.tumbling)
+            );
+        }
+
+        // =====================================================================
+        // CLASSIC WORMS RETREAT TIME ENGINE
+        // =====================================================================
+        function getWeaponRetreatDuration(weaponKey, isAI = false) {
+            const preset = RETREAT_PRESETS[state.retreatPreset];
+            if (preset.std === 0) return 0;
+            if (isAI) return preset.ai;
+            const wpn = WEAPONS[weaponKey];
+            return wpn.retreatType === 'close' ? preset.close : preset.std;
+        }
+
+        function startRetreatPhase(weaponKey, shooterTag) {
+            const isAI = state.matchMode === 'ai' && shooterTag === 'p2';
+            const duration = getWeaponRetreatDuration(weaponKey, isAI);
+            state.retreatContractLoggedThisTurn = false;
+            state.aiming = false;
+            state.moveDir = 0;
+
+            if (duration <= 0) {
+                state.phase = 'RESOLVING';
+                state.resolveSettleTimer = 0.65;
+                setStatus('Resolving ordinance & terrain physics...');
+                updateHUD();
+                return;
+            }
+
+            state.phase = 'RETREAT';
+            state.retreatDuration = duration;
+            state.retreatTimer = duration;
+            state.lastTickSec = Math.ceil(duration) + 1;
+
+            if (isAI) {
+                const aiW = state.p2;
+                // AI chooses to scramble away from map edges / blast center
+                const towardCenter = aiW.x > WORLD_W - 165 ? -1 : (aiW.x < 165 ? 1 : (aiW.x > state.p1.x ? 1 : -1));
+                state.ai.retreatDir = towardCenter;
+                state.ai.retreatHopDone = false;
+                state.ai.retreatBackflipDone = false;
+                wormSay(aiW, 'Retreating to cover!', 1.5);
+                setStatus(`AI RETREAT (${duration.toFixed(1)}s): ${aiW.name} is scrambling to cover!`);
+                crewSay('HARPER', `${aiW.name} fired and bolted into a Retreat Time scramble!`);
+            } else {
+                const wpn = WEAPONS[weaponKey];
+                const isClose = wpn.retreatType === 'close';
+                setStatus(isClose
+                    ? `RETREAT TIME (${duration.toFixed(1)}s): Scramble or Backflip away from the close-range blast! Press E to end early.`
+                    : `RETREAT TIME (${duration.toFixed(1)}s): Walk, Jump, or Backflip to cover! Press E to end early.`);
+                if (isClose) {
+                    crewSay('LAWANDA', `Five-second scramble, baby! Backflip out of that blast zone before it blows!`);
+                }
+            }
+            updateHUD();
+        }
+
+        function endRetreatEarly() {
+            if (state.phase !== 'RETREAT' || !isHumanActive()) return;
+            state.retreatTimer = 0;
+            state.moveDir = 0;
+            state.phase = 'RESOLVING';
+            state.resolveSettleTimer = 0.55;
+            playSound('shield');
+            setStatus('Retreat ended early — resolving battlefield...');
+            updateHUD();
+        }
+
+        function cycleRetreatPreset() {
+            const idx = PRESET_ORDER.indexOf(state.retreatPreset);
+            state.retreatPreset = PRESET_ORDER[(idx + 1) % PRESET_ORDER.length];
+            const p = RETREAT_PRESETS[state.retreatPreset];
+            document.getElementById('btn-retreat-preset').textContent = `🏃 ${p.label}`;
+            buildWeaponGrid();
+            selectWeapon(state.weapon);
+            crewSay('MARVIN', `Retreat Time preset set to ${p.label}.`);
+        }
+
+        // =====================================================================
+        // WEAPON EXECUTION (INCLUDING 5s TIMED 🥓 BOMB & 🔨 MALLET MELEE)
+        // =====================================================================
+        function launchWeapon(shooter, vx, vy, weaponKey) {
+            const shooterTag = shooter === state.p1 ? 'p1' : 'p2';
+            const wpn = WEAPONS[weaponKey];
+
+            // Tr¥agra Daytime Mode: Instant self-boost + 3s retreat
+            if (weaponKey === 'tryagra' && state.tryagraMode === 'day' && !(state.matchMode === 'ai' && shooterTag === 'p2')) {
+                shooter.dayBuff = 2;
+                playSound('shield');
+                spawnParticles(shooter.x, shooter.y - 16, '#4ade80', 22);
+                spawnFloatText(shooter.x, shooter.y - 46, 'DAYTIME: +25% PWR & 0 WIND!', '#4ade80');
+                wormSay(shooter, 'Boosted! Moving!', 1.5);
+                progressContract('parody', 1);
+                startRetreatPhase(weaponKey, shooterTag);
+                return;
+            }
+
+            // i2-d2 🚸 zoning velocity tax
+            if (state.zoningSigns.some(z => Math.hypot(z.x - shooter.x, z.y - shooter.y) < 95)) {
+                vx *= 0.65;
+                vy *= 0.65;
+                spawnFloatText(shooter.x, shooter.y - 54, '🚸 -35% ZONING TAX!', '#facc15');
+                awardPW(40, shooter.x, shooter.y - 72, 'TOLL');
+            }
+
+            if (shooter.dayBuff > 0) {
+                vx *= 1.22;
+                vy *= 1.22;
+            }
+
+            // Nighttime destabilizer adds aim wobble
+            if (shooter.nightDebuff > 0) {
+                vx += (Math.random() - 0.5) * 95;
+                vy += (Math.random() - 0.5) * 95;
+                spawnFloatText(shooter.x, shooter.y - 52, '💊 AIM WOBBLE!', '#fb7185');
+            }
+
+            shooter.aimAngle = Math.atan2(vy, vx);
+            shooter.facing = vx >= 0 ? 1 : -1;
+            shooter.bladeJammed = false;
+            document.getElementById('jammer-banner').classList.remove('active');
+
+            // 1. 🔨 PENNYWISER TITANIUM MALLET (Close-Range Melee Slam + 5s Retreat!)
+            if (weaponKey === 'mallet') {
+                playSound('mallet');
+                const strikeX = Math.max(20, Math.min(WORLD_W - 20, shooter.x + Math.cos(shooter.aimAngle) * 46));
+                const strikeY = Math.max(20, Math.min(WATER_Y - 6, shooter.y - 12 + Math.sin(shooter.aimAngle) * 28));
+                spawnFloatText(strikeX, strikeY - 34, '🔨 TITANIUM SLAM!', '#10b981');
+                wormSay(shooter, 'AUDITED! Scatter!', 1.8);
+                detonateProjectile({ weaponKey: 'mallet', shooter: shooterTag, isSub: false, hitDuck: false }, strikeX, strikeY, true);
+                startRetreatPhase(weaponKey, shooterTag);
+                return;
+            }
+
+            // 2. 🥓 BOMB [FOR FARMERS ONLY] (Dropped / Short-Toss 5.0s Timed Charge + 5s Retreat!)
+            if (weaponKey === 'bacon') {
+                playSound('launch');
+                const fuseTime = Math.max(3.0, getWeaponRetreatDuration('bacon', false) || 5.0);
+                // Short controlled toss so you can drop it right on an enemy or ridge and scramble away
+                const tossVx = Math.max(-210, Math.min(210, vx * 0.72));
+                const tossVy = Math.max(-250, Math.min(60, vy * 0.72));
+                state.projectiles.push({
+                    x: shooter.x + shooter.facing * 14,
+                    y: shooter.y - 16,
+                    vx: tossVx,
+                    vy: tossVy,
+                    weaponKey: 'bacon',
+                    shooter: shooterTag,
+                    isSub: false,
+                    isTimedCharge: true,
+                    fuse: fuseTime,
+                    lastFuseTick: Math.ceil(fuseTime) + 1,
+                    windImmune: true,
+                    lowG: false,
+                    isHorse: false,
+                    warped: false,
+                    hitDuck: false,
+                    trail: []
+                });
+                wormSay(shooter, '5s charge dropped — RUN!', 1.8);
+                startRetreatPhase(weaponKey, shooterTag);
+                return;
+            }
+
+            // 3. ✈️ MISS EARHART WOODEN PLANE FLYBY
+            if (weaponKey === 'earhart') {
+                playSound('launch');
+                const targetX = Math.max(95, Math.min(WORLD_W - 95, shooter.x + vx * 0.9));
+                const dir = targetX >= shooter.x ? 1 : -1;
+                state.flybyPlane = {
+                    x: dir === 1 ? -75 : WORLD_W + 75,
+                    y: 72,
+                    dir,
+                    dropsLeft: [targetX - 56, targetX, targetX + 56],
+                    shooter: shooterTag
+                };
+                wormSay(shooter, 'Wooden plane inbound!', 1.6);
+                crewSay('KAREN WALKER', 'Miss Earhart is banking out of ©Tinbox with 3 Very Bullish weights!');
+                startRetreatPhase(weaponKey, shooterTag);
+                return;
+            }
+
+            // 4. STANDARD RANGED PROJECTILES (+ 3s Retreat Time!)
+            playSound('launch');
+            state.projectiles.push({
+                x: shooter.x + Math.cos(shooter.aimAngle) * 16,
+                y: shooter.y - 18 + Math.sin(shooter.aimAngle) * 16,
+                vx,
+                vy,
+                weaponKey,
+                shooter: shooterTag,
+                isSub: false,
+                splitDone: false,
+                isTimedCharge: false,
+                windImmune: weaponKey === 'zeke' || shooter.dayBuff > 0,
+                lowG: weaponKey === 'tryagra',
+                isHorse: weaponKey === 'iola',
+                horseLife: 2.2,
+                warped: false,
+                hitDuck: false,
+                trail: []
+            });
+            startRetreatPhase(weaponKey, shooterTag);
+        }
+
+        function detonateProjectile(proj, px, py, skipSelfDamage = false) {
+            const wpn = WEAPONS[proj.weaponKey];
+            const shooterWorm = proj.shooter === 'p1' ? state.p1 : state.p2;
+            const enemyWorm = proj.shooter === 'p1' ? state.p2 : state.p1;
+
+            let mult = state.volatility;
+            if (shooterWorm.passive === 'shockShark' && state.activeShock) mult *= 1.2;
+            const bullMult = (state.activeShock && state.activeShock.id === 'bullrun') ? 1.5 : 1.0;
+            const subScale = proj.isSub ? 0.58 : 1.0;
+            const radius = Math.min(112, wpn.radius * (1 + (mult - 1) * 0.3) * bullMult * subScale);
+
+            if (proj.weaponKey === 'zoning') {
+                pourConcreteCurb(px, py);
+                spawnFloatText(px, py - 24, '🚸 REZONED CURB!', '#facc15');
+            } else {
+                carveCrater(px, py, radius);
+            }
+
+            spawnParticles(px, py, wpn.color, Math.floor(30 * mult * subScale));
+            state.shake = Math.min(18, 8 * mult * subScale);
+            playSound(proj.weaponKey === 'emp' ? 'emp' : 'explosion');
+
+            if (radius >= 60) {
+                crewSay('MARVIN', `Massive ${Math.round(radius)}px crater carved. Terrain structural integrity compromised.`);
+            }
+
+            // Weapon-specific secondary world effects
+            if (proj.weaponKey === 'bacon') {
+                const cy = findGroundY(px, Math.max(110, py - 45)) - 12;
+                if (cy < WATER_Y - 12) {
+                    state.pickups.push({ type: 'silo', x: px, y: cy });
+                    spawnFloatText(px, cy - 22, '🥓🐣 +15 HP SILO!', '#4ade80');
+                }
+            } else if (proj.weaponKey === 'iola') {
+                state.mayoTurns = Math.max(state.mayoTurns, 2);
+                spawnFloatText(px, py - 30, '🐴 MAYONNAISE SLIDE!', '#f472b6');
+                crewSay('HARPER', 'Iola\'s Spectral Horse left a zero-friction Mayonnaise Slide trail!');
+            } else if (proj.weaponKey === 'zeke' && !proj.isSub) {
+                if (enemyWorm.hp > 0 && Math.hypot(enemyWorm.x - px, enemyWorm.y - py) < 220) {
+                    enemyWorm.shielded = false;
+                    enemyWorm.grounded = false;
+                    enemyWorm.tumbling = true;
+                    enemyWorm.vy = -315;
+                    enemyWorm.vx = (Math.random() - 0.5) * 155;
+                    carveCrater(enemyWorm.x, enemyWorm.y + 4, 28);
+                    spawnParticles(enemyWorm.x, enemyWorm.y, '#ffb700', 22);
+                    spawnFloatText(enemyWorm.x, enemyWorm.y - 48, '🔧 LATINUM PLUNGER!', '#38bdf8');
+                    crewSay('LAWANDA', 'Zeke popped straight through the floor and blew their shield clean off!');
+                }
+            }
+
+            const hpLeader = (state.activeShock && state.activeShock.id === 'karmakourt')
+                ? (state.p1.hp >= state.p2.hp ? state.p1 : state.p2) : null;
+
+            let hitEnemy = false;
+
+            [state.p1, state.p2].forEach(worm => {
+                if (worm.hp <= 0) return;
+                if (skipSelfDamage && worm === shooterWorm) return;
+
+                const dx = worm.x - px;
+                const dy = (worm.y - 12) - py;
+                const dist = Math.hypot(dx, dy);
+                const hitRange = radius + 28;
+
+                if (dist < hitRange) {
+                    const falloff = 1 - (dist / hitRange) * 0.62;
+                    let dmg = wpn.baseDamage * mult * falloff * subScale;
+
+                    if (shooterWorm.passive === 'zoningPro' && (proj.weaponKey === 'zoning' || proj.weaponKey === 'emp')) dmg *= 1.2;
+                    if (shooterWorm.passive === 'blitz' && (proj.weaponKey === 'mortar' || proj.weaponKey === 'earhart')) dmg *= 1.15;
+                    if (shooterWorm.passive === 'auditor' && proj.weaponKey === 'mallet') dmg *= 1.2;
+
+                    if (hpLeader === worm) {
+                        dmg *= 1.35;
+                        spawnFloatText(worm.x, worm.y - 68, '⚖️ KOURT AUDIT +35%!', '#facc15');
+                    }
+
+                    // Hollywood Accounting Escrow Skim
+                    if (state.activeShock && state.activeShock.id === 'hollywood' && state.escrowOrb.active) {
+                        const skim = Math.round(dmg * 0.3);
+                        dmg -= skim;
+                        state.escrowOrb.storedDmg += skim;
+                        state.escrowOrb.storedPW += skim * 3;
+                    }
+
+                    // Mallet Hollywood Accounting 40% PW Siphon when audited worm deals damage
+                    if (shooterWorm.audited > 0 && worm === enemyWorm) {
+                        const siphon = Math.round(dmg * 0.4);
+                        dmg -= siphon;
+                        spawnFloatText(worm.x, worm.y - 64, `MONKEY MATH: -${siphon} LOSS`, '#10b981');
+                    }
+
+                    if (worm.shielded) {
+                        dmg *= 0.28;
+                        worm.shielded = false;
+                        spawnFloatText(worm.x, worm.y - 54, '🛡️ SHIELD BLOCKED!', '#00f0ff');
+                    }
+
+                    dmg = Math.max(1, Math.round(dmg));
+                    worm.hp = Math.max(0, worm.hp - dmg);
+                    worm.hitFlash = 1.0;
+                    spawnFloatText(worm.x, worm.y - 36, `-${dmg} HP`, '#ff3355');
+
+                    // Knockback launch
+                    const kbMult = (state.mayoTurns > 0 ? 2.0 : 1.0)
+                        * (proj.weaponKey === 'earhart' || proj.weaponKey === 'mallet' ? 1.8 : 1.0)
+                        * (shooterWorm.passive === 'knockback' ? 1.25 : 1.0);
+                    const pushAngle = Math.atan2(dy - 20, dx || (shooterWorm.facing));
+                    const pushForce = (1 - dist / hitRange) * 260 * kbMult;
+                    worm.grounded = false;
+                    worm.tumbling = true;
+                    worm.vx += Math.cos(pushAngle) * pushForce;
+                    worm.vy += Math.sin(pushAngle) * pushForce - 145;
+
+                    // Sundown Harvest lifesteal
+                    if (state.activeShock && state.activeShock.id === 'sundown' && worm !== shooterWorm) {
+                        const heal = Math.round(dmg * 0.5);
+                        shooterWorm.hp = Math.min(shooterWorm.maxHp, shooterWorm.hp + heal);
+                        spawnFloatText(shooterWorm.x, shooterWorm.y - 52, `+${heal} SUNDOWN`, '#f97316');
+                    }
+
+                    // Weapon debuffs
+                    if (proj.weaponKey === 'emp') {
+                        worm.jammed = true;
+                        worm.shielded = false;
+                        spawnFloatText(worm.x, worm.y - 56, '⚡ EMP JAMMED!', '#c084fc');
+                    } else if (proj.weaponKey === 'jammer') {
+                        worm.bladeJammed = true;
+                        state.bladePopupTimer = 3.2;
+                        document.getElementById('jammer-banner').classList.add('active');
+                        spawnFloatText(worm.x, worm.y - 56, '📺 BLADE HIJACK!', '#fb923c');
+                        crewSay('KAREN WALKER', 'ThinnerWisdoms broadcast hijacked their panel! Wimbledon commentary live!');
+                    } else if (proj.weaponKey === 'mallet' && worm !== shooterWorm) {
+                        worm.audited = 2;
+                        const pwGain = Math.round(dmg * (shooterWorm.passive === 'auditor' ? 5 : 4));
+                        spawnFloatText(worm.x, worm.y - 56, '🔨 40% PW SIPHON!', '#10b981');
+                        awardPW(pwGain, worm.x, worm.y - 74, 'AUDIT');
+                        crewSay('PENNYWISER', 'Titanium Mallet connected! 40% Hollywood Accounting siphon locked!');
+                    } else if (proj.weaponKey === 'tryagra' && worm !== shooterWorm) {
+                        worm.nightDebuff = 2;
+                        spawnFloatText(worm.x, worm.y - 56, '💊 AIM DESTABILIZED!', '#fb7185');
+                    }
+
+                    if (worm === enemyWorm) {
+                        hitEnemy = true;
+                        if (proj.shooter === 'p1') {
+                            awardPW(Math.round(dmg * 5), worm.x, worm.y - 72);
+                            if (wpn.isParody) progressContract('parody', 1);
+                            if (state.activeShock && state.activeShock.id === 'beigefreeze') {
+                                awardPW(100, worm.x, worm.y - 88, 'BLIND TRUTH!');
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Scatter $2 Bill tokens during KarmaMoral Kourt Audit
+            if (hitEnemy && state.activeShock && state.activeShock.id === 'karmakourt') {
+                const bx = Math.max(60, Math.min(WORLD_W - 60, enemyWorm.x + (Math.random() - 0.5) * 90));
+                const by = findGroundY(bx, 120) - 14;
+                if (by < WATER_Y - 12) state.pickups.push({ type: 'bill', x: bx, y: by });
+            }
+        }
+
+        // =====================================================================
+        // SCROUGE INFLATION DUCK & 6 MARKET-SHOCK EVENTS
+        // =====================================================================
+        function triggerDuckVolatility(source) {
+            const d = state.duck;
+            if (!d.alive) return;
+
+            const activeW = getActiveWorm();
+            const step = activeW.passive === 'knockback' ? 0.6 : 0.5;
+            state.volatility = Math.min(3.0, +(state.volatility + step).toFixed(1));
+            state.peakVolatility = Math.max(state.peakVolatility, state.volatility);
+            d.pulse = 1.0;
+
+            playSound('duck');
+            spawnParticles(d.x, d.y, '#ffb700', 28);
+            awardPW(75, d.x, d.y - 34, 'DUCK!');
+            progressContract('duck2', 1);
+
+            const shock = MARKET_SHOCKS[state.shockIndex % MARKET_SHOCKS.length];
+            state.shockIndex++;
+            state.activeShock = { ...shock, turnsLeft: shock.turns };
+
+            spawnFloatText(WORLD_W * 0.5, 102, `⚡ ${shock.name}!`, shock.color);
+            setStatus(`MARKET SHOCK — ${shock.name}: ${shock.desc}`);
+            crewSay('PENNYWISER', `Duck hit (${state.volatility.toFixed(1)}x)! ${shock.name}: ${shock.desc}`);
+
+            if (shock.id === 'bullrun') {
+                state.wind = Math.max(-130, Math.min(130, (state.wind || 42) * 2));
+            } else if (shock.id === 'hollywood') {
+                state.escrowOrb = { active: true, x: d.x, y: 215, storedDmg: 16, storedPW: 60 };
+            } else if (shock.id === 'mayoslide') {
+                state.mayoTurns = Math.max(state.mayoTurns, 2);
+            } else if (shock.id === 'karmakourt') {
+                for (let i = 0; i < 3; i++) {
+                    const bx = 180 + rand() * (WORLD_W - 360);
+                    const by = findGroundY(bx, 120) - 14;
+                    if (by < WATER_Y - 12) state.pickups.push({ type: 'bill', x: bx, y: by });
+                }
+            }
+
+            if (source === 'PROJECTILE') {
+                d.alive = false;
+                d.respawnTimer = 2;
+            }
+            updateBeigeOverlay();
+            updateHUD();
+        }
+
+        function detonateEscrowOrb() {
+            const orb = state.escrowOrb;
+            if (!orb.active) return;
+            orb.active = false;
+            playSound('explosion');
+            spawnParticles(orb.x, orb.y, '#10b981', 40);
+            state.shake = 12;
+            awardPW(orb.storedPW + 50, orb.x, orb.y - 26, 'ESCROW!');
+            progressContract('parody', 1);
+
+            [state.p1, state.p2].forEach(w => {
+                if (w.hp <= 0) return;
+                const dist = Math.hypot(w.x - orb.x, w.y - orb.y);
+                if (dist < 220) {
+                    const dmg = Math.round(orb.storedDmg * (1 - dist / 260));
+                    if (dmg > 0) {
+                        w.hp = Math.max(0, w.hp - dmg);
+                        w.hitFlash = 1.0;
+                        spawnFloatText(w.x, w.y - 42, `-${dmg} ESCROW`, '#10b981');
+                    }
+                }
+            });
+            crewSay('PENNYWISER', 'Hollywood Accounting Escrow Orb cashed out!');
+            if (state.p1.hp <= 0 || state.p2.hp <= 0) endMatch();
+        }
+
+        // =====================================================================
+        // TURN HANDOFF & AI CONTROLLER
+        // =====================================================================
+        function randomizeWind() {
+            let raw = (rand() * 110) - 55;
+            if (state.activeShock && state.activeShock.id === 'bullrun') raw *= 1.85;
+            state.wind = Math.round(raw);
+        }
+
+        function advanceTurn() {
+            if (state.p1.hp <= 0 || state.p2.hp <= 0) {
+                endMatch();
+                return;
+            }
+
+            state.turn = state.turn === 'p1' ? 'p2' : 'p1';
+            state.phase = 'AIM';
+            state.moveDir = 0;
+            state.aiming = false;
+            state.retreatTimer = 0;
+
+            if (state.turn === 'p1') state.turnCount++;
+
+            // Gentle Duck volatility decay between turns
+            if (state.volatility > 1.0) {
+                state.volatility = Math.max(1.0, +(state.volatility - 0.25).toFixed(1));
+            }
+            randomizeWind();
+
+            // ©TostOffice Sorting Bay motorized conveyors shift worms & crates horizontally
+            if (state.mapKey === 'tostoffice') {
+                const shift = (state.turnCount % 2 === 0 ? 1 : -1) * 32;
+                [state.p1, state.p2].forEach(w => {
+                    if (w.hp > 0 && w.x > 282 && w.x < 678 && w.y > 370) {
+                        w.x = Math.max(296, Math.min(664, w.x + shift));
+                        w.y = findGroundY(w.x, w.y - 30);
+                        spawnFloatText(w.x, w.y - 44, shift > 0 ? '📦 CONVEYOR →' : '← CONVEYOR 📦', '#ffb700');
+                    }
+                });
+                state.pickups.forEach(pk => {
+                    if (pk.x > 282 && pk.x < 678 && pk.y > 370) pk.x = Math.max(296, Math.min(664, pk.x + shift));
+                });
+            }
+
+            if (state.mayoTurns > 0) state.mayoTurns--;
+            state.zoningSigns.forEach(z => z.turns--);
+            state.zoningSigns = state.zoningSigns.filter(z => z.turns > 0);
+
+            if (state.activeShock) {
+                state.activeShock.turnsLeft--;
+                if (state.activeShock.turnsLeft <= 0) {
+                    state.activeShock = null;
+                    state.escrowOrb.active = false;
+                }
+            }
+            updateBeigeOverlay();
+
+            if (!state.duck.alive) {
+                state.duck.respawnTimer--;
+                if (state.duck.respawnTimer <= 0) {
+                    state.duck.alive = true;
+                    state.duck.x = WORLD_W * (0.36 + rand() * 0.28);
+                }
+            }
+
+            const activeW = getActiveWorm();
+            if (activeW.audited > 0) activeW.audited--;
+            if (activeW.dayBuff > 0) activeW.dayBuff--;
+            if (activeW.nightDebuff > 0) activeW.nightDebuff--;
+
+            const cd = state.cooldowns[state.turn];
+            Object.keys(cd).forEach(k => { if (cd[k] > 0) cd[k]--; });
+
+            const showBlade = activeW.bladeJammed && isHumanActive();
+            document.getElementById('jammer-banner').classList.toggle('active', showBlade);
+
+            if (isHumanActive()) {
+                wormSay(activeW, 'My turn!', 1.4);
+                setStatus(`Turn ${state.turnCount} (${activeW.name}): Walk (A/D), Jump (W/Space), Backflip (Shift), Drag canvas to fire!`);
+            } else {
+                state.ai.thinkTimer = 1.05;
+                wormSay(activeW, activeW.jammed || activeW.bladeJammed ? 'HUD jammed!' : 'Calculating arc...', 1.4);
+                setStatus(`${activeW.name} (AI) is locking trajectory...`);
+            }
+            updateHUD();
+        }
+
+        function fireAIWeapon() {
+            const ai = state.p2;
+            const target = state.p1;
+            const dist = Math.hypot(target.x - ai.x, target.y - ai.y);
+
+            // Pick smart weapon (uses Mallet or Bacon Bomb if close!)
+            let wpnKey = 'mortar';
+            if (dist < 78) {
+                wpnKey = 'mallet';
+            } else if (dist < 175 && Math.random() < 0.45) {
+                wpnKey = 'bacon';
+            } else {
+                const pool = ['mortar', 'emp', 'zoning', 'jammer', 'zeke', 'iola', 'tryagra'];
+                wpnKey = pool[Math.floor(Math.random() * pool.length)];
+            }
+
+            const wpn = WEAPONS[wpnKey];
+            const dx = target.x - ai.x;
+            const dy = (target.y - 12) - (ai.y - 18);
+            const flightT = Math.max(0.75, Math.min(1.5, Math.abs(dx) / 420 + 0.45));
+            const windA = wpnKey === 'zeke' ? 0 : state.wind;
+            const gravA = wpnKey === 'tryagra' ? BASE_GRAVITY * 0.55 : BASE_GRAVITY;
+
+            let vx = (dx - 0.5 * windA * flightT * flightT) / flightT;
+            let vy = (dy - 0.5 * gravA * flightT * flightT) / flightT;
+
+            const scatter = (ai.jammed || ai.bladeJammed) ? 165 : 34;
+            vx += (Math.random() - 0.5) * scatter;
+            vy += (Math.random() - 0.5) * scatter;
+
+            const maxSpd = MAX_LAUNCH_SPEED * wpn.speedScale;
+            const mag = Math.hypot(vx, vy) || 1;
+            if (mag > maxSpd) {
+                vx = (vx / mag) * maxSpd;
+                vy = (vy / mag) * maxSpd;
+            }
+
+            ai.jammed = false;
+            ai.bladeJammed = false;
+            launchWeapon(ai, vx, vy, wpnKey);
+        }
+
+        function endMatch() {
+            state.phase = 'GAMEOVER';
+            state.moveDir = 0;
+            state.aiming = false;
+            const p1Won = state.p2.hp <= 0 && state.p1.hp > 0;
+            const draw = state.p1.hp <= 0 && state.p2.hp <= 0;
+            if (p1Won) awardPW(250);
+
+            document.getElementById('overlay-badge').textContent = draw ? 'MUTUAL KNOCKOUT' : (p1Won ? 'VICTORY // +250 PW' : 'OPPONENT VICTORY');
+            document.getElementById('overlay-title').textContent = draw ? 'DOUBLE KO!' : (p1Won ? `${state.p1.name.toUpperCase()} WINS!` : `${state.p2.name.toUpperCase()} WINS!`);
+            document.getElementById('overlay-desc').textContent = draw
+                ? 'Both worms went down inside the same volatility shockwave.'
+                : (p1Won ? 'Crisp Retreat Time scrambles, Duck volatility spikes, and clean arcs won the grid!' : 'Rival worm took the round — adjust your Retreat cover and run it back!');
+            document.getElementById('overlay-match-pw').textContent = `+${state.matchPW}`;
+            document.getElementById('overlay-vault-pw').textContent = vault.vaultPW;
+            document.getElementById('overlay-peak-duck').textContent = `${state.peakVolatility.toFixed(1)}x`;
+            document.getElementById('match-overlay').classList.add('active');
+            playSound('shield');
+            updateHUD();
+        }
+
+        // =====================================================================
+        // TACTICAL BUFFS, MODES & WEAPON BAR
+        // =====================================================================
+        function activateShield() {
+            if (!canHumanFire()) return;
+            const cd = state.cooldowns[state.turn];
+            if (cd.shield > 0) return;
+            const w = getActiveWorm();
+            w.shielded = true;
+            w.bladeJammed = false;
+            document.getElementById('jammer-banner').classList.remove('active');
+            cd.shield = 3;
+            playSound('shield');
+            spawnFloatText(w.x, w.y - 46, '🛡️ BABYLONFOUR SHIELD', '#00f0ff');
+            crewSay('MARVIN', 'BabylonFour energy shield active — next blast reduced & HUD cleared.');
+            updateHUD();
+        }
+
+        function activateHeal() {
+            if (!canHumanFire()) return;
+            const cd = state.cooldowns[state.turn];
+            if (cd.heal > 0) return;
+            const w = getActiveWorm();
+            const gain = Math.min(15, w.maxHp - w.hp);
+            w.hp += gain;
+            w.audited = 0;
+            w.nightDebuff = 0;
+            cd.heal = 3;
+            playSound('shield');
+            spawnFloatText(w.x, w.y - 46, `+${gain} HP HARVEST`, '#34d399');
+            crewSay('HARPER', `[FOR FARMERS ONLY] Organic silo healed ${w.name} by +${gain} HP.`);
+            updateHUD();
+        }
+
+        function activateStabilize() {
+            if (!canHumanFire()) return;
+            const cd = state.cooldowns[state.turn];
+            if (cd.stabilize > 0) return;
+            state.wind = 0;
+            cd.stabilize = 3;
+            playSound('shield');
+            spawnFloatText(WORLD_W * 0.5, 86, '🧬 de CLERMONT: WIND 0.0', '#c084fc');
+            crewSay('MARVIN', 'de Clermont Matrix locked — wind calmed to 0.0.');
+            updateHUD();
+        }
+
+        function toggleBeigeFilter() {
+            state.beigeMode = !state.beigeMode;
+            document.getElementById('beige-state').textContent = state.beigeMode ? 'ON' : 'OFF';
+            updateBeigeOverlay();
+        }
+
+        function updateBeigeOverlay() {
+            const freeze = state.activeShock && state.activeShock.id === 'beigefreeze';
+            document.getElementById('beige-overlay').style.opacity = (state.beigeMode || freeze) ? '1' : '0';
+        }
+
+        function cycleMatchMode() {
+            state.matchMode = state.matchMode === 'ai' ? 'pvp' : 'ai';
+            document.getElementById('btn-mode').textContent = state.matchMode === 'ai' ? '🤖 VS AI' : '👥 2P PASS';
+            crewSay('LAWANDA', state.matchMode === 'pvp' ? '2P Pass-and-Play live! Take your shot, scramble in Retreat Time, and pass it over!' : 'VS AI mode locked — watch the AI scramble during Retreat Time too!');
+            resetMatch(false);
+        }
+
+        function startDailySeed() {
+            const key = getTodayKey();
+            state.isDailySeed = true;
+            setRngSeed('CEVO-DAILY-' + key);
+            const mapKeys = Object.keys(MAP_META);
+            state.mapKey = mapKeys[Math.floor(rand() * mapKeys.length)];
+            document.getElementById('map-select').value = state.mapKey;
+            document.getElementById('daily-seed-label').textContent = `ACTIVE SEED: ${key} (${MAP_META[state.mapKey].name})`;
+            crewSay('PENNYWISER', `Daily Volatility Seed ${key} loaded on ${MAP_META[state.mapKey].name}!`);
+            resetMatch(true);
+        }
+
+        function buildWeaponGrid() {
+            const grid = document.getElementById('weapon-grid');
+            grid.innerHTML = '';
+            const preset = RETREAT_PRESETS[state.retreatPreset];
+            Object.values(WEAPONS).forEach(w => {
+                const sec = w.retreatType === 'close' ? preset.close : preset.std;
+                const isLong = w.retreatType === 'close' && sec > 0;
+                const btn = document.createElement('button');
+                btn.id = `wpn-${w.id}`;
+                btn.className = `wpn-btn ${state.weapon === w.id ? 'weapon-active' : ''}`;
+                btn.onclick = () => selectWeapon(w.id);
+                btn.innerHTML = `
+                    <div class="wpn-top">
+                        <span class="wpn-icon">${w.icon}</span>
+                        <span class="wpn-retreat-badge ${isLong ? 'long' : ''}">[${sec}s]</span>
+                    </div>
+                    <div class="wpn-name" style="color:${w.color};">${w.label}</div>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectWeapon(key) {
+            if (!WEAPONS[key]) return;
+            state.weapon = key;
+            Object.keys(WEAPONS).forEach(k => {
+                const el = document.getElementById(`wpn-${k}`);
+                if (el) el.classList.toggle('weapon-active', k === key);
+            });
+            const w = WEAPONS[key];
+            const sec = getWeaponRetreatDuration(key, false);
+            document.getElementById('weapon-desc').textContent = `${w.icon} ${w.label.toUpperCase()} [${sec}s Retreat]: ${w.desc}`;
+            document.getElementById('btn-tryagra-mode').classList.toggle('hidden', key !== 'tryagra');
+        }
+
+        function toggleTryagraMode() {
+            state.tryagraMode = state.tryagraMode === 'night' ? 'day' : 'night';
+            document.getElementById('tryagra-label').textContent = state.tryagraMode === 'day' ? 'DAYTIME BOOST' : 'NIGHTTIME';
+            playSound('shield');
+        }
+
+        // =====================================================================
+        // PICKUPS & POINTER / KEYBOARD INPUTS
+        // =====================================================================
+        function checkWormPickups(worm) {
+            for (let i = state.pickups.length - 1; i >= 0; i--) {
+                const pk = state.pickups[i];
+                if (Math.hypot(worm.x - pk.x, (worm.y - 12) - pk.y) < 30) {
+                    collectPickup(i, worm);
+                }
+            }
+        }
+
+        function collectPickup(idx, worm) {
+            const pk = state.pickups[idx];
+            state.pickups.splice(idx, 1);
+            if (pk.type === 'silo') {
+                const gain = Math.min(15, worm.maxHp - worm.hp);
+                worm.hp += gain;
+                playSound('shield');
+                spawnFloatText(pk.x, pk.y - 20, `🥓🐣 +${gain} HP!`, '#4ade80');
+            } else {
+                playSound('coin');
+                awardPW(45, pk.x, pk.y - 20, '$2 BILL!');
+            }
+            progressContract('parody', 1);
+            updateHUD();
+        }
+
+        function getWorldPoint(cx, cy) {
+            const r = canvas.getBoundingClientRect();
+            return { x: ((cx - r.left) / r.width) * WORLD_W, y: ((cy - r.top) / r.height) * WORLD_H };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            ensureAudio();
+            const pt = getWorldPoint(e.clientX, e.clientY);
+
+            // Clickable Scrouge Inflation Duck
+            if (state.duck.alive && Math.hypot(pt.x - state.duck.x, pt.y - state.duck.y) <= state.duck.radius + 15) {
+                triggerDuckVolatility('CLICK');
+                return;
+            }
+            // Clickable Escrow Orb
+            if (state.escrowOrb.active && Math.hypot(pt.x - state.escrowOrb.x, pt.y - state.escrowOrb.y) <= 28) {
+                detonateEscrowOrb();
+                return;
+            }
+            // Clickable Silo Crates & $2 Bills
+            for (let i = state.pickups.length - 1; i >= 0; i--) {
+                const pk = state.pickups[i];
+                if (Math.hypot(pt.x - pk.x, pt.y - pk.y) <= 25) {
+                    collectPickup(i, getActiveWorm());
+                    return;
+                }
+            }
+
+            if (!canHumanFire()) return;
+            state.aiming = true;
+            state.dragStart = pt;
+            state.dragCurrent = pt;
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!state.aiming) return;
+            state.dragCurrent = getWorldPoint(e.clientX, e.clientY);
+            const dx = state.dragStart.x - state.dragCurrent.x;
+            const dy = state.dragStart.y - state.dragCurrent.y;
+            if (Math.hypot(dx, dy) > 10) {
+                const w = getActiveWorm();
+                w.aimAngle = Math.atan2(dy, dx);
+                w.facing = dx >= 0 ? 1 : -1;
+            }
+        });
+
+        canvas.addEventListener('pointerup', () => {
+            if (!state.aiming) return;
+            const dx = state.dragStart.x - state.dragCurrent.x;
+            const dy = state.dragStart.y - state.dragCurrent.y;
+            const dist = Math.hypot(dx, dy);
+            state.aiming = false;
+
+            const w = getActiveWorm();
+            // For Mallet or Bacon Bomb, even a short tap/drag executes cleanly in facing direction!
+            if (dist < 16) {
+                if (state.weapon === 'mallet' || state.weapon === 'bacon') {
+                    launchWeapon(w, w.facing * 120, -110, state.weapon);
+                    return;
+                }
+                setStatus('Shot canceled — drag farther backward to launch!');
+                return;
+            }
+
+            const clamped = Math.min(dist, 165);
+            const wpn = WEAPONS[state.weapon];
+            const spd = (clamped / 165) * MAX_LAUNCH_SPEED * wpn.speedScale;
+            const vx = (dx / dist) * spd;
+            const vy = (dy / dist) * spd;
+            launchWeapon(w, vx, vy, state.weapon);
+        });
+
+        function isAnyModalOpen() {
+            return ['roster-modal', 'contracts-modal', 'skins-modal'].some(id =>
+                document.getElementById(id).classList.contains('active')
+            );
+        }
+
+        const heldKeys = new Set();
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || isAnyModalOpen()) return;
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Backspace'].includes(e.key)) {
+                e.preventDefault();
+            }
+            ensureAudio();
+
+            if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+                heldKeys.add('left');
+                setMoveDir(-1);
+            } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+                heldKeys.add('right');
+                setMoveDir(1);
+            } else if ((e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp' || e.key === ' ') && !e.repeat) {
+                triggerForwardJump();
+            } else if ((e.key === 'Shift' || e.key === 'Backspace') && !e.repeat) {
+                triggerBackflip();
+            } else if ((e.key === 'e' || e.key === 'E') && !e.repeat) {
+                endRetreatEarly();
+            } else if (canHumanFire()) {
+                const keys = Object.keys(WEAPONS);
+                if (e.key >= '1' && e.key <= '9') selectWeapon(keys[parseInt(e.key, 10) - 1]);
+                if (e.key === '0') selectWeapon(keys[9]);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+                heldKeys.delete('left');
+                state.moveDir = heldKeys.has('right') ? 1 : 0;
+            } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+                heldKeys.delete('right');
+                state.moveDir = heldKeys.has('left') ? -1 : 0;
+            }
+        });
+
+        document.getElementById('map-select').addEventListener('change', (e) => {
+            state.mapKey = e.target.value;
+            state.isDailySeed = false;
+            resetMatch(false);
+        });
+
+        // =====================================================================
+        // MODALS: ROSTER, DAILY CONTRACTS, SKINS
+        // =====================================================================
+        function openModal(id) {
+            if (id === 'roster-modal') renderRosterModal();
+            if (id === 'contracts-modal') renderContractsModal();
+            if (id === 'skins-modal') renderSkinsModal();
+            document.getElementById(id).classList.add('active');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+        function backdropClose(e, id) {
+            if (e.target.id === id) closeModal(id);
+        }
+
+        function renderRosterModal() {
+            const populate = (elId, selectedId, onPick) => {
+                const wrap = document.getElementById(elId);
+                wrap.innerHTML = '';
+                ROSTER.forEach(r => {
+                    const btn = document.createElement('button');
+                    btn.className = `roster-item ${selectedId === r.id ? 'selected' : ''}`;
+                    btn.onclick = () => { onPick(r.id); renderRosterModal(); };
+                    btn.innerHTML = `
+                        <div class="cluster" style="gap:8px;flex-wrap:nowrap;">
+                            <span class="roster-swatch" style="background:${r.body};border-color:${r.trim};"></span>
+                            <div>
+                                <div style="font-weight:800;font-size:0.78rem;">${r.name}</div>
+                                <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-dim);">${r.perk}</div>
+                            </div>
+                        </div>
+                        <span style="font-family:var(--font-mono);font-size:0.68rem;color:#34d399;font-weight:700;">${r.hp} HP</span>
+                    `;
+                    wrap.appendChild(btn);
+                });
+            };
+            populate('roster-p1', vault.p1Roster, id => { vault.p1Roster = id; });
+            populate('roster-p2', vault.p2Roster, id => { vault.p2Roster = id; });
+        }
+
+        function applyRosterAndClose() {
+            saveVault();
+            closeModal('roster-modal');
+            const n1 = ROSTER.find(r => r.id === vault.p1Roster).name;
+            const n2 = ROSTER.find(r => r.id === vault.p2Roster).name;
+            crewSay('KAREN WALKER', `Squad locked: ${n1} vs ${n2}! Let's see some fancy footwork in Retreat Time!`);
+            resetMatch(state.isDailySeed);
+        }
+
+        function renderContractsModal() {
+            const list = document.getElementById('contracts-list');
+            list.innerHTML = '';
+            state.contracts.forEach(c => {
+                const pct = Math.round((c.progress / c.target) * 100);
+                list.innerHTML += `
+                    <div class="contract-card" style="border-color:${c.done ? 'rgba(16,185,129,0.65)' : 'rgba(148,163,184,0.24)'};">
+                        <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.75rem;font-weight:800;">
+                            <span style="color:${c.done ? '#34d399' : '#fff'};">${c.done ? '✅' : '🎯'} ${c.title} (${c.progress}/${c.target})</span>
+                            <span style="color:var(--accent-gold);">+${c.reward} PW</span>
+                        </div>
+                        <div style="font-size:0.72rem;color:var(--text-dim);">${c.desc}</div>
+                        <div class="progress-track"><div class="progress-fill ${c.done ? 'done' : ''}" style="width:${pct}%;"></div></div>
+                    </div>
+                `;
+            });
+            document.getElementById('modal-vault-pw').textContent = `${vault.vaultPW} PW`;
+        }
+
+        function renderSkinsModal() {
+            const list = document.getElementById('skins-list');
+            list.innerHTML = '';
+            SKINS.forEach(sk => {
+                const unlocked = vault.unlockedSkins.includes(sk.id);
+                const equipped = vault.activeSkin === sk.id;
+                const canBuy = vault.vaultPW >= sk.cost;
+                const card = document.createElement('div');
+                card.className = 'skin-card';
+                card.style.borderColor = equipped ? 'var(--accent-cyan)' : 'rgba(148,163,184,0.24)';
+                card.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <strong style="font-size:0.78rem;color:${sk.trail};">${sk.name}</strong>
+                        <span style="font-family:var(--font-mono);font-size:0.62rem;color:var(--text-dim);">${sk.tier}</span>
+                    </div>
+                    <div style="font-size:0.7rem;color:var(--text-dim);">${sk.desc}</div>
+                    <button class="btn ${equipped ? 'btn-cyan' : (unlocked ? '' : (canBuy ? 'btn-emerald' : ''))}" style="width:100%;margin-top:3px;">
+                        ${equipped ? '✓ EQUIPPED' : (unlocked ? 'EQUIP THEME' : `UNLOCK (${sk.cost} PW)`)}
+                    </button>
+                `;
+                card.querySelector('button').onclick = () => {
+                    if (unlocked) {
+                        vault.activeSkin = sk.id;
+                        applySkinTheme();
+                        playSound('shield');
+                    } else if (canBuy) {
+                        vault.vaultPW -= sk.cost;
+                        vault.unlockedSkins.push(sk.id);
+                        vault.activeSkin = sk.id;
+                        applySkinTheme();
+                        playSound('coin');
+                        crewSay('PENNYWISER', `Skin "${sk.name}" unlocked through the PennysWorth's vault!`);
+                    }
+                    saveVault();
+                    updateHUD();
+                    renderSkinsModal();
+                };
+                list.appendChild(card);
+            });
+            document.getElementById('skins-vault-pw').textContent = `${vault.vaultPW} PW`;
+        }
+
+        function applySkinTheme() {
+            const sk = SKINS.find(s => s.id === vault.activeSkin) || SKINS[0];
+            document.documentElement.style.setProperty('--accent-cyan', sk.trail);
+            document.getElementById('canvas-wrapper').style.borderColor = sk.glow;
+        }
+
+        // =====================================================================
+        // HUD SYNCHRONIZATION
+        // =====================================================================
+        function updateHUD() {
+            const wVal = (Math.abs(state.wind) / 10).toFixed(1);
+            const arrow = state.wind > 3 ? '→' : (state.wind < -3 ? '←' : '•');
+            document.getElementById('hud-wind').textContent = `${wVal} ${arrow}`;
+            document.getElementById('hud-volatility').textContent = `${state.volatility.toFixed(1)}x`;
+            document.getElementById('hud-pw').textContent = vault.vaultPW;
+
+            // Active Shock Pill
+            const sp = document.getElementById('shock-pill');
+            if (state.activeShock) {
+                sp.classList.add('active');
+                sp.textContent = `⚡ ${state.activeShock.name} (${state.activeShock.turnsLeft}T)`;
+                sp.style.borderColor = state.activeShock.color;
+                sp.style.color = state.activeShock.color;
+            } else {
+                sp.classList.remove('active');
+            }
+
+            // Live Retreat Countdown HUD Badge & End Retreat Buttons
+            const rHud = document.getElementById('retreat-hud');
+            const endBtnDeck = document.getElementById('btn-end-retreat');
+            const endBtnHud = document.getElementById('btn-end-retreat-hud');
+            if (state.phase === 'RETREAT') {
+                rHud.classList.add('active');
+                const urgent = state.retreatTimer <= 1.5;
+                rHud.classList.toggle('urgent', urgent);
+                document.getElementById('retreat-hud-label').textContent = `🏃 RETREAT: ${Math.max(0, state.retreatTimer).toFixed(1)}s`;
+                const pct = state.retreatDuration > 0 ? Math.max(0, Math.min(100, (state.retreatTimer / state.retreatDuration) * 100)) : 0;
+                document.getElementById('retreat-bar-fill').style.width = `${pct}%`;
+
+                const humanRetreating = isHumanActive();
+                endBtnDeck.classList.toggle('hidden', !humanRetreating);
+                endBtnHud.classList.toggle('hidden', !humanRetreating);
+            } else {
+                rHud.classList.remove('active', 'urgent');
+                endBtnDeck.classList.add('hidden');
+            }
+
+            // Turn State Pill
+            const pill = document.getElementById('turn-pill');
+            const activeW = getActiveWorm();
+            pill.className = 'turn-pill';
+            if (state.phase === 'GAMEOVER') {
+                pill.classList.add('gameover');
+                pill.textContent = 'MATCH COMPLETE';
+            } else if (state.phase === 'RETREAT') {
+                pill.classList.add('retreat');
+                pill.textContent = `RETREAT — ${activeW.name.toUpperCase()}`;
+            } else if (state.phase === 'RESOLVING') {
+                pill.classList.add('resolving');
+                pill.textContent = 'RESOLVING...';
+            } else {
+                if (state.turn === 'p2') pill.classList.add('p2');
+                pill.textContent = `AIM — ${activeW.name.toUpperCase()}`;
+            }
+
+            // Buff Cooldowns & Disabled State
+            const allowBuff = canHumanFire();
+            const cd = state.cooldowns[state.turn];
+            [['btn-shield', 'cd-shield', cd.shield], ['btn-heal', 'cd-heal', cd.heal], ['btn-stabilize', 'cd-stabilize', cd.stabilize]].forEach(([b, c, v]) => {
+                document.getElementById(b).disabled = !allowBuff || v > 0;
+                document.getElementById(c).textContent = v > 0 ? `${v}T` : 'RDY';
+            });
+
+            // Movement Buttons Enable State
+            const allowMove = canHumanMove();
+            ['btn-left', 'btn-right', 'btn-jump', 'btn-backflip'].forEach(id => {
+                document.getElementById(id).disabled = !allowMove;
+            });
+
+            updateContractBadge();
+        }
+
+        // =====================================================================
+        // MAIN 60FPS DELTA-TIME SIMULATION UPDATE
+        // =====================================================================
+        function update(dt) {
+            state.time += dt;
+
+            // Brief Blade Jammer popup auto-hide if it was triggered mid-flight
+            if (state.bladePopupTimer > 0) {
+                state.bladePopupTimer -= dt;
+                if (state.bladePopupTimer <= 0 && !getActiveWorm().bladeJammed) {
+                    document.getElementById('jammer-banner').classList.remove('active');
+                }
+            }
+
+            // 1. Human Movement (Active during AIM and RETREAT!)
+            if (canHumanMove() && state.moveDir !== 0) {
+                walkWorm(getActiveWorm(), state.moveDir, dt);
+            }
+
+            // 2. AI Thinking during AIM
+            if (state.phase === 'AIM' && state.matchMode === 'ai' && state.turn === 'p2') {
+                state.ai.thinkTimer -= dt;
+                if (state.ai.thinkTimer <= 0) {
+                    fireAIWeapon();
+                }
+            }
+
+            // 3. RETREAT PHASE COUNTDOWN & AI RETREAT SCRAMBLE
+            if (state.phase === 'RETREAT') {
+                state.retreatTimer -= dt;
+
+                // Audio countdown ticks at 3, 2, 1 seconds remaining
+                const ceilSec = Math.ceil(state.retreatTimer);
+                if (ceilSec <= 3 && ceilSec >= 1 && ceilSec < state.lastTickSec) {
+                    state.lastTickSec = ceilSec;
+                    playSound('tick', ceilSec);
+                }
+
+                // AI visible Retreat Time scramble (~1.8s)
+                if (state.matchMode === 'ai' && state.turn === 'p2') {
+                    const aiW = state.p2;
+                    if (aiW.hp > 0) {
+                        const walked = walkWorm(aiW, state.ai.retreatDir, dt);
+                        // Hop over obstacles or backflip away from danger mid-retreat
+                        if (!walked && !state.ai.retreatHopDone && aiW.grounded) {
+                            state.ai.retreatHopDone = true;
+                            triggerForwardJump(aiW);
+                        } else if (!state.ai.retreatBackflipDone && state.retreatTimer < state.retreatDuration * 0.52 && aiW.grounded) {
+                            state.ai.retreatBackflipDone = true;
+                            triggerBackflip(aiW);
+                        }
+                    }
+                }
+
+                // Live update Retreat HUD smoothly every frame
+                const rHud = document.getElementById('retreat-hud');
+                rHud.classList.toggle('urgent', state.retreatTimer <= 1.5);
+                document.getElementById('retreat-hud-label').textContent = `🏃 RETREAT: ${Math.max(0, state.retreatTimer).toFixed(1)}s`;
+                const pct = state.retreatDuration > 0 ? Math.max(0, Math.min(100, (state.retreatTimer / state.retreatDuration) * 100)) : 0;
+                document.getElementById('retreat-bar-fill').style.width = `${pct}%`;
+
+                if (state.retreatTimer <= 0) {
+                    state.retreatTimer = 0;
+                    state.moveDir = 0;
+                    state.phase = 'RESOLVING';
+                    state.resolveSettleTimer = 0.65;
+                    setStatus('Retreat Time over — resolving projectiles & terrain...');
+                    updateHUD();
+                }
+            }
+
+            // 4. Worm Physics
+            updateWormPhysics(state.p1, dt);
+            updateWormPhysics(state.p2, dt);
+
+            // Background BlacKHawk Stealth Fighter on Knossos Rift
+            if (state.mapKey === 'knossos') {
+                state.blackhawkX += 84 * dt;
+                if (state.blackhawkX > WORLD_W + 140) state.blackhawkX = -140;
+            }
+
+            // Scrouge Inflation Duck Sine Wave
+            if (state.duck.alive) {
+                state.duck.y = state.duck.baseY + Math.sin(state.time * 2.1) * 16;
+                state.duck.pulse = Math.max(0, state.duck.pulse - dt * 1.8);
+            }
+
+            // Earhart Wooden Plane Flyby
+            if (state.flybyPlane) {
+                const pl = state.flybyPlane;
+                pl.x += pl.dir * 380 * dt;
+                for (let i = pl.dropsLeft.length - 1; i >= 0; i--) {
+                    const dropX = pl.dropsLeft[i];
+                    if ((pl.dir === 1 && pl.x >= dropX) || (pl.dir === -1 && pl.x <= dropX)) {
+                        pl.dropsLeft.splice(i, 1);
+                        playSound('launch');
+                        state.projectiles.push({
+                            x: pl.x, y: pl.y + 12, vx: pl.dir * 52, vy: 65,
+                            weaponKey: 'earhart', shooter: pl.shooter, isSub: false, splitDone: true,
+                            isTimedCharge: false, windImmune: false, lowG: false, isHorse: false, warped: false, hitDuck: false, trail: []
+                        });
+                    }
+                }
+                if (pl.x < -120 || pl.x > WORLD_W + 120) state.flybyPlane = null;
+            }
+
+            // 5. Update Active Projectiles & Timed 🥓 Bombs
+            for (let i = state.projectiles.length - 1; i >= 0; i--) {
+                const p = state.projectiles[i];
+                p.trail.push({ x: p.x, y: p.y });
+                if (p.trail.length > 20) p.trail.shift();
+
+                // 🥓 BOMB TIMED CHARGE (5.0s fuse, bounces & settles on terrain)
+                if (p.isTimedCharge) {
+                    p.fuse -= dt;
+                    const cf = Math.ceil(p.fuse);
+                    if (cf <= 3 && cf >= 1 && cf < p.lastFuseTick) {
+                        p.lastFuseTick = cf;
+                        if (state.phase !== 'RETREAT') playSound('tick', cf);
+                    }
+
+                    p.vy += BASE_GRAVITY * dt;
+                    const nx = p.x + p.vx * dt;
+                    const ny = p.y + p.vy * dt;
+
+                    if (isSolid(nx, p.y - 3)) {
+                        p.vx *= -0.45;
+                    } else {
+                        p.x = Math.max(12, Math.min(WORLD_W - 12, nx));
+                    }
+
+                    if (isSolid(p.x, ny)) {
+                        p.vy *= -0.32;
+                        p.vx *= 0.62;
+                        if (Math.abs(p.vy) < 35) p.vy = 0;
+                        if (Math.abs(p.vx) < 12) p.vx = 0;
+                    } else {
+                        p.y = ny;
+                    }
+
+                    if (p.y >= WATER_Y + 4) {
+                        spawnParticles(p.x, WATER_Y, '#38bdf8', 14);
+                        spawnFloatText(p.x, WATER_Y - 22, 'FUSE EXTINGUISHED!', '#38bdf8');
+                        state.projectiles.splice(i, 1);
+                    } else if (p.fuse <= 0) {
+                        detonateProjectile(p, p.x, p.y);
+                        state.projectiles.splice(i, 1);
+                    }
+                    continue;
+                }
+
+                // 🐴 IOLA SPECTRAL HORSE (gallops across ridges)
+                if (p.isHorse) {
+                    p.horseLife -= dt;
+                    const hDir = p.vx >= 0 ? 1 : -1;
+                    p.x += hDir * 245 * dt;
+                    if (!isSolid(p.x, p.y + 2)) {
+                        p.vy += BASE_GRAVITY * dt;
+                        p.y += p.vy * dt;
+                    } else {
+                        p.vy = 0;
+                        for (let c = 0; c < 14; c++) { if (!isSolid(p.x, p.y - c)) { p.y -= c; break; } }
+                    }
+                    const enemy = p.shooter === 'p1' ? state.p2 : state.p1;
+                    const hitFoe = Math.hypot(p.x - enemy.x, p.y - (enemy.y - 12)) < 24;
+                    if (hitFoe || p.horseLife <= 0 || p.y >= WATER_Y || p.x < 10 || p.x > WORLD_W - 10) {
+                        detonateProjectile(p, p.x, Math.min(WATER_Y - 4, p.y));
+                        state.projectiles.splice(i, 1);
+                    }
+                    continue;
+                }
+
+                // Standard Ballistic Integration
+                let localWind = p.windImmune ? 0 : state.wind;
+                if (state.mapKey === 'osgood' && p.x > 270 && p.x < 690) localWind *= 2.0;
+                let localG = p.lowG ? BASE_GRAVITY * 0.52 : BASE_GRAVITY;
+                if (state.mapKey === 'knossos' && Math.hypot(p.x - WORLD_W * 0.5, p.y - 235) < 125) {
+                    localG *= 0.65;
+                }
+
+                p.vx += localWind * dt;
+                p.vy += localG * dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+
+                // §-Mortar 3-way split near apex
+                if (p.weaponKey === 'mortar' && !p.isSub && !p.splitDone && p.vy > 22) {
+                    p.splitDone = true;
+                    [-78, 78].forEach(dvx => {
+                        state.projectiles.push({
+                            x: p.x, y: p.y, vx: p.vx + dvx, vy: p.vy - 34,
+                            weaponKey: 'mortar', shooter: p.shooter, isSub: true, splitDone: true,
+                            isTimedCharge: false, windImmune: p.windImmune, lowG: false, isHorse: false,
+                            warped: p.warped, hitDuck: p.hitDuck, trail: []
+                        });
+                    });
+                    spawnFloatText(p.x, p.y - 16, '3X SPLIT!', '#00f0ff');
+                }
+
+                // Knossos Portal Warp
+                if (state.mapKey === 'knossos' && !p.warped && Math.hypot(p.x - WORLD_W * 0.5, p.y - 235) < 42) {
+                    p.warped = true;
+                    p.x = WORLD_W * 0.5 + (p.vx >= 0 ? 82 : -82);
+                    p.y = 142;
+                    p.vx *= 1.24;
+                    playSound('warp');
+                    spawnParticles(WORLD_W * 0.5, 235, '#00f0ff', 22);
+                    spawnFloatText(p.x, p.y - 16, '🌀 PORTAL WARP!', '#00f0ff');
+                }
+
+                // Duck Hit
+                if (state.duck.alive && !p.hitDuck && Math.hypot(p.x - state.duck.x, p.y - state.duck.y) < state.duck.radius + 9) {
+                    p.hitDuck = true;
+                    triggerDuckVolatility('PROJECTILE');
+                }
+
+                // Escrow Orb Hit
+                if (state.escrowOrb.active && Math.hypot(p.x - state.escrowOrb.x, p.y - state.escrowOrb.y) < 26) {
+                    detonateEscrowOrb();
+                }
+
+                const hitP1 = p.shooter === 'p2' && Math.hypot(p.x - state.p1.x, p.y - (state.p1.y - 14)) < 18;
+                const hitP2 = p.shooter === 'p1' && Math.hypot(p.x - state.p2.x, p.y - (state.p2.y - 14)) < 18;
+
+                if (hitP1 || hitP2 || isSolid(p.x, p.y)) {
+                    detonateProjectile(p, p.x, p.y);
+                    state.projectiles.splice(i, 1);
+                } else if (p.y >= WATER_Y + 6 || p.x < -80 || p.x > WORLD_W + 80) {
+                    if (p.y >= WATER_Y + 6) {
+                        spawnParticles(p.x, WATER_Y, '#38bdf8', 14);
+                        spawnFloatText(p.x, WATER_Y - 22, 'SPLASH!', '#38bdf8');
+                    }
+                    state.projectiles.splice(i, 1);
+                }
+            }
+
+            // 6. RESOLVING PHASE -> WAIT FOR ALL ACTION TO SETTLE, THEN NEXT TURN
+            if (state.phase === 'RESOLVING') {
+                const busy = state.projectiles.length > 0 || !!state.flybyPlane || isAnyWormMoving();
+                if (!busy) {
+                    state.resolveSettleTimer -= dt;
+                    if (state.resolveSettleTimer <= 0) {
+                        advanceTurn();
+                    }
+                } else {
+                    state.resolveSettleTimer = 0.6;
+                }
+            }
+
+            // Immediate Knockout Check (including ring-out during Retreat Time)
+            if (state.phase !== 'GAMEOVER' && (state.p1.hp <= 0 || state.p2.hp <= 0) && state.projectiles.length === 0 && !state.flybyPlane) {
+                endMatch();
+            }
+
+            // Particles & Floating Text
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vy += 260 * dt;
+                pt.life -= pt.decay * dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+            for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+                const ft = state.floatTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= 0.72 * dt;
+                if (ft.life <= 0) state.floatTexts.splice(i, 1);
+            }
+            if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 26);
+        }
+
+        // =====================================================================
+        // RENDERING PIPELINE
+        // =====================================================================
+        function drawBackground() {
+            const bg = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+            if (state.activeShock && state.activeShock.id === 'sundown') {
+                bg.addColorStop(0, '#431407'); bg.addColorStop(0.5, '#7c2d12'); bg.addColorStop(1, '#1c0a00');
+            } else if (state.mapKey === 'ossett') {
+                bg.addColorStop(0, '#1e1008'); bg.addColorStop(0.55, '#431407'); bg.addColorStop(1, '#1c0a00');
+            } else if (state.mapKey === 'cavern') {
+                bg.addColorStop(0, '#09071a'); bg.addColorStop(0.6, '#130c2e'); bg.addColorStop(1, '#1e0b36');
+            } else if (state.mapKey === 'tostoffice') {
+                bg.addColorStop(0, '#0b1120'); bg.addColorStop(1, '#1e293b');
+            } else if (state.mapKey === 'osgood') {
+                bg.addColorStop(0, '#070b18'); bg.addColorStop(0.65, '#172554'); bg.addColorStop(1, '#090d16');
+            } else {
+                bg.addColorStop(0, '#050811'); bg.addColorStop(0.6, '#0b1224'); bg.addColorStop(1, '#091526');
+            }
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            state.stars.forEach(s => {
+                ctx.fillStyle = `rgba(226, 232, 240, ${s.a * (0.65 + 0.35 * Math.sin(state.time * 1.6 + s.x))})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            if (state.mapKey === 'knossos') {
+                // Counter-rotating cyan portal rings
+                ctx.save();
+                ctx.translate(WORLD_W * 0.5, 235);
+                const g = ctx.createRadialGradient(0, 0, 6, 0, 0, 76);
+                g.addColorStop(0, 'rgba(255,255,255,0.88)');
+                g.addColorStop(0.45, 'rgba(0,240,255,0.45)');
+                g.addColorStop(1, 'rgba(0,240,255,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(0, 0, 76, 0, Math.PI * 2); ctx.fill();
+
+                ctx.rotate(state.time * 0.7);
+                ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6; ctx.setLineDash([20, 10]);
+                ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.stroke();
+                ctx.rotate(-state.time * 1.5);
+                ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 3; ctx.setLineDash([14, 12]);
+                ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+
+                // Matte-black BlacKHawk stealth fighter gliding in background
+                ctx.save();
+                ctx.translate(state.blackhawkX, 88);
+                ctx.fillStyle = '#090d16'; ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(36, 0); ctx.lineTo(-22, -16); ctx.lineTo(-12, 0); ctx.lineTo(-22, 16);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#00f0ff'; ctx.fillRect(-26, -3, 8, 6);
+                ctx.restore();
+            } else if (state.mapKey === 'tostoffice') {
+                ctx.save();
+                ctx.font = 'bold 11px monospace';
+                ctx.fillStyle = 'rgba(56,189,248,0.48)'; ctx.fillText('📥 INBOX DECK', 105, 234);
+                ctx.fillStyle = 'rgba(251,146,60,0.48)'; ctx.fillText('📤 OUTBOX RAIL', 715, 234);
+                ctx.fillStyle = 'rgba(255,183,0,0.55)'; ctx.fillText('🗂️ MOTORIZED CONVEYOR ↔', 375, 396);
+                ctx.restore();
+            } else if (state.mapKey === 'osgood') {
+                ctx.save();
+                ctx.font = 'bold 11px monospace';
+                ctx.fillStyle = 'rgba(0,240,255,0.45)'; ctx.fillText('4810 OSGOOD ST.', 72, 240);
+                ctx.fillStyle = 'rgba(255,183,0,0.45)'; ctx.fillText('W. 49TH ST.', 775, 232);
+                ctx.fillStyle = 'rgba(148,163,184,0.12)';
+                ctx.fillRect(270, 0, 420, WORLD_H);
+                ctx.fillStyle = 'rgba(0,240,255,0.28)';
+                ctx.textAlign = 'center';
+                ctx.fillText('≈ 2X WIND CANYON ≈', WORLD_W * 0.5, 42);
+                ctx.restore();
+            }
+        }
+
+        function drawWorm(w, isActive) {
+            if (w.hp <= 0) return;
+            const freezeHide = state.activeShock && state.activeShock.id === 'beigefreeze' && w !== getActiveWorm();
+            const isKourtLeader = state.activeShock && state.activeShock.id === 'karmakourt'
+                && ((w === state.p1 && state.p1.hp >= state.p2.hp) || (w === state.p2 && state.p2.hp > state.p1.hp));
+
+            ctx.save();
+            ctx.translate(w.x, w.y);
+
+            // KarmaMoral Kourt spotlight
+            if (isKourtLeader) {
+                const spot = ctx.createLinearGradient(0, -320, 0, 10);
+                spot.addColorStop(0, 'rgba(250, 204, 21, 0.04)');
+                spot.addColorStop(1, 'rgba(250, 204, 21, 0.25)');
+                ctx.fillStyle = spot;
+                ctx.beginPath(); ctx.moveTo(-12, -320); ctx.lineTo(12, -320); ctx.lineTo(42, 6); ctx.lineTo(-42, 6); ctx.closePath(); ctx.fill();
+            }
+
+            // Active ground ring (shifts gold/crimson during Retreat Time!)
+            if (isActive && state.phase !== 'GAMEOVER') {
+                const retreatUrgent = state.phase === 'RETREAT' && state.retreatTimer <= 1.5;
+                ctx.strokeStyle = state.phase === 'RETREAT'
+                    ? (retreatUrgent ? 'rgba(255,51,85,0.85)' : 'rgba(255,183,0,0.8)')
+                    : 'rgba(0,240,255,0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(0, 1, 17 + Math.sin(state.time * 5) * 2, 4.5, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // BabylonFour Energy Shield
+            if (w.shielded) {
+                ctx.beginPath(); ctx.arc(0, -15, 26, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+                ctx.strokeStyle = '#00f0ff';
+                ctx.lineWidth = 2;
+                ctx.fill(); ctx.stroke();
+            }
+
+            // Articulated Worm Body Transform (Flip / Tumble / Squash)
+            ctx.save();
+            ctx.translate(0, -14);
+            if (w.flipping) ctx.rotate(w.flipAngle);
+            else if (w.tumbling) ctx.rotate(w.tumbleAngle);
+            ctx.scale(1 + w.squash * 0.45, 1 - w.squash * 0.4);
+            ctx.translate(0, 14);
+
+            const f = w.facing;
+            const walking = isActive && ((canHumanMove() && state.moveDir !== 0) || (state.phase === 'RETREAT' && !isHumanActive())) && w.grounded;
+            const arch = walking ? Math.max(0, Math.sin(w.walkPhase)) : 0;
+            const breath = Math.sin(w.breathPhase) * 1.1;
+
+            const tail = { x: (-11 + arch * 4) * f, y: -4.5 };
+            const seg1 = { x: (-5 + arch * 1.5) * f, y: -7.5 - arch * 4.5 };
+            const seg2 = { x: -1 * f, y: -14.5 - arch * 3.2 - breath * 0.5 };
+            const head = { x: 2.5 * f, y: -23 - breath };
+
+            const bodyFill = w.hitFlash > 0.25 ? '#ff6b81' : w.body;
+            const seg = (pt, rx, ry) => {
+                ctx.fillStyle = bodyFill;
+                ctx.beginPath(); ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.4; ctx.stroke();
+            };
+            seg(tail, 6, 4.4);
+            seg(seg1, 7.4, 6.2);
+            seg(seg2, 7.6, 7.0);
+            seg(head, 8.0, 7.6);
+
+            // Distinct Accent Trim / Props per Fighter
+            if (w.rosterId === 'furst') {
+                ctx.fillStyle = '#00f0ff'; ctx.fillRect(head.x - 8, head.y - 4.8, 16, 3);
+            } else if (w.rosterId === 'scrouge') {
+                ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#ffb700'; ctx.lineWidth = 1.2;
+                ctx.fillRect(head.x - 8, head.y - 8, 16, 2.2);
+                ctx.fillRect(head.x - 5, head.y - 14.5, 10, 6.6); ctx.strokeRect(head.x - 5, head.y - 14.5, 10, 6.6);
+            } else if (w.rosterId === 'lawanda') {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.moveTo(head.x - 6, head.y - 6.5); ctx.lineTo(head.x - 4, head.y - 13);
+                ctx.lineTo(head.x, head.y - 9); ctx.lineTo(head.x + 4, head.y - 13);
+                ctx.lineTo(head.x + 6, head.y - 6.5); ctx.closePath(); ctx.fill();
+            } else if (w.rosterId === 'i2d2') {
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(head.x - f, head.y - 4.5, 8, Math.PI, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#facc15'; ctx.fillRect(seg2.x + f * 1, seg2.y - 3, 5, 5);
+            } else if (w.rosterId === 'karen') {
+                ctx.fillStyle = '#1e1b4b'; ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 1;
+                ctx.fillRect(head.x + (f === 1 ? 0 : -8), head.y - 3.5, 8, 4);
+                ctx.strokeRect(head.x + (f === 1 ? 0 : -8), head.y - 3.5, 8, 4);
+            } else if (w.rosterId === 'marvin') {
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(head.x + (f === 1 ? -1 : -8), head.y - 3.6, 9, 4.4);
+                ctx.fillStyle = '#38bdf8'; ctx.fillRect(head.x + (f === 1 ? 0.5 : -7), head.y - 2.4, 6.5, 2);
+            } else if (w.rosterId === 'payne') {
+                ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.ellipse(head.x, head.y - 6.8, 9, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+            } else if (w.rosterId === 'pennywiser') {
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath(); ctx.arc(head.x - 7, head.y - 5, 4, 0, Math.PI * 2); ctx.arc(head.x + 7, head.y - 5, 4, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Expressive Eye
+            if (w.rosterId !== 'karen' && w.rosterId !== 'marvin') {
+                const ex = head.x + f * 3.6, ey = head.y - 1.2;
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex, ey, 2.8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.arc(ex + Math.cos(w.aimAngle) * 1.0, ey + Math.sin(w.aimAngle) * 1.0, 1.4, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Held Launcher Barrel during AIM
+            if (isActive && state.phase === 'AIM' && !w.tumbling && !w.flipping) {
+                const wpn = WEAPONS[state.weapon];
+                ctx.save();
+                ctx.translate(seg2.x + f * 2, seg2.y - 2);
+                ctx.rotate(w.aimAngle);
+                ctx.fillStyle = '#334155'; ctx.strokeStyle = wpn.color; ctx.lineWidth = 1.4;
+                ctx.fillRect(-3, -3, 17, 6); ctx.strokeRect(-3, -3, 17, 6);
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // Name & HP Bar
+            if (!freezeHide) {
+                const bw = 52, ratio = Math.max(0, w.hp / w.maxHp);
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.9)'; ctx.fillRect(-bw / 2, -52, bw, 7);
+                ctx.fillStyle = ratio > 0.45 ? '#34d399' : (ratio > 0.2 ? '#fbbf24' : '#ff3355');
+                ctx.fillRect(-bw / 2 + 1, -51, (bw - 2) * ratio, 5);
+                ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#e2e8f0';
+                ctx.fillText(`${w.name} (${w.hp})`, 0, -57);
+            } else {
+                ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#e2ceae';
+                ctx.fillText('??? [GHOST]', 0, -54);
+            }
+
+            // FLOATING RETREAT COUNTDOWN RING + TAG ABOVE ACTIVE WORM DURING RETREAT TIME
+            if (isActive && state.phase === 'RETREAT' && state.retreatDuration > 0) {
+                const pct = Math.max(0, state.retreatTimer / state.retreatDuration);
+                const urgent = state.retreatTimer <= 1.5;
+                const col = urgent ? '#ff3355' : '#ffb700';
+                const ry = -84;
+
+                ctx.save();
+                // Background dark disc
+                ctx.fillStyle = 'rgba(8, 10, 17, 0.9)';
+                ctx.beginPath(); ctx.arc(0, ry, 16, 0, Math.PI * 2); ctx.fill();
+                // Shrinking countdown ring
+                ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(0, ry, 16, 0, Math.PI * 2); ctx.stroke();
+
+                ctx.strokeStyle = col;
+                ctx.lineWidth = 3.2;
+                ctx.beginPath();
+                ctx.arc(0, ry, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+                ctx.stroke();
+
+                ctx.fillStyle = col;
+                ctx.font = 'bold 10px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${Math.max(0, state.retreatTimer).toFixed(1)}`, 0, ry + 3.5);
+                ctx.restore();
+            }
+
+            // Speech Bubble
+            if (w.bubble) {
+                const by = (isActive && state.phase === 'RETREAT') ? -122 : -84;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, w.bubble.timer * 1.8);
+                ctx.font = 'bold 10px sans-serif';
+                const tw = ctx.measureText(w.bubble.text).width + 14;
+                ctx.fillStyle = 'rgba(12, 16, 28, 0.94)';
+                ctx.strokeStyle = w.trim;
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(-tw / 2, by, tw, 19, 7);
+                else ctx.rect(-tw / 2, by, tw, 19);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+                ctx.fillText(w.bubble.text, 0, by + 13);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawWorldObjects() {
+            // 1. i2-d2 🚸 Zoning Signs
+            state.zoningSigns.forEach(z => {
+                ctx.save(); ctx.translate(z.x, z.y);
+                ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -24); ctx.stroke();
+                ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(0, -38); ctx.lineTo(12, -26); ctx.lineTo(0, -14); ctx.lineTo(-12, -26); ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚸', 0, -23);
+                ctx.restore();
+            });
+
+            // 2. Silo Crates & $2 Bills
+            state.pickups.forEach(pk => {
+                ctx.save(); ctx.translate(pk.x, pk.y + Math.sin(state.time * 3.2 + pk.x) * 3);
+                ctx.fillStyle = pk.type === 'silo' ? '#065f46' : '#15803d';
+                ctx.strokeStyle = pk.type === 'silo' ? '#4ade80' : '#facc15';
+                ctx.lineWidth = 2;
+                ctx.fillRect(-12, -12, 24, 24); ctx.strokeRect(-12, -12, 24, 24);
+                ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+                ctx.fillText(pk.type === 'silo' ? '🥓' : '$2', 0, 4);
+                ctx.restore();
+            });
+
+            // 3. Hollywood Accounting Escrow Orb
+            if (state.escrowOrb.active) {
+                const o = state.escrowOrb;
+                ctx.save(); ctx.translate(o.x, o.y + Math.sin(state.time * 2.5) * 6);
+                const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 22);
+                g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#10b981'); g.addColorStop(1, 'rgba(16,185,129,0)');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+                ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#a7f3d0';
+                ctx.fillText(`ESCROW ${o.storedDmg}D`, 0, -24);
+                ctx.restore();
+            }
+
+            // 4. Scrouge Inflation Duck
+            const d = state.duck;
+            if (d.alive) {
+                ctx.save(); ctx.translate(d.x, d.y);
+                const haloR = d.radius + 8 + Math.sin(state.time * 3.2) * 3 + d.pulse * 16;
+                ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255, 183, 0, ${0.42 + d.pulse * 0.5})`; ctx.lineWidth = 2; ctx.stroke();
+
+                ctx.fillStyle = '#ffb700';
+                ctx.beginPath(); ctx.ellipse(0, 4, 18, 12, 0, 0, Math.PI * 2); ctx.arc(10, -8, 10, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath(); ctx.moveTo(18, -10); ctx.lineTo(27, -7); ctx.lineTo(18, -4); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(13, -10, 2, 0, Math.PI * 2); ctx.fill();
+                ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fde68a';
+                ctx.fillText(`DUCK ${state.volatility.toFixed(1)}x`, 0, -24);
+                ctx.restore();
+            }
+
+            // 5. Earhart Wooden Plane Flyby
+            if (state.flybyPlane) {
+                const pl = state.flybyPlane;
+                ctx.save(); ctx.translate(pl.x, pl.y); ctx.scale(pl.dir, 1);
+                ctx.fillStyle = '#92400e'; ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(-28, -10); ctx.lineTo(-34, -22); ctx.lineTo(-22, 8); ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#4ade80'; ctx.font = 'bold 9px monospace'; ctx.fillText('VERY BULLISH', -24, -26);
+                ctx.restore();
+            }
+        }
+
+        function drawAimPreview() {
+            if (!state.aiming || !canHumanFire() || !state.dragStart || !state.dragCurrent) return;
+            const w = getActiveWorm();
+            const dx = state.dragStart.x - state.dragCurrent.x;
+            const dy = state.dragStart.y - state.dragCurrent.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 14) return;
+
+            const ox = w.x, oy = w.y - 18;
+            const jammed = w.bladeJammed || (state.activeShock && state.activeShock.id === 'beigefreeze');
+            if (jammed) {
+                ctx.save();
+                ctx.font = 'bold 11px monospace'; ctx.fillStyle = '#facc15'; ctx.textAlign = 'center';
+                ctx.fillText('AIM PREVIEW JAMMED — FIRE BLIND!', w.x, w.y - 80);
+                ctx.restore();
+                return;
+            }
+
+            const wpn = WEAPONS[state.weapon];
+
+            // Special melee arc preview for PennywisER Mallet
+            if (state.weapon === 'mallet') {
+                const ang = Math.atan2(dy, dx);
+                const sx = w.x + Math.cos(ang) * 46;
+                const sy = w.y - 12 + Math.sin(ang) * 28;
+                ctx.save();
+                ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+                ctx.beginPath(); ctx.arc(sx, sy, wpn.radius, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#10b981'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+                ctx.fillText('🔨 SLAM ZONE (5s RETREAT)', sx, sy - wpn.radius - 6);
+                ctx.restore();
+                return;
+            }
+
+            const clamped = Math.min(dist, 165);
+            const pct = Math.round((clamped / 165) * 100);
+            const spd = (clamped / 165) * MAX_LAUNCH_SPEED * wpn.speedScale;
+            let svx = (dx / dist) * spd;
+            let svy = (dy / dist) * spd;
+
+            if (state.weapon === 'bacon') {
+                svx = Math.max(-210, Math.min(210, svx * 0.72));
+                svy = Math.max(-250, Math.min(60, svy * 0.72));
+            }
+
+            // Pullback slingshot string
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 183, 0, 0.58)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+            ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox - dx * 0.4, oy - dy * 0.4); ctx.stroke();
+            ctx.setLineDash([]);
+
+            const simDt = 1 / 60;
+            const windA = (state.weapon === 'zeke' || state.weapon === 'bacon' || w.dayBuff > 0) ? 0 : state.wind;
+            const gravA = state.weapon === 'tryagra' ? BASE_GRAVITY * 0.52 : BASE_GRAVITY;
+            let sx = ox + Math.cos(w.aimAngle) * 16;
+            let sy = oy + Math.sin(w.aimAngle) * 16;
+
+            for (let i = 0; i < 42; i++) {
+                svx += windA * simDt;
+                svy += gravA * simDt;
+                sx += svx * simDt;
+                sy += svy * simDt;
+                if (i % 3 === 0) {
+                    ctx.fillStyle = `rgba(0, 240, 255, ${Math.max(0.14, 1 - i / 46)})`;
+                    ctx.beginPath(); ctx.arc(sx, sy, 3.0 - i * 0.04, 0, Math.PI * 2); ctx.fill();
+                }
+                if (isSolid(sx, sy)) break;
+            }
+
+            const deg = Math.round(Math.atan2(-dy, dx) * (180 / Math.PI));
+            ctx.fillStyle = 'rgba(8, 10, 17, 0.92)'; ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 1;
+            ctx.fillRect(w.x - 46, w.y - 90, 92, 20); ctx.strokeRect(w.x - 46, w.y - 90, 92, 20);
+            ctx.fillStyle = '#00f0ff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(`${pct}% | ${deg}°`, w.x, w.y - 76);
+            ctx.restore();
+        }
+
+        function drawWaterHazard() {
+            ctx.save();
+            const g = ctx.createLinearGradient(0, WATER_Y - 4, 0, WORLD_H);
+            if (state.mapKey === 'cavern') {
+                g.addColorStop(0, 'rgba(192,132,252,0.78)'); g.addColorStop(1, 'rgba(88,28,135,0.96)');
+            } else if (state.mapKey === 'ossett') {
+                g.addColorStop(0, 'rgba(249,115,22,0.72)'); g.addColorStop(1, 'rgba(154,52,18,0.96)');
+            } else if (state.mayoTurns > 0) {
+                g.addColorStop(0, 'rgba(244,114,182,0.7)'); g.addColorStop(1, 'rgba(131,24,67,0.96)');
+            } else {
+                g.addColorStop(0, 'rgba(0,240,255,0.48)'); g.addColorStop(1, 'rgba(8,47,73,0.96)');
+            }
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.moveTo(0, WORLD_H);
+            for (let x = 0; x <= WORLD_W; x += 24) {
+                ctx.lineTo(x, WATER_Y + Math.sin(x * 0.04 + state.time * 2.6) * 3);
+            }
+            ctx.lineTo(WORLD_W, WORLD_H); ctx.closePath(); ctx.fill();
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.save();
+            ctx.scale(canvas.width / WORLD_W, canvas.height / WORLD_H);
+            if (state.shake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+            }
+
+            drawBackground();
+            ctx.drawImage(terrainCanvas, 0, 0);
+            drawWaterHazard();
+            drawWorldObjects();
+
+            drawWorm(state.p1, state.turn === 'p1');
+            drawWorm(state.p2, state.turn === 'p2');
+            drawAimPreview();
+
+            // Active Projectiles & Timed 🥓 Charges
+            const activeSkin = SKINS.find(s => s.id === vault.activeSkin) || SKINS[0];
+            state.projectiles.forEach(p => {
+                const wpn = WEAPONS[p.weaponKey];
+                p.trail.forEach((pt, idx) => {
+                    ctx.fillStyle = activeSkin.id === 'visible' ? wpn.color : activeSkin.trail;
+                    ctx.globalAlpha = (idx / p.trail.length) * 0.65;
+                    ctx.beginPath(); ctx.arc(pt.x, pt.y, 2 + (idx / p.trail.length) * 3, 0, Math.PI * 2); ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+
+                if (p.isTimedCharge) {
+                    // Draw glowing timed 🥓 Bomb charge with ticking fuse countdown!
+                    const urgent = p.fuse <= 1.5;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.fillStyle = urgent ? '#ff3355' : '#ffb700';
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath(); ctx.arc(0, -4, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+                    ctx.fillStyle = urgent ? '#ff6b81' : '#fde68a';
+                    ctx.fillText(`🥓 ${Math.max(0, p.fuse).toFixed(1)}s`, 0, -18);
+                    ctx.restore();
+                } else if (p.isHorse) {
+                    ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐴', p.x, p.y - 4);
+                } else {
+                    ctx.fillStyle = '#ffffff'; ctx.shadowColor = wpn.color; ctx.shadowBlur = 12;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.isSub ? 4 : 5.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            });
+
+            // Particles
+            state.particles.forEach(pt => {
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Floating Telemetry Text
+            state.floatTexts.forEach(ft => {
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            render();
+        }
+
+        // =====================================================================
+        // MATCH INITIALIZATION & RESET
+        // =====================================================================
+        function resetMatch(keepDaily = false) {
+            state.isDailySeed = keepDaily;
+            if (keepDaily) setRngSeed('CEVO-DAILY-' + getTodayKey());
+
+            document.getElementById('match-overlay').classList.remove('active');
+            document.getElementById('jammer-banner').classList.remove('active');
+            generateTerrain(state.mapKey);
+
+            state.turn = 'p1';
+            state.phase = 'AIM';
+            state.turnCount = 1;
+            state.volatility = 1.0;
+            state.peakVolatility = 1.0;
+            state.matchPW = 0;
+            state.retreatTimer = 0;
+            state.moveDir = 0;
+            state.aiming = false;
+            state.projectiles = [];
+            state.flybyPlane = null;
+            state.particles = [];
+            state.floatTexts = [];
+            state.pickups = [];
+            state.zoningSigns = [];
+            state.activeShock = null;
+            state.escrowOrb.active = false;
+            state.mayoTurns = 0;
+            state.bladePopupTimer = 0;
+            state.cooldowns = { p1: { shield: 0, heal: 0, stabilize: 0 }, p2: { shield: 0, heal: 0, stabilize: 0 } };
+
+            state.duck.alive = true;
+            state.duck.x = WORLD_W * 0.5;
+            state.duck.baseY = state.mapKey === 'cavern' ? 130 : 138;
+
+            const p1X = (state.mapKey === 'ossett' || state.mapKey === 'osgood') ? 160 : 165;
+            const p2X = (state.mapKey === 'ossett' || state.mapKey === 'osgood') ? 800 : 795;
+            state.p1 = createWorm(vault.p1Roster, p1X, 1);
+            state.p2 = createWorm(vault.p2Roster, p2X, -1);
+            state.p1.y = findGroundY(state.p1.x, 120);
+            state.p2.y = findGroundY(state.p2.x, 120);
+
+            wormSay(state.p1, 'Ready for action!', 1.8);
+            randomizeWind();
+            buildWeaponGrid();
+            selectWeapon(state.weapon);
+            applySkinTheme();
+            updateBeigeOverlay();
+            updateHUD();
+            setStatus(`${MAP_META[state.mapKey].name} live! Walk (A/D), Jump (W/Space), Backflip (Shift), Drag canvas to fire!`);
+        }
+
+        // =====================================================================
+        // 60FPS DELTA-TIME ANIMATION LOOP (STARTED ON WINDOW LOAD)
+        // =====================================================================
+        let lastFrameTime = performance.now();
+        function gameLoop(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+            update(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            resetMatch(false);
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
