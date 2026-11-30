@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseUrl": "https://nealterrence183.github.io/cevo-furst-worm-maps/",
+  "updatedAt": "2026-11-30T00:00:00Z",
+  "note": "ADDITIVE only. The original 6-map spec roster is intact and fully usable \u2014 nothing was gutted. The 8 studio stages were ADDED alongside it. Backgrounds can be swapped with Terrence's studio images via each map's backgroundOptions; nothing is removed or replaced unless he says so specifically.",
+  "rosters": {
+    "spec-6-original": [
+      "obsidian-ridge",
+      "crystal-cavern-yosemiti",
+      "tostoffice-sorting-bay",
+      "osgood-49th-canyon",
+      "knossos-rift",
+      "classic-ossett-ridge"
+    ],
+    "studio-8": [
+      "sands-of-moadib",
+      "midtown-manhattan",
+      "nondairy-standpipe",
+      "atlanta-peachtree",
+      "gem-crystal-cavern",
+      "volcanic-hell-caldera",
+      "arctic-ice-glacier",
+      "orbital-starport-basin"
+    ]
+  },
+  "maps": [
+    {
+      "id": "obsidian-ridge",
+      "name": "Obsidian Ridge",
+      "version": "1.0.0",
+      "roster": "spec-6-original",
+      "path": "maps/obsidian-ridge/map.json"
+    },
+    {
+      "id": "crystal-cavern-yosemiti",
+      "name": "Crystal Cavern (#\u00a5o\u00a7emiti)",
+      "version": "1.0.0",
+      "roster": "spec-6-original",
+      "path": "maps/crystal-cavern-yosemiti/map.json"
+    },
+    {
+      "id": "tostoffice-sorting-bay",
+      "name": "\u00a9TostOffice Sorting Bay",
+      "version": "1.0.0",
+      "roster": "spec-6-original",
+      "path": "maps/tostoffice-sorting-bay/map.json"
+    },
+    {
+      "id": "osgood-49th-canyon",
+      "name": "Osgood 49th Canyon",
+      "version": "1.0.0",
+      "roster": "spec-6-original",
+      "path": "maps/osgood-49th-canyon/map.json"
+    },
+    {
+      "id": "knossos-rift",
+      "name": "Knossos Rift",
+      "version": "1.0.0",
+      "roster": "spec-6-original",
+      "path": "maps/knossos-rift/map.json"
+    },
+    {
+      "id": "classic-ossett-ridge",
+      "name": "Classic Ossett Ridge",
+      "version": "1.0.0",
+      "roster": "spec-6-original",
+      "path": "maps/classic-ossett-ridge/map.json"
+    },
+    {
+      "id": "sands-of-moadib",
+      "name": "Sands of Moadib \u2014 BlacKHawk Crashed Dunes",
+      "version": "1.0.0",
+      "roster": "studio-8",
+      "path": "maps/sands-of-moadib/map.json"
+    },
+    {
+      "id": "midtown-manhattan",
+      "name": "Midtown Manhattan",
+      "version": "1.0.0",
+      "roster": "studio-8",
+      "path": "maps/midtown-manhattan/map.json"
+    },
+    {
+      "id": "nondairy-standpipe",
+      "name": "NonDairy Standpipe",
+      "version": "1.0.0",
+      "roster": "studio-8",
+      "path": "maps/nondairy-standpipe/map.json"
+    },
+    {
+      "id": "atlanta-peachtree",
+      "name": "Atlanta Peachtree",
+      "version": "1.0.0",
+      "roster": "studio-8",
+      "path": "maps/atlanta-peachtree/map.json"
+    },
+    {
+      "id": "gem-crystal-cavern",
+      "name": "Gem & Crystal Cavern",
+      "version": "1.0.0",
+      "roster": "studio-8",
+      "path": "maps/gem-crystal-cavern/map.json"
+    },
+    {
+      "id": "volcanic-hell-caldera",
+      "name": "Volcanic Hell Caldera",
+      "version": "1.0.0",
+      "roster": "studio-8",
+      "path": "maps/volcanic-hell-caldera/map.json"
+    },
+    {
+      "id": "arctic-ice-glacier",
+      "name": "Arctic Ice Glacier",
+      "version": "1.0.0",
+      "roster": "studio-8",
+      "path": "maps/arctic-ice-glacier/map.json"
+    },
+    {
+      "id": "orbital-starport-basin",
+      "name": "Orbital Starport Basin",
+      "version": "1.0.0",
+      "roster": "studio-8",
+      "path": "maps/orbital-starport-basin/map.json"
+    }
+  ]
+}
