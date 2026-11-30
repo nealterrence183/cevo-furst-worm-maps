@@ -1,0 +1,4306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="neon_noir">
+  <title>Fürst Worms 1995 — MoBettaDanDyk Mobile Arcade &amp; Audio Engine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@100;200;300;400;500;600;700;800&family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces */
+      --background: #0a0a12;
+      --surface-container-low: #111118;
+      --surface-container: #141422;
+      --surface-container-high: #1e1e30;
+
+      /* Text */
+      --on-surface: #e8e0f0;
+      --on-surface-variant: #a098b0;
+
+      /* Lines */
+      --outline: #5a5068;
+      --outline-variant: #302840;
+
+      /* Neon accents */
+      --primary: #ff2d78;
+      --on-primary: #1a0010;
+      --primary-container: #b3004e;
+      --on-primary-container: #ffe0ec;
+      --secondary: #00ffcc;
+      --on-secondary: #001a14;
+      --tertiary: #ffe04a;
+      --on-tertiary: #1c1600;
+      --error: #ff4444;
+      --on-error: #1a0000;
+
+      /* Data series */
+      --data-1: #ff2d78;
+      --data-2: #00ffcc;
+      --data-3: #ffe04a;
+      --data-4: #b388ff;
+      --data-context: #6e6680;
+
+      /* Fonts */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 40%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 35%, transparent);
+      --glow-tertiary: 0 0 16px color-mix(in srgb, var(--tertiary) 35%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 32%, transparent);
+      --yellow-border: 1px solid color-mix(in srgb, var(--tertiary) 40%, transparent);
+      --neon-inset: inset 0 0 12px color-mix(in srgb, var(--primary) 10%, transparent);
+      --cyan-inset: inset 0 0 12px color-mix(in srgb, var(--secondary) 10%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --scanlines: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px);
+      --backdrop-scrim: color-mix(in srgb, var(--background) 84%, transparent);
+      --hud-glass: color-mix(in srgb, var(--surface-container-low) 90%, transparent);
+
+      /* Shared tokens */
+      --positive: #00ffcc;
+      --warning: #ffe04a;
+      --focus: #ff2d78;
+
+      /* Tighter Dashboard/Tool Type Scale */
+      --display-size: clamp(1.45rem, 1.15rem + 1.1vw, 2.05rem);
+      --headline-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --subhead-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Header Bar */
+    .arcade-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr);
+      gap: var(--space-md);
+      align-items: center;
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+    }
+
+    h1.game-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+
+    .subtitle-line {
+      margin: 0;
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      justify-content: flex-end;
+      align-items: end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .hud-select {
+      min-height: 44px;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: var(--cyan-border);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .hud-select:hover, .hud-select:focus-visible {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .btn-neon {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      background: var(--surface-container-low);
+      color: var(--primary);
+      border: var(--neon-border-lit);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: box-shadow var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-neon:hover {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+      text-shadow: var(--glow-text);
+    }
+
+    .btn-neon:active {
+      transform: translateY(1px);
+    }
+
+    .btn-neon.is-cyan {
+      color: var(--secondary);
+      border-color: color-mix(in srgb, var(--secondary) 55%, transparent);
+    }
+    .btn-neon.is-cyan:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .btn-neon.is-yellow {
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 60%, transparent);
+    }
+    .btn-neon.is-yellow:hover {
+      border-color: var(--tertiary);
+      box-shadow: var(--glow-tertiary);
+    }
+
+    .btn-neon.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    .btn-neon.is-cyan.is-active {
+      background: color-mix(in srgb, var(--secondary) 22%, var(--surface-container-high));
+      color: var(--secondary);
+      border-color: var(--secondary);
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .tele-card {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .tele-card.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+
+    .tele-card.is-pink {
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+    }
+
+    .tele-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .tele-value-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .tele-value {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+
+    .tele-value.is-cyan { color: var(--secondary); text-shadow: var(--glow-text); }
+    .tele-value.is-pink { color: var(--primary); text-shadow: var(--glow-text); }
+    .tele-value.is-yellow { color: var(--tertiary); text-shadow: var(--glow-text); }
+
+    .hp-bar-track {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .hp-bar-fill.is-alpha { background: var(--secondary); }
+    .hp-bar-fill.is-beta { background: var(--primary); }
+
+    /* Arena Viewport */
+    .arena-shell {
+      position: relative;
+      background: var(--surface-container-low);
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      min-height: 280px;
+    }
+
+    .arena-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1200 / 640;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Floating Inventory Button & Status Overlay */
+    .floating-inv-btn {
+      position: absolute;
+      top: var(--space-md);
+      right: var(--space-md);
+      z-index: 15;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--hud-glass);
+      color: var(--tertiary);
+      border: var(--yellow-border);
+      box-shadow: var(--glow-tertiary);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+
+    .floating-inv-btn:hover {
+      border-color: var(--tertiary);
+      transform: translateY(-1px);
+    }
+
+    .arena-banner {
+      position: absolute;
+      top: var(--space-md);
+      left: var(--space-md);
+      z-index: 12;
+      background: var(--hud-glass);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      pointer-events: none;
+      max-width: 62%;
+    }
+
+    /* One-Tap Audio Unlock Overlay inside Arena */
+    .audio-gate {
+      position: absolute;
+      bottom: var(--space-md);
+      left: var(--space-md);
+      z-index: 14;
+      background: var(--hud-glass);
+      border: var(--neon-border-lit);
+      box-shadow: var(--glow-primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .audio-gate.is-hidden {
+      display: none;
+    }
+
+    /* Match Over Banner */
+    .victory-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      background: var(--backdrop-scrim);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      padding: var(--space-lg);
+      text-align: center;
+    }
+
+    .victory-overlay.is-visible {
+      display: flex;
+    }
+
+    .victory-title {
+      font-family: var(--font-headline);
+      font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+      font-weight: 800;
+      margin: 0;
+      color: var(--tertiary);
+      text-shadow: var(--glow-text);
+    }
+
+    /* Weapon Inventory Drawer */
+    .weapon-drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--backdrop-scrim);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+    }
+
+    .weapon-drawer.is-open {
+      display: flex;
+    }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 1060px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface-container);
+      border: var(--neon-border-lit);
+      box-shadow: var(--glow-primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .weapon-categories {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .category-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .category-title {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-xs);
+    }
+
+    .weapon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .weapon-card {
+      min-height: 68px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: center;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .weapon-card:hover {
+      border-color: var(--secondary);
+      background: var(--surface-container-high);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .weapon-card.is-selected {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary-container) 32%, var(--surface-container-high));
+      box-shadow: var(--glow-primary);
+    }
+
+    .weapon-icon-box {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+
+    .weapon-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .weapon-name {
+      font-family: var(--font-headline);
+      font-size: var(--body-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.2;
+    }
+
+    .weapon-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Command Deck below Arena */
+    .command-deck {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .deck-panel {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .deck-panel.is-primary {
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+    }
+
+    .deck-panel.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+
+    .deck-heading {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+    }
+
+    .dpad-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .touch-btn {
+      min-width: 48px;
+      min-height: 46px;
+      flex: 1 1 auto;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .touch-btn:hover, .touch-btn:active {
+      border-color: var(--secondary);
+      background: var(--surface-container-high);
+      color: var(--secondary);
+    }
+
+    .fire-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .btn-fire {
+      min-height: 52px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--primary);
+      box-shadow: var(--glow-primary);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      padding: var(--space-sm) var(--space-md);
+      transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .btn-fire:hover {
+      box-shadow: var(--glow-primary);
+    }
+
+    .btn-fire:active {
+      transform: scale(0.98);
+    }
+
+    .power-meter-track {
+      width: 100%;
+      height: 12px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+
+    .power-meter-fill {
+      height: 100%;
+      width: 55%;
+      background: linear-gradient(90deg, var(--secondary), var(--tertiary), var(--primary));
+      transition: width 30ms linear;
+    }
+
+    .slider-control {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 28px;
+    }
+
+    .fuse-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .fuse-chip {
+      min-width: 44px;
+      min-height: 44px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .fuse-chip.is-active {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+      background: color-mix(in srgb, var(--tertiary) 14%, var(--surface-container-high));
+    }
+
+    .fuse-chip:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .status-readout {
+      margin: 0;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      line-height: 1.45;
+    }
+
+    .shortcut-hint {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .context-bar {
+      display: none;
+      gap: var(--space-sm);
+    }
+
+    .context-bar.is-visible {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .arcade-header {
+        grid-template-columns: 1fr;
+      }
+      .header-controls {
+        justify-content: flex-start;
+      }
+      .telemetry-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .command-deck {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-sm);
+      }
+      .arcade-header {
+        padding: var(--space-sm) var(--space-md);
+      }
+      .floating-inv-btn {
+        top: var(--space-sm);
+        right: var(--space-sm);
+        padding: var(--space-xs) var(--space-sm);
+      }
+      .arena-banner {
+        display: none;
+      }
+      .audio-gate {
+        left: var(--space-sm);
+        right: var(--space-sm);
+        bottom: var(--space-sm);
+        justify-content: space-between;
+      }
+      .drawer-panel {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Top Arcade Header -->
+    <header class="arcade-header">
+      <div class="brand-block">
+        <span class="kicker">©€vO // MOBETTADANDYK 1995 // RÆDON MASTER CLOCK</span>
+        <h1 class="game-title">Fürst Worms: Arcade &amp; Audio Engine</h1>
+        <p class="subtitle-line">24 unlocked weapons, destructible pixel terrain, 6 realistic backdrops &amp; Scrouge volatility physics.</p>
+      </div>
+      <div class="header-controls">
+        <div class="field-group">
+          <label class="field-label" for="mapSelect">Map Backdrop</label>
+          <select id="mapSelect" class="hud-select" onchange="changeMap(this.value)">
+            <option value="nyc">Midtown NYC Rooftop</option>
+            <option value="atlanta">Atlanta Peachtree</option>
+            <option value="maine">NonDairy, Maine Standpipe</option>
+            <option value="cavern">Gem Crystal Cavern</option>
+            <option value="volcanic">Volcanic Hell</option>
+            <option value="arctic">Arctic Ice Glacier</option>
+          </select>
+        </div>
+        <button type="button" id="modeToggleBtn" class="btn-neon is-cyan" onclick="toggleGameMode()">Mode: VS AI</button>
+        <button type="button" id="audioToggleBtn" class="btn-neon is-yellow" onclick="toggleAudioEngine()">🔊 Audio: Unlock</button>
+        <button type="button" id="resetMatchBtn" class="btn-neon" onclick="resetMatch()">New Match</button>
+      </div>
+    </header>
+
+    <!-- Live Telemetry HUD -->
+    <section class="telemetry-strip" aria-label="Match Telemetry">
+      <div class="tele-card is-cyan">
+        <span class="tele-label">Team 1 // Fürst Alpha</span>
+        <div class="tele-value-row">
+          <span class="tele-value is-cyan" id="team1HpText">300 HP</span>
+          <span class="tele-label" id="team1AliveText">3/3 Active</span>
+        </div>
+        <div class="hp-bar-track"><div id="team1HpBar" class="hp-bar-fill is-alpha" style="width:100%"></div></div>
+      </div>
+
+      <div class="tele-card is-pink">
+        <span class="tele-label">Team 2 // Scrouge Beta</span>
+        <div class="tele-value-row">
+          <span class="tele-value is-pink" id="team2HpText">300 HP</span>
+          <span class="tele-label" id="team2AliveText">3/3 Active</span>
+        </div>
+        <div class="hp-bar-track"><div id="team2HpBar" class="hp-bar-fill is-beta" style="width:100%"></div></div>
+      </div>
+
+      <div class="tele-card">
+        <span class="tele-label">Wind &amp; Turn Clock</span>
+        <div class="tele-value-row">
+          <span class="tele-value" id="windReadout">0.0 →</span>
+          <span class="tele-value is-cyan" id="turnClockReadout">45s</span>
+        </div>
+        <span class="tele-label" id="activeTurnLabel">Turn: Si²mon (Alpha)</span>
+      </div>
+
+      <div class="tele-card">
+        <span class="tele-label">Scrouge Volatility // Duck</span>
+        <div class="tele-value-row">
+          <span class="tele-value is-yellow" id="volatilityReadout">1.0x</span>
+          <span class="tele-label" id="duckStatusLabel">Duck: Airborne</span>
+        </div>
+        <span class="tele-label" id="statsReadout">Wins: 0 // Peak: 1.0x</span>
+      </div>
+    </section>
+
+    <!-- Main Destructible Arena -->
+    <section class="arena-shell" aria-label="Combat Arena">
+      <div class="arena-banner" id="arenaBanner">Ready: Aim with W/S or drag/click on canvas. Hold FIRE to launch.</div>
+
+      <button type="button" id="openInventoryBtn" class="floating-inv-btn" onclick="openWeaponDrawer()">
+        <span>🎒 WEAPON INVENTORY (24)</span>
+      </button>
+
+      <canvas id="gameCanvas" class="arena-canvas" width="1200" height="640"></canvas>
+
+      <div class="audio-gate" id="audioGate">
+        <span class="tele-label">Procedural Web Audio Ready</span>
+        <button type="button" class="btn-neon is-yellow" onclick="unlockAudioFromBanner()">Tap to Enable SFX</button>
+      </div>
+
+      <div class="victory-overlay" id="victoryOverlay">
+        <span class="kicker">MATCH CONCLUDED // LIABLETRUTH LEDGER</span>
+        <h2 class="victory-title" id="victoryTitle">FÜRST ALPHA VICTORIOUS</h2>
+        <p class="subtitle-line" id="victorySummary">All opposing units eliminated.</p>
+        <button type="button" class="btn-neon is-cyan" onclick="resetMatch()">Deploy Fresh Match</button>
+      </div>
+    </section>
+
+    <!-- Tactile Command Deck -->
+    <section class="command-deck" aria-label="Controls and Payload">
+      <!-- Movement & Contextual Tools -->
+      <div class="deck-panel is-cyan">
+        <h2 class="deck-heading">Movement, Aim &amp; Utility Controls</h2>
+        <div class="dpad-row">
+          <button type="button" class="touch-btn" id="btnMoveLeft" onpointerdown="setHoldInput('left', true)" onpointerup="setHoldInput('left', false)" onpointerleave="setHoldInput('left', false)" onpointercancel="setHoldInput('left', false)">◀ Left</button>
+          <button type="button" class="touch-btn" id="btnJump" onclick="triggerJump()">⤴ Jump</button>
+          <button type="button" class="touch-btn" id="btnMoveRight" onpointerdown="setHoldInput('right', true)" onpointerup="setHoldInput('right', false)" onpointerleave="setHoldInput('right', false)" onpointercancel="setHoldInput('right', false)">Right ▶</button>
+        </div>
+        <div class="dpad-row">
+          <button type="button" class="touch-btn" id="btnAimUp" onpointerdown="setHoldInput('aimUp', true)" onpointerup="setHoldInput('aimUp', false)" onpointerleave="setHoldInput('aimUp', false)" onpointercancel="setHoldInput('aimUp', false)">▲ Aim Up</button>
+          <button type="button" class="touch-btn" id="btnAimDown" onpointerdown="setHoldInput('aimDown', true)" onpointerup="setHoldInput('aimDown', false)" onpointerleave="setHoldInput('aimDown', false)" onpointercancel="setHoldInput('aimDown', false)">▼ Aim Down</button>
+        </div>
+        <div class="context-bar" id="contextBar">
+          <button type="button" class="btn-neon is-yellow" id="btnRotateGirder" onclick="rotateGirderAngle()">↻ Rotate Girder (Q/E)</button>
+          <button type="button" class="btn-neon is-cyan" id="btnDetachRope" onclick="detachNinjaRope()">✂ Detach Rope</button>
+          <button type="button" class="btn-neon is-yellow" id="btnDetonateSheep" onclick="detonateActiveSheep()">💥 Detonate Sheep</button>
+        </div>
+      </div>
+
+      <!-- Power Charge, Fire & Fuse Selector -->
+      <div class="deck-panel is-primary">
+        <h2 class="deck-heading" id="equippedTitle">Equipped: Bazooka</h2>
+        <div class="field-group">
+          <label class="field-label" for="powerSlider">Launch Power (<span id="powerPctLabel">60</span>%)</label>
+          <input type="range" id="powerSlider" class="slider-control" min="15" max="100" value="60" oninput="setPowerSlider(this.value)">
+          <div class="power-meter-track"><div id="powerMeterFill" class="power-meter-fill" style="width:60%"></div></div>
+        </div>
+
+        <div class="fire-row">
+          <button type="button" id="fireActionBtn" class="btn-fire" onpointerdown="startChargeFire()" onpointerup="releaseChargeFire()" onpointerleave="cancelChargeFire()">🔥 HOLD TO CHARGE / FIRE</button>
+          <button type="button" class="btn-neon" onclick="skipTurn()">Pass Turn</button>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Fuse Timer (Thrown Ordinance)</span>
+          <div class="fuse-row">
+            <button type="button" class="fuse-chip" data-fuse="1" onclick="setFuseSeconds(1)">1s</button>
+            <button type="button" class="fuse-chip" data-fuse="2" onclick="setFuseSeconds(2)">2s</button>
+            <button type="button" class="fuse-chip is-active" data-fuse="3" onclick="setFuseSeconds(3)">3s</button>
+            <button type="button" class="fuse-chip" data-fuse="4" onclick="setFuseSeconds(4)">4s</button>
+            <button type="button" class="fuse-chip" data-fuse="5" onclick="setFuseSeconds(5)">5s</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tactical Briefing & Quick Controls -->
+      <div class="deck-panel">
+        <h2 class="deck-heading">Weapon Guidance &amp; Shortcuts</h2>
+        <p class="status-readout" id="weaponGuideText">Wind-affected heavy rocket. Hold Space or FIRE to charge velocity, release to launch.</p>
+        <p class="shortcut-hint">Desktop: A/D move, W/S aim, Space charge/fire, Enter jump, RMB or [I] opens Weapon Inventory.</p>
+        <p class="shortcut-hint">Canvas: Drag back from worm to sling, or click sky/target for Air Strike, Bunker Buster, Homing &amp; Girders. Click the golden Duck for instant volatility!</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Full 24-Weapon Unlocked Inventory Drawer -->
+  <div class="weapon-drawer" id="weaponDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerHeading">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <span class="kicker">100% UNLOCKED ARSENAL // ZERO LOCKS</span>
+          <h2 class="drawer-title" id="drawerHeading">🎒 Weapon &amp; Utility Inventory (24 Items)</h2>
+        </div>
+        <button type="button" class="btn-neon" onclick="closeWeaponDrawer()">Close [Esc]</button>
+      </div>
+      <div class="weapon-categories" id="weaponCategories"></div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. WEAPON REGISTRY (ALL 24 WEAPONS & TOOLS UNLOCKED)
+    // =========================================================================
+    const WEAPON_CATEGORIES = [
+      { id: `ballistics`, label: `Ballistics` },
+      { id: `thrown`, label: `Thrown Fuses` },
+      { id: `deployables`, label: `Contact & Deployables` },
+      { id: `melee`, label: `Close Melee` },
+      { id: `traversal`, label: `Traversal & Utilities` },
+      { id: `tech`, label: `Tech & Volatility` }
+    ];
+
+    const WEAPONS = [
+      // Ballistics
+      {
+        id: `bazooka`, name: `Bazooka`, category: `ballistics`, tag: `Wind-affected rocket`,
+        mode: `charge`, windFactor: 1.0, fuse: false, radius: 44, damage: 46,
+        guide: `Wind-affected rocket. Adjust angle, hold FIRE or drag canvas to launch.`
+      },
+      {
+        id: `homing`, name: `Homing Missile`, category: `ballistics`, tag: `Target-seeking lock`,
+        mode: `target_then_charge`, windFactor: 0.2, fuse: false, radius: 42, damage: 44,
+        guide: `Click canvas to set homing lock target, then hold FIRE to launch guided missile.`
+      },
+      {
+        id: `mortar`, name: `Mortar`, category: `ballistics`, tag: `Splits into 3 shells`,
+        mode: `charge`, windFactor: 0.75, fuse: false, radius: 34, damage: 32,
+        guide: `Heavy lobbed artillery shell that bursts into 3 downward sub-munitions on impact.`
+      },
+      {
+        id: `section_mortar`, name: `§-Mortar`, category: `ballistics`, tag: `MoBettaDanDyk cyan arc`,
+        mode: `charge`, windFactor: 0.3, fuse: false, radius: 52, damage: 54,
+        guide: `Custom ©€vO Section-Mortar with low wind drift, cyan shockwave & bonus volatility synergy.`
+      },
+
+      // Thrown Fuses
+      {
+        id: `grenade`, name: `Grenade`, category: `thrown`, tag: `1-5s bouncy fuse`,
+        mode: `charge`, windFactor: 0.0, fuse: true, radius: 44, damage: 46,
+        guide: `Bouncy fragmentation grenade. Select 1s-5s fuse below, then hold FIRE to throw.`
+      },
+      {
+        id: `cluster`, name: `Cluster Bomb`, category: `thrown`, tag: `5 shrapnel bomblets`,
+        mode: `charge`, windFactor: 0.0, fuse: true, radius: 32, damage: 30,
+        guide: `Fused shell that erupts into 5 bouncing shrapnel bomblets across the crater zone.`
+      },
+      {
+        id: `banana`, name: `Banana Bomb`, category: `thrown`, tag: `Mega bounce x5 cluster`,
+        mode: `charge`, windFactor: 0.0, fuse: true, radius: 56, damage: 55,
+        guide: `High-elasticity banana cluster! Bounces wildly before releasing 5 massive yellow bananas.`
+      },
+      {
+        id: `bacon`, name: `Bacon Bomb ('Bynamite')`, category: `thrown`, tag: `Sizzling 🥓 cluster`,
+        mode: `charge`, windFactor: 0.0, fuse: true, radius: 48, damage: 50,
+        guide: `Harvest Protocol 'Bynamite' bomb! Bounces & bursts into 3 sizzling bacon strips.`
+      },
+      {
+        id: `holy`, name: `Holy Hand Grenade`, category: `thrown`, tag: `Choral chime mega-blast`,
+        mode: `charge`, windFactor: 0.0, fuse: true, minFuse: 3, radius: 82, damage: 85,
+        guide: `Sings a heavenly choral chord before unleashing a colossal golden crater detonation.`
+      },
+
+      // Contact & Deployables
+      {
+        id: `dynamite`, name: `Dynamite`, category: `deployables`, tag: `5s drop fuse`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 66, damage: 70,
+        guide: `Drops a sizzling 5-second dynamite bundle at your feet. Run away quickly!`
+      },
+      {
+        id: `mine`, name: `Proximity Mine`, category: `deployables`, tag: `Arms on terrain`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 44, damage: 48,
+        guide: `Places an active proximity mine on the ground that detonates when any worm gets close.`
+      },
+      {
+        id: `airstrike`, name: `Air Strike`, category: `deployables`, tag: `5-bomb aerial pass`,
+        mode: `click_target`, windFactor: 0.4, fuse: false, radius: 38, damage: 34,
+        guide: `Click or tap anywhere on the map to call a 5-bomb stealth squadron carpet pass.`
+      },
+      {
+        id: `bunkerbuster`, name: `Bunker Buster`, category: `deployables`, tag: `Terrain-drilling bomb`,
+        mode: `click_target`, windFactor: 0, fuse: false, radius: 60, damage: 64,
+        guide: `Click or tap an X coordinate; drops a penetrator that drills deep through rock before blasting.`
+      },
+      {
+        id: `sheep`, name: `Sheep`, category: `deployables`, tag: `Trots & detonates`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 62, damage: 66,
+        guide: `Releases a hopping explosive sheep. Press Detonate Sheep (or FIRE) anytime, or wait 6s.`
+      },
+
+      // Close Melee
+      {
+        id: `dragonpunch`, name: `Dragon Fire Punch`, category: `melee`, tag: `Vertical cut & launch`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 34, damage: 45,
+        guide: `Fiery rising uppercut! Carves vertical terrain and launches nearby enemies skyward.`
+      },
+      {
+        id: `dragonball`, name: `Dragon Ball`, category: `melee`, tag: `Straight chi blast`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 32, damage: 38,
+        guide: `Fires a concentrated chi fireball along your aim line for fierce knockback.`
+      },
+      {
+        id: `prod`, name: `Prod`, category: `melee`, tag: `Cliff-edge nudge`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 18, damage: 0,
+        guide: `Classic 1995 disrespectful nudge! Zero direct damage, ideal for shoving worms into water.`
+      },
+      {
+        id: `kamikaze`, name: `Kamikaze`, category: `melee`, tag: `Human drill missile`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 74, damage: 80,
+        guide: `Sacrifices the active worm in a high-speed piercing dive along your aim angle!`
+      },
+
+      // Traversal & Utilities
+      {
+        id: `ninjarope`, name: `Ninja Rope / Grapple`, category: `traversal`, tag: `Swinging cable physics`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 0, damage: 0,
+        guide: `Fire toward overhead terrain to latch & swing (A/D swing, W/S reel, Jump/Detach release).`
+      },
+      {
+        id: `blowtorch`, name: `Blowtorch`, category: `traversal`, tag: `Horizontal tunnel carve`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 22, damage: 18,
+        guide: `Carves a walk-through tunnel along your aim angle while scorching enemies in front.`
+      },
+      {
+        id: `drill`, name: `Pneumatic Drill`, category: `traversal`, tag: `Vertical shaft burrow`,
+        mode: `instant`, windFactor: 0, fuse: false, radius: 20, damage: 15,
+        guide: `Burrows a vertical shaft straight downward into the terrain.`
+      },
+      {
+        id: `parachute`, name: `Parachute`, category: `traversal`, tag: `Slow-fall wind glide`,
+        mode: `instant`, windFactor: 0.7, fuse: false, radius: 0, damage: 0,
+        guide: `Equips slow-fall parachute! Prevents fall damage and glides smoothly with the wind.`
+      },
+      {
+        id: `girder`, name: `Steel Girders`, category: `traversal`, tag: `Rotatable fort beam`,
+        mode: `click_target`, windFactor: 0, fuse: false, radius: 0, damage: 0,
+        guide: `Press Q/E or Rotate Girder to angle beam, then click canvas to weld solid steel bridge.`
+      },
+
+      // Tech & Volatility
+      {
+        id: `emp`, name: `Vudoo EMP`, category: `tech`, tag: `Volatility + shockwave`,
+        mode: `charge`, windFactor: 0.15, fuse: false, radius: 64, damage: 48,
+        guide: `Electromagnetic Vudoo orb! Surge boosts Scrouge Volatility +0.5x and blasts a wide field.`
+      }
+    ];
+
+    const WEAPON_MAP = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO ENGINE (UNBLOCKABLE & RESPONSIVE)
+    // =========================================================================
+    const SoundEngine = {
+      ctx: null,
+      masterGain: null,
+      unlocked: false,
+      muted: false,
+
+      ensureContext: function() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.muted ? 0 : 0.65;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === `suspended`) {
+          this.ctx.resume().catch(() => {});
+        }
+        this.unlocked = (this.ctx.state === `running`);
+        return true;
+      },
+
+      unlock: function() {
+        const ok = this.ensureContext();
+        if (ok && this.ctx) {
+          this.ctx.resume().then(() => {
+            this.unlocked = true;
+            this.playUiChime();
+            updateAudioUi();
+          }).catch(() => {});
+          // Silent buffer kick for strict iOS Safari
+          try {
+            const buf = this.ctx.createBuffer(1, 1, 22050);
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+            this.unlocked = true;
+            updateAudioUi();
+          } catch (e) {}
+        }
+      },
+
+      setMuted: function(m) {
+        this.muted = m;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setValueAtTime(m ? 0 : 0.65, this.ctx.currentTime);
+        }
+        updateAudioUi();
+      },
+
+      ready: function() {
+        if (!this.ctx) return false;
+        if (this.ctx.state === `suspended`) {
+          this.ctx.resume().catch(() => {});
+        }
+        return !this.muted;
+      },
+
+      makeNoiseBuffer: function(durationSec) {
+        const sr = this.ctx.sampleRate;
+        const len = Math.max(1, Math.floor(sr * durationSec));
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buf;
+      },
+
+      playUiChime: function() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = `triangle`;
+        osc.frequency.setValueAtTime(520, t);
+        osc.frequency.exponentialRampToValueAtTime(880, t + 0.09);
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.15);
+      },
+
+      playLaunch: function(type) {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        if (type === `mortar` || type === `section_mortar`) {
+          osc.type = `sine`;
+          osc.frequency.setValueAtTime(220, t);
+          osc.frequency.exponentialRampToValueAtTime(65, t + 0.22);
+          g.gain.setValueAtTime(0.35, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        } else if (type === `emp`) {
+          osc.type = `sawtooth`;
+          osc.frequency.setValueAtTime(840, t);
+          osc.frequency.exponentialRampToValueAtTime(140, t + 0.28);
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+        } else {
+          osc.type = `sawtooth`;
+          osc.frequency.setValueAtTime(340, t);
+          osc.frequency.exponentialRampToValueAtTime(110, t + 0.18);
+          g.gain.setValueAtTime(0.24, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        }
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.32);
+
+        // Air whoosh noise
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.makeNoiseBuffer(0.2);
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = `bandpass`;
+        filt.frequency.setValueAtTime(900, t);
+        filt.frequency.exponentialRampToValueAtTime(350, t + 0.18);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.18, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        noise.connect(filt);
+        filt.connect(ng);
+        ng.connect(this.masterGain);
+        noise.start(t);
+      },
+
+      playBounce: function() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(280, t);
+        osc.frequency.exponentialRampToValueAtTime(140, t + 0.06);
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.08);
+      },
+
+      playExplosion: function(scale = 1.0) {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const dur = Math.min(1.4, 0.48 + scale * 0.28);
+
+        // Sub-bass sine drop
+        const sub = this.ctx.createOscillator();
+        const subG = this.ctx.createGain();
+        sub.type = `sine`;
+        sub.frequency.setValueAtTime(115, t);
+        sub.frequency.exponentialRampToValueAtTime(26, t + dur * 0.85);
+        subG.gain.setValueAtTime(Math.min(0.85, 0.52 * scale), t);
+        subG.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        sub.connect(subG);
+        subG.connect(this.masterGain);
+        sub.start(t);
+        sub.stop(t + dur + 0.02);
+
+        // Filtered rumble noise
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.makeNoiseBuffer(dur);
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = `lowpass`;
+        lp.frequency.setValueAtTime(1400, t);
+        lp.frequency.exponentialRampToValueAtTime(160, t + dur);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(Math.min(0.75, 0.45 * scale), t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        noise.connect(lp);
+        lp.connect(ng);
+        ng.connect(this.masterGain);
+        noise.start(t);
+      },
+
+      playHolyChoir: function() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const freqs = [261.63, 329.63, 392.0, 523.25, 659.25];
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const filt = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+          osc.type = `sawtooth`;
+          osc.frequency.setValueAtTime(f * (idx === 4 ? 1.0 : 0.998), t);
+          osc.frequency.setValueAtTime(f * 1.122, t + 0.42); // Hallelujah uplift
+          filt.type = `bandpass`;
+          filt.frequency.setValueAtTime(950, t);
+          filt.Q.value = 2.4;
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.09, t + 0.14);
+          g.gain.setValueAtTime(0.09, t + 0.65);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 1.05);
+          osc.connect(filt);
+          filt.connect(g);
+          g.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 1.1);
+        });
+      },
+
+      playDrillBurst: function() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = `square`;
+        osc.frequency.setValueAtTime(95 + Math.random() * 30, t);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.065);
+      },
+
+      playBlowtorchBurst: function() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.makeNoiseBuffer(0.08);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = `bandpass`;
+        bp.frequency.setValueAtTime(1600, t);
+        bp.Q.value = 1.6;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+        noise.connect(bp);
+        bp.connect(g);
+        g.connect(this.masterGain);
+        noise.start(t);
+      },
+
+      playWormSqueak: function(kind = `hurt`) {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const filt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = `sawtooth`;
+        filt.type = `bandpass`;
+        filt.Q.value = 4.2;
+
+        if (kind === `jump`) {
+          osc.frequency.setValueAtTime(420, t);
+          osc.frequency.exponentialRampToValueAtTime(760, t + 0.12);
+          filt.frequency.setValueAtTime(1400, t);
+          g.gain.setValueAtTime(0.14, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          osc.start(t);
+          osc.stop(t + 0.15);
+        } else if (kind === `kamikaze`) {
+          osc.frequency.setValueAtTime(520, t);
+          osc.frequency.linearRampToValueAtTime(980, t + 0.45);
+          filt.frequency.setValueAtTime(1800, t);
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+          osc.start(t);
+          osc.stop(t + 0.5);
+        } else if (kind === `sheep`) {
+          osc.frequency.setValueAtTime(290, t);
+          osc.frequency.setValueAtTime(340, t + 0.08);
+          osc.frequency.setValueAtTime(270, t + 0.16);
+          filt.frequency.setValueAtTime(1100, t);
+          g.gain.setValueAtTime(0.18, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+          osc.start(t);
+          osc.stop(t + 0.27);
+        } else if (kind === `duck`) {
+          osc.frequency.setValueAtTime(380, t);
+          osc.frequency.exponentialRampToValueAtTime(210, t + 0.16);
+          filt.frequency.setValueAtTime(1250, t);
+          g.gain.setValueAtTime(0.24, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        } else {
+          // hurt / gasp
+          osc.frequency.setValueAtTime(660, t);
+          osc.frequency.exponentialRampToValueAtTime(310, t + 0.19);
+          filt.frequency.setValueAtTime(1550, t);
+          g.gain.setValueAtTime(0.18, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
+          osc.start(t);
+          osc.stop(t + 0.22);
+        }
+        osc.connect(filt);
+        filt.connect(g);
+        g.connect(this.masterGain);
+      },
+
+      playSplash: function() {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.makeNoiseBuffer(0.45);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = `bandpass`;
+        bp.frequency.setValueAtTime(750, t);
+        bp.frequency.exponentialRampToValueAtTime(240, t + 0.42);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.32, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+        noise.connect(bp);
+        bp.connect(g);
+        g.connect(this.masterGain);
+        noise.start(t);
+      }
+    };
+
+    // =========================================================================
+    // 3. CANVAS & STATE ARCHITECTURE
+    // =========================================================================
+    const W = 1200;
+    const H = 640;
+    const WATER_Y = 598;
+    const GRAVITY = 0.28;
+
+    const canvas = document.getElementById(`gameCanvas`);
+    const ctx = canvas ? canvas.getContext(`2d`) : null;
+
+    // Offscreen HD buffers
+    const backdropCanvas = document.createElement(`canvas`);
+    backdropCanvas.width = W;
+    backdropCanvas.height = H;
+    const bctx = backdropCanvas.getContext(`2d`);
+
+    const terrainCanvas = document.createElement(`canvas`);
+    terrainCanvas.width = W;
+    terrainCanvas.height = H;
+    const tctx = terrainCanvas.getContext(`2d`);
+
+    let terrainMask = new Uint8Array(W * H);
+
+    // Match State
+    let currentMap = `nyc`;
+    let vsAI = true;
+    let selectedWeaponId = `bazooka`;
+    let fuseSeconds = 3;
+    let powerPct = 60;
+    let isChargingFire = false;
+    let chargeDirection = 1;
+    let girderAngle = 0;
+
+    let wind = 0.08;
+    let volatilityMultiplier = 1.0;
+    let turnTimer = 45;
+    let turnClockAccum = 0;
+    let turnState = `aiming`; // aiming | firing | post_turn | ai_thinking | game_over
+    let postTurnTimer = 0;
+    let currentTeam = 0; // 0 = Alpha, 1 = Beta
+    let teamWormIndex = [0, 0];
+
+    let worms = [];
+    let projectiles = [];
+    let mines = [];
+    let particles = [];
+    let shockwaves = [];
+    let floatingTexts = [];
+    let airStrikeJets = [];
+    let activeSheep = null;
+    let activeToolSession = null; // blowtorch / drill / kamikaze
+    let ninjaRope = null; // { active, ax, ay, len, worm }
+    let homingTarget = null; // { x, y }
+    let pointerArenaPos = { x: 600, y: 300 };
+    let isCanvasDragging = false;
+    let dragOrigin = { x: 0, y: 0 };
+
+    const duck = {
+      x: 600,
+      y: 125,
+      baseY: 125,
+      vx: 0.75,
+      phase: 0,
+      active: true,
+      respawnTimer: 0
+    };
+
+    const holdInput = {
+      left: false,
+      right: false,
+      aimUp: false,
+      aimDown: false
+    };
+
+    const stats = {
+      matchesPlayed: 0,
+      alphaWins: 0,
+      peakVolatility: 1.0
+    };
+
+    let animFrameId = 0;
+    let lastTimestamp = 0;
+    let waterPhase = 0;
+    let aiTimeoutId = null;
+
+    // =========================================================================
+    // 4. HIGH-DEFINITION REALISTIC MAP BACKDROPS & DESTRUCTIBLE TERRAIN
+    // =========================================================================
+    function seededRand(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return function() {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function renderRealisticBackdrop(mapId) {
+      const rand = seededRand(mapId.length * 9137 + 42);
+      bctx.clearRect(0, 0, W, H);
+
+      if (mapId === `nyc`) {
+        // Photorealistic Dusk Manhattan Skyline
+        const sky = bctx.createLinearGradient(0, 0, 0, WATER_Y);
+        sky.addColorStop(0, `#0a1026`);
+        sky.addColorStop(0.42, `#1a2548`);
+        sky.addColorStop(0.75, `#4d385a`);
+        sky.addColorStop(0.95, `#c96e4b`);
+        sky.addColorStop(1, `#e89c5a`);
+        bctx.fillStyle = sky;
+        bctx.fillRect(0, 0, W, H);
+
+        // Soft twilight haze bands
+        for (let i = 0; i < 5; i++) {
+          const hg = bctx.createRadialGradient(W * (0.2 + i * 0.17), 340 + i * 18, 20, W * (0.2 + i * 0.17), 340 + i * 18, 260);
+          hg.addColorStop(0, `rgba(255, 168, 108, 0.12)`);
+          hg.addColorStop(1, `rgba(255, 168, 108, 0)`);
+          bctx.fillStyle = hg;
+          bctx.fillRect(0, 0, W, H);
+        }
+
+        // Far background towers
+        for (let x = 0; x < W; x += 38) {
+          const bw = 28 + rand() * 30;
+          const bh = 160 + rand() * 230;
+          const by = WATER_Y - bh;
+          bctx.fillStyle = `#161e38`;
+          bctx.fillRect(x, by, bw, bh);
+          if (rand() > 0.45) {
+            bctx.fillRect(x + bw * 0.42, by - 26, 3, 26);
+          }
+        }
+
+        // Midground Manhattan skyscrapers with illuminated warm/cool office windows
+        let bx = 10;
+        while (bx < W) {
+          const bw = 44 + Math.floor(rand() * 52);
+          const bh = 210 + Math.floor(rand() * 250);
+          const by = WATER_Y - bh;
+          const bGrad = bctx.createLinearGradient(bx, by, bx + bw, by);
+          bGrad.addColorStop(0, `#0e1424`);
+          bGrad.addColorStop(0.7, `#172036`);
+          bGrad.addColorStop(1, `#262e49`);
+          bctx.fillStyle = bGrad;
+          bctx.fillRect(bx, by, bw, bh);
+
+          // Spire on Empire-inspired central tower
+          if (bx > 480 && bx < 680 && bh > 350) {
+            bctx.fillStyle = `#262e49`;
+            bctx.fillRect(bx + bw * 0.2, by - 36, bw * 0.6, 36);
+            bctx.fillRect(bx + bw * 0.46, by - 95, bw * 0.08, 59);
+            bctx.fillStyle = `#ff4858`;
+            bctx.beginPath();
+            bctx.arc(bx + bw * 0.5, by - 98, 2.5, 0, Math.PI * 2);
+            bctx.fill();
+          }
+
+          // Lit window grid
+          for (let wy = by + 12; wy < WATER_Y - 12; wy += 9) {
+            for (let wx = bx + 6; wx < bx + bw - 8; wx += 7) {
+              const r = rand();
+              if (r > 0.52) {
+                bctx.fillStyle = r > 0.86 ? `rgba(255, 224, 150, 0.85)` : (r > 0.7 ? `rgba(180, 225, 255, 0.6)` : `rgba(255, 195, 115, 0.45)`);
+                bctx.fillRect(wx, wy, 4, 5);
+              }
+            }
+          }
+          bx += bw + 4 + Math.floor(rand() * 14);
+        }
+
+        // Iconic wooden rooftop water tank silhouette on left midground
+        bctx.fillStyle = `#111524`;
+        bctx.fillRect(148, 395, 44, 48);
+        bctx.beginPath();
+        bctx.moveTo(144, 395);
+        bctx.lineTo(170, 376);
+        bctx.lineTo(196, 395);
+        bctx.closePath();
+        bctx.fill();
+        bctx.strokeStyle = `#1d2338`;
+        bctx.lineWidth = 3;
+        bctx.beginPath();
+        bctx.moveTo(154, 443); bctx.lineTo(150, 485);
+        bctx.moveTo(186, 443); bctx.lineTo(190, 485);
+        bctx.stroke();
+
+      } else if (mapId === `atlanta`) {
+        // Cinematic Golden-Hour Sunset over Atlanta Peachtree & Bank of America Plaza
+        const sky = bctx.createLinearGradient(0, 0, 0, WATER_Y);
+        sky.addColorStop(0, `#1d1736`);
+        sky.addColorStop(0.35, `#522a52`);
+        sky.addColorStop(0.68, `#b64f3e`);
+        sky.addColorStop(0.9, `#ee9445`);
+        sky.addColorStop(1, `#ffd278`);
+        bctx.fillStyle = sky;
+        bctx.fillRect(0, 0, W, H);
+
+        // Low golden sun disc glow
+        const sun = bctx.createRadialGradient(870, 390, 12, 870, 390, 240);
+        sun.addColorStop(0, `rgba(255, 245, 200, 0.92)`);
+        sun.addColorStop(0.2, `rgba(255, 185, 92, 0.52)`);
+        sun.addColorStop(1, `rgba(255, 140, 60, 0)`);
+        bctx.fillStyle = sun;
+        bctx.fillRect(0, 0, W, H);
+
+        // Distant skyline + Bank of America Plaza spire
+        for (let x = 20; x < W; x += 48) {
+          const bw = 34 + rand() * 34;
+          const bh = 130 + rand() * 190;
+          bctx.fillStyle = `rgba(38, 22, 46, 0.85)`;
+          bctx.fillRect(x, WATER_Y - bh, bw, bh);
+        }
+
+        // Bank of America Plaza iconic obelisk tower
+        const boaX = 590;
+        bctx.fillStyle = `#21152c`;
+        bctx.fillRect(boaX, 175, 58, WATER_Y - 175);
+        bctx.beginPath();
+        bctx.moveTo(boaX + 4, 175);
+        bctx.lineTo(boaX + 29, 98);
+        bctx.lineTo(boaX + 54, 175);
+        bctx.closePath();
+        bctx.fill();
+        bctx.strokeStyle = `rgba(255, 198, 102, 0.7)`;
+        bctx.lineWidth = 2;
+        bctx.strokeRect(boaX + 6, 178, 46, 220);
+
+        // Peachtree sweeping multi-level highway overpasses
+        bctx.strokeStyle = `#1b1424`;
+        bctx.lineWidth = 18;
+        bctx.beginPath();
+        bctx.moveTo(0, 465);
+        bctx.quadraticCurveTo(420, 390, W, 455);
+        bctx.stroke();
+
+        bctx.lineWidth = 12;
+        bctx.beginPath();
+        bctx.moveTo(0, 505);
+        bctx.bezierCurveTo(320, 420, 760, 535, W, 470);
+        bctx.stroke();
+
+        // Warm golden headlight streaks along overpass
+        bctx.strokeStyle = `rgba(255, 225, 150, 0.55)`;
+        bctx.lineWidth = 2;
+        for (let i = 0; i < 18; i++) {
+          const hx = 40 + i * 64;
+          const hy = 432 + Math.sin(hx * 0.005) * 18;
+          bctx.beginPath();
+          bctx.moveTo(hx, hy);
+          bctx.lineTo(hx + 24, hy - 2);
+          bctx.stroke();
+        }
+
+      } else if (mapId === `maine`) {
+        // Moody Overcast Maine Storm Sky & Historic Standpipe Tower
+        const sky = bctx.createLinearGradient(0, 0, 0, WATER_Y);
+        sky.addColorStop(0, `#1c2430`);
+        sky.addColorStop(0.5, `#364454`);
+        sky.addColorStop(0.85, `#586a7a`);
+        sky.addColorStop(1, `#788b98`);
+        bctx.fillStyle = sky;
+        bctx.fillRect(0, 0, W, H);
+
+        // Moody rolling storm clouds
+        for (let i = 0; i < 14; i++) {
+          const cx = rand() * W;
+          const cy = 60 + rand() * 210;
+          const cr = 120 + rand() * 140;
+          const cg = bctx.createRadialGradient(cx, cy, 10, cx, cy, cr);
+          cg.addColorStop(0, `rgba(24, 31, 42, 0.42)`);
+          cg.addColorStop(1, `rgba(24, 31, 42, 0)`);
+          bctx.fillStyle = cg;
+          bctx.fillRect(0, 0, W, H);
+        }
+
+        // Distant misty pine forest ridge
+        bctx.fillStyle = `#27343c`;
+        bctx.beginPath();
+        bctx.moveTo(0, WATER_Y);
+        for (let x = 0; x <= W; x += 14) {
+          const treeH = 385 + Math.sin(x * 0.012) * 28 + (rand() * 22);
+          bctx.lineTo(x, treeH);
+        }
+        bctx.lineTo(W, WATER_Y);
+        bctx.closePath();
+        bctx.fill();
+
+        // Stone aqueduct arches on right
+        bctx.fillStyle = `#2f3842`;
+        bctx.fillRect(720, 415, 460, 183);
+        bctx.fillStyle = `#586a7a`;
+        for (let ax = 755; ax < 1140; ax += 92) {
+          bctx.beginPath();
+          bctx.arc(ax, 490, 30, Math.PI, 0);
+          bctx.lineTo(ax + 30, WATER_Y);
+          bctx.lineTo(ax - 30, WATER_Y);
+          bctx.closePath();
+          bctx.fill();
+        }
+
+        // Historic Victorian Municipal Water Standpipe Tower
+        const stX = 240;
+        const stW = 92;
+        const stGrad = bctx.createLinearGradient(stX, 0, stX + stW, 0);
+        stGrad.addColorStop(0, `#222933`);
+        stGrad.addColorStop(0.35, `#485563`);
+        stGrad.addColorStop(0.75, `#2e3742`);
+        stGrad.addColorStop(1, `#1a2028`);
+        bctx.fillStyle = stGrad;
+        bctx.fillRect(stX, 185, stW, WATER_Y - 185);
+        // Conical Victorian roof
+        bctx.fillStyle = `#1d242e`;
+        bctx.beginPath();
+        bctx.moveTo(stX - 10, 185);
+        bctx.lineTo(stX + stW / 2, 122);
+        bctx.lineTo(stX + stW + 10, 185);
+        bctx.closePath();
+        bctx.fill();
+        // Catwalk railing
+        bctx.strokeStyle = `#6e7f91`;
+        bctx.lineWidth = 2;
+        bctx.strokeRect(stX - 8, 185, stW + 16, 10);
+
+      } else if (mapId === `cavern`) {
+        // Subterranean Gem Crystal Cavern
+        const bg = bctx.createLinearGradient(0, 0, 0, WATER_Y);
+        bg.addColorStop(0, `#090612`);
+        bg.addColorStop(0.55, `#150e28`);
+        bg.addColorStop(1, `#0c1b24`);
+        bctx.fillStyle = bg;
+        bctx.fillRect(0, 0, W, H);
+
+        // Volumetric fissure light shafts from cavern ceiling
+        for (let i = 0; i < 4; i++) {
+          const sx = 200 + i * 260;
+          const beam = bctx.createLinearGradient(sx, 0, sx + 80, WATER_Y);
+          beam.addColorStop(0, `rgba(60, 245, 195, 0.12)`);
+          beam.addColorStop(1, `rgba(60, 245, 195, 0)`);
+          bctx.fillStyle = beam;
+          bctx.beginPath();
+          bctx.moveTo(sx, 0);
+          bctx.lineTo(sx + 65, 0);
+          bctx.lineTo(sx + 210, WATER_Y);
+          bctx.lineTo(sx - 60, WATER_Y);
+          bctx.closePath();
+          bctx.fill();
+        }
+
+        // Giant translucent emerald & amethyst crystal prisms
+        const crystalSpots = [
+          { x: 130, y: 460, w: 46, h: 175, tilt: -0.22, col: `rgba(16, 225, 155, 0.55)`, hi: `rgba(170, 255, 225, 0.6)` },
+          { x: 185, y: 495, w: 34, h: 120, tilt: 0.14, col: `rgba(16, 225, 155, 0.45)`, hi: `rgba(170, 255, 225, 0.5)` },
+          { x: 470, y: 470, w: 52, h: 165, tilt: 0.18, col: `rgba(165, 85, 255, 0.5)`, hi: `rgba(225, 185, 255, 0.55)` },
+          { x: 860, y: 440, w: 60, h: 195, tilt: -0.15, col: `rgba(16, 225, 155, 0.52)`, hi: `rgba(170, 255, 225, 0.55)` },
+          { x: 1030, y: 485, w: 42, h: 145, tilt: 0.25, col: `rgba(165, 85, 255, 0.52)`, hi: `rgba(225, 185, 255, 0.6)` }
+        ];
+        crystalSpots.forEach(c => {
+          bctx.save();
+          bctx.translate(c.x, c.y);
+          bctx.rotate(c.tilt);
+          bctx.fillStyle = c.col;
+          bctx.beginPath();
+          bctx.moveTo(-c.w / 2, 120);
+          bctx.lineTo(-c.w / 2, -c.h * 0.72);
+          bctx.lineTo(0, -c.h);
+          bctx.lineTo(c.w / 2, -c.h * 0.72);
+          bctx.lineTo(c.w / 2, 120);
+          bctx.closePath();
+          bctx.fill();
+          bctx.fillStyle = c.hi;
+          bctx.beginPath();
+          bctx.moveTo(0, -c.h);
+          bctx.lineTo(c.w / 2, -c.h * 0.72);
+          bctx.lineTo(4, 120);
+          bctx.closePath();
+          bctx.fill();
+          bctx.restore();
+        });
+
+        // Ceiling stalactites
+        bctx.fillStyle = `#110b1e`;
+        bctx.beginPath();
+        bctx.moveTo(0, 0);
+        for (let x = 0; x <= W; x += 28) {
+          bctx.lineTo(x, 22 + rand() * 75);
+        }
+        bctx.lineTo(W, 0);
+        bctx.closePath();
+        bctx.fill();
+
+      } else if (mapId === `volcanic`) {
+        // Volcanic Hell: Basalt Crags, Magma Fissures & Ash Sky
+        const sky = bctx.createLinearGradient(0, 0, 0, WATER_Y);
+        sky.addColorStop(0, `#120608`);
+        sky.addColorStop(0.5, `#360d0e`);
+        sky.addColorStop(0.86, `#7a220e`);
+        sky.addColorStop(1, `#d94f14`);
+        bctx.fillStyle = sky;
+        bctx.fillRect(0, 0, W, H);
+
+        // Distant jagged volcanic caldera crags
+        bctx.fillStyle = `#1b0b0c`;
+        bctx.beginPath();
+        bctx.moveTo(0, WATER_Y);
+        bctx.lineTo(0, 390);
+        bctx.lineTo(190, 260);
+        bctx.lineTo(350, 360);
+        bctx.lineTo(540, 210);
+        bctx.lineTo(680, 240);
+        bctx.lineTo(860, 340);
+        bctx.lineTo(1040, 220);
+        bctx.lineTo(W, 350);
+        bctx.lineTo(W, WATER_Y);
+        bctx.closePath();
+        bctx.fill();
+
+        // Glowing lava fissures down caldera faces
+        bctx.strokeStyle = `rgba(255, 130, 30, 0.8)`;
+        bctx.lineWidth = 3;
+        [[555, 225, 595, 520], [1038, 228, 1005, 520], [192, 268, 220, 520]].forEach(seg => {
+          bctx.beginPath();
+          bctx.moveTo(seg[0], seg[1]);
+          bctx.quadraticCurveTo((seg[0] + seg[2]) / 2 + 22, (seg[1] + seg[3]) / 2, seg[2], seg[3]);
+          bctx.stroke();
+        });
+
+        // Rising ember glow specks
+        for (let i = 0; i < 65; i++) {
+          bctx.fillStyle = rand() > 0.4 ? `rgba(255, 185, 65, 0.75)` : `rgba(255, 75, 25, 0.65)`;
+          bctx.beginPath();
+          bctx.arc(rand() * W, rand() * WATER_Y, 1 + rand() * 2, 0, Math.PI * 2);
+          bctx.fill();
+        }
+
+      } else {
+        // Arctic Ice Glacier: Polar Twilight, Aurora & Sapphire Ice Walls
+        const sky = bctx.createLinearGradient(0, 0, 0, WATER_Y);
+        sky.addColorStop(0, `#061326`);
+        sky.addColorStop(0.45, `#102a4c`);
+        sky.addColorStop(0.85, `#285985`);
+        sky.addColorStop(1, `#5ea0c9`);
+        bctx.fillStyle = sky;
+        bctx.fillRect(0, 0, W, H);
+
+        // Subtle polar aurora ribbon
+        const aur = bctx.createLinearGradient(180, 60, 960, 200);
+        aur.addColorStop(0, `rgba(0, 255, 204, 0)`);
+        aur.addColorStop(0.4, `rgba(0, 255, 204, 0.16)`);
+        aur.addColorStop(0.7, `rgba(110, 210, 255, 0.14)`);
+        aur.addColorStop(1, `rgba(0, 255, 204, 0)`);
+        bctx.fillStyle = aur;
+        bctx.beginPath();
+        bctx.moveTo(100, 150);
+        bctx.bezierCurveTo(380, 40, 740, 210, 1120, 80);
+        bctx.lineTo(1120, 190);
+        bctx.bezierCurveTo(740, 280, 380, 120, 100, 220);
+        bctx.closePath();
+        bctx.fill();
+
+        // Translucent faceted sapphire glacier walls
+        const icePts = [
+          [0, 340, 280, 210, 460, 370],
+          [380, 360, 620, 175, 840, 355],
+          [750, 350, 990, 200, W, 330]
+        ];
+        icePts.forEach(p => {
+          const ig = bctx.createLinearGradient(p[2], p[3], p[2], WATER_Y);
+          ig.addColorStop(0, `rgba(185, 240, 255, 0.55)`);
+          ig.addColorStop(0.5, `rgba(65, 165, 225, 0.45)`);
+          ig.addColorStop(1, `rgba(16, 65, 120, 0.72)`);
+          bctx.fillStyle = ig;
+          bctx.beginPath();
+          bctx.moveTo(p[0], WATER_Y);
+          bctx.lineTo(p[0], p[1]);
+          bctx.lineTo(p[2], p[3]);
+          bctx.lineTo(p[4], p[5]);
+          bctx.lineTo(p[4], WATER_Y);
+          bctx.closePath();
+          bctx.fill();
+        });
+      }
+    }
+
+    function generateTerrain(mapId) {
+      renderRealisticBackdrop(mapId);
+
+      tctx.clearRect(0, 0, W, H);
+      terrainMask.fill(0);
+
+      const rand = seededRand(mapId.charCodeAt(0) * 773 + Math.floor(Math.random() * 5000));
+      const p1 = rand() * Math.PI * 2;
+      const p2 = rand() * Math.PI * 2;
+      const p3 = rand() * Math.PI * 2;
+
+      // Height profile tailored per map flavor
+      const heights = new Float32Array(W);
+      for (let x = 0; x < W; x++) {
+        let y = 395;
+        if (mapId === `nyc`) {
+          // Stepped urban rooftop ledges with gaps
+          const step = Math.floor(x / 170);
+          const local = x % 170;
+          y = 330 + ((step % 3) * 48) + Math.sin(x * 0.02 + p1) * 14;
+          if (local > 145 && local < 168 && step % 2 === 0) y = 470;
+        } else if (mapId === `atlanta`) {
+          // Sweeping overpass hills & central valley
+          y = 370 + Math.sin(x * 0.008 + p1) * 75 + Math.cos(x * 0.024 + p2) * 26;
+        } else if (mapId === `maine`) {
+          // Twin rocky headlands & standpipe plateau
+          y = 365 + Math.cos(x * 0.011 + p1) * 65 + Math.sin(x * 0.035 + p3) * 22;
+        } else if (mapId === `cavern`) {
+          // Jagged crystal floor + upper bridge arch
+          y = 415 - Math.abs(Math.sin(x * 0.014 + p1)) * 95 + Math.sin(x * 0.042 + p2) * 18;
+        } else if (mapId === `volcanic`) {
+          // Sharp basalt peaks
+          y = 385 - Math.abs(Math.sin(x * 0.013 + p1)) * 110 + Math.cos(x * 0.05 + p2) * 22;
+        } else {
+          // Glacial stepped ice shelves
+          y = 355 + Math.sin(x * 0.01 + p1) * 70 + Math.sin(x * 0.03 + p3) * 25;
+        }
+        heights[x] = Math.max(210, Math.min(545, y));
+      }
+
+      // Draw destructible landmass silhouette
+      tctx.save();
+      tctx.beginPath();
+      tctx.moveTo(0, H);
+      for (let x = 0; x < W; x++) {
+        tctx.lineTo(x, heights[x]);
+      }
+      tctx.lineTo(W, H);
+      tctx.closePath();
+
+      const tGrad = tctx.createLinearGradient(0, 220, 0, H);
+      if (mapId === `nyc`) {
+        tGrad.addColorStop(0, `#4c5363`);
+        tGrad.addColorStop(0.18, `#343946`);
+        tGrad.addColorStop(1, `#181b24`);
+      } else if (mapId === `atlanta`) {
+        tGrad.addColorStop(0, `#7a5347`);
+        tGrad.addColorStop(0.2, `#4b3536`);
+        tGrad.addColorStop(1, `#211920`);
+      } else if (mapId === `maine`) {
+        tGrad.addColorStop(0, `#4f6653`);
+        tGrad.addColorStop(0.15, `#4c5259`);
+        tGrad.addColorStop(1, `#23282e`);
+      } else if (mapId === `cavern`) {
+        tGrad.addColorStop(0, `#274f52`);
+        tGrad.addColorStop(0.22, `#27223a`);
+        tGrad.addColorStop(1, `#110e1c`);
+      } else if (mapId === `volcanic`) {
+        tGrad.addColorStop(0, `#4a2d28`);
+        tGrad.addColorStop(0.22, `#26181a`);
+        tGrad.addColorStop(1, `#120a0b`);
+      } else {
+        tGrad.addColorStop(0, `#b8ecff`);
+        tGrad.addColorStop(0.16, `#4b9cd3`);
+        tGrad.addColorStop(1, `#163e6e`);
+      }
+      tctx.fillStyle = tGrad;
+      tctx.fill();
+
+      // Texture inside landmass (strata + mineral grain + icicles/concrete seams)
+      tctx.clip();
+      for (let i = 0; i < 420; i++) {
+        const sx = rand() * W;
+        const sy = 210 + rand() * (H - 210);
+        const rw = 12 + rand() * 55;
+        const rh = 4 + rand() * 14;
+        tctx.fillStyle = rand() > 0.5 ? `rgba(255,255,255,0.06)` : `rgba(0,0,0,0.16)`;
+        tctx.fillRect(sx, sy, rw, rh);
+      }
+
+      // Top lip highlight
+      tctx.lineWidth = 6;
+      tctx.strokeStyle = mapId === `arctic` ? `#e4f9ff` : (mapId === `volcanic` ? `#8f3b26` : (mapId === `maine` ? `#698a64` : `rgba(255,255,255,0.22)`));
+      tctx.beginPath();
+      for (let x = 0; x < W; x++) {
+        if (x === 0) tctx.moveTo(x, heights[x]);
+        else tctx.lineTo(x, heights[x]);
+      }
+      tctx.stroke();
+      tctx.restore();
+
+      // Add a floating rock bridge / shelf in the upper middle for Ninja Rope / tactical play!
+      const bridgeY = 230 + Math.floor(rand() * 30);
+      tctx.save();
+      tctx.fillStyle = mapId === `arctic` ? `#52a8dd` : (mapId === `volcanic` ? `#361f20` : `#3b4152`);
+      tctx.beginPath();
+      tctx.roundRect(470, bridgeY, 260, 26, 12);
+      tctx.fill();
+      tctx.strokeStyle = `rgba(255,255,255,0.22)`;
+      tctx.lineWidth = 2;
+      tctx.stroke();
+      tctx.restore();
+
+      // Sync collision mask from terrainCanvas alpha channel
+      syncMaskFromCanvas();
+    }
+
+    function syncMaskFromCanvas() {
+      const img = tctx.getImageData(0, 0, W, H).data;
+      for (let i = 0; i < W * H; i++) {
+        terrainMask[i] = img[i * 4 + 3] > 32 ? 1 : 0;
+      }
+    }
+
+    function isSolid(x, y) {
+      const ix = Math.round(x);
+      const iy = Math.round(y);
+      if (ix < 0 || ix >= W || iy < 0 || iy >= H) return false;
+      return terrainMask[iy * W + ix] === 1;
+    }
+
+    function carveCrater(cx, cy, radius) {
+      const r = Math.max(4, Math.round(radius));
+      const r2 = r * r;
+      const x0 = Math.max(0, Math.floor(cx - r));
+      const x1 = Math.min(W - 1, Math.ceil(cx + r));
+      const y0 = Math.max(0, Math.floor(cy - r));
+      const y1 = Math.min(H - 1, Math.ceil(cy + r));
+
+      for (let y = y0; y <= y1; y++) {
+        const dy = y - cy;
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - cx;
+          if (dx * dx + dy * dy <= r2) {
+            terrainMask[y * W + x] = 0;
+          }
+        }
+      }
+
+      tctx.save();
+      tctx.globalCompositeOperation = `destination-out`;
+      tctx.beginPath();
+      tctx.arc(cx, cy, r, 0, Math.PI * 2);
+      tctx.fill();
+
+      tctx.globalCompositeOperation = `source-atop`;
+      tctx.strokeStyle = `rgba(12, 8, 10, 0.58)`;
+      tctx.lineWidth = 6;
+      tctx.beginPath();
+      tctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
+      tctx.stroke();
+      tctx.restore();
+    }
+
+    function addSteelGirder(cx, cy, angleDeg) {
+      const len = 96;
+      const halfL = len / 2;
+      const halfT = 7;
+      const rad = (angleDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+
+      // Update terrainMask for rotated rectangle
+      const bound = Math.ceil(Math.hypot(halfL, halfT)) + 2;
+      const x0 = Math.max(0, Math.floor(cx - bound));
+      const x1 = Math.min(W - 1, Math.ceil(cx + bound));
+      const y0 = Math.max(0, Math.floor(cy - bound));
+      const y1 = Math.min(H - 1, Math.ceil(cy + bound));
+
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - cx;
+          const dy = y - cy;
+          const lx = dx * cos + dy * sin;
+          const ly = -dx * sin + dy * cos;
+          if (Math.abs(lx) <= halfL && Math.abs(ly) <= halfT) {
+            terrainMask[y * W + x] = 1;
+          }
+        }
+      }
+
+      // Draw metallic riveted I-beam onto terrainCanvas
+      tctx.save();
+      tctx.translate(cx, cy);
+      tctx.rotate(rad);
+      const gGrad = tctx.createLinearGradient(0, -halfT, 0, halfT);
+      gGrad.addColorStop(0, `#9ab0c7`);
+      gGrad.addColorStop(0.5, `#526478`);
+      gGrad.addColorStop(1, `#2c3746`);
+      tctx.fillStyle = gGrad;
+      tctx.fillRect(-halfL, -halfT, len, halfT * 2);
+      tctx.strokeStyle = `#c9d8e8`;
+      tctx.lineWidth = 1.5;
+      tctx.strokeRect(-halfL, -halfT, len, halfT * 2);
+      // Rivets
+      tctx.fillStyle = `#e6f2ff`;
+      for (let rx = -halfL + 8; rx <= halfL - 8; rx += 14) {
+        tctx.beginPath();
+        tctx.arc(rx, 0, 1.8, 0, Math.PI * 2);
+        tctx.fill();
+      }
+      tctx.restore();
+    }
+
+    // =========================================================================
+    // 5. WORMS SPAWNING & AUTHENTIC 1995 SLENDER RENDERING
+    // =========================================================================
+    function findGroundY(x, startY = 80) {
+      const ix = Math.max(10, Math.min(W - 10, Math.round(x)));
+      for (let y = startY; y < WATER_Y - 6; y++) {
+        if (isSolid(ix, y)) {
+          return y;
+        }
+      }
+      return WATER_Y - 12;
+    }
+
+    function spawnTeams() {
+      const namesAlpha = [`Si²mon`, `B'Asterid`, `Marvin`];
+      const namesBeta = [`Scrouge`, `Tare`, `Taxman`];
+      const xSlotsAlpha = [135, 395, 790];
+      const xSlotsBeta = [265, 600, 1025];
+
+      worms = [];
+      for (let i = 0; i < 3; i++) {
+        const ax = xSlotsAlpha[i] + Math.floor(Math.random() * 24 - 12);
+        const ay = findGroundY(ax, 120) - 2;
+        worms.push({
+          id: `a${i}`, team: 0, name: namesAlpha[i],
+          x: ax, y: ay, vx: 0, vy: 0, hp: 100, alive: true,
+          dir: 1, aimAngle: -0.55, grounded: true, fallStartY: ay,
+          parachuteOpen: false, walkPhase: 0, squash: 0
+        });
+
+        const bx = xSlotsBeta[i] + Math.floor(Math.random() * 24 - 12);
+        const by = findGroundY(bx, 120) - 2;
+        worms.push({
+          id: `b${i}`, team: 1, name: namesBeta[i],
+          x: bx, y: by, vx: 0, vy: 0, hp: 100, alive: true,
+          dir: -1, aimAngle: Math.PI + 0.55, grounded: true, fallStartY: by,
+          parachuteOpen: false, walkPhase: 0, squash: 0
+        });
+      }
+    }
+
+    function getActiveWorm() {
+      const teamWorms = worms.filter(w => w.team === currentTeam && w.alive);
+      if (teamWorms.length === 0) return null;
+      const idx = teamWormIndex[currentTeam] % teamWorms.length;
+      return teamWorms[idx];
+    }
+
+    function drawAuthentic1995Worm(w, isActive) {
+      if (!w.alive) return;
+      ctx.save();
+      ctx.translate(w.x, w.y);
+
+      // Parachute canopy if deployed mid-air
+      if (w.parachuteOpen && !w.grounded) {
+        ctx.strokeStyle = `#d6e6f5`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-4, -12); ctx.lineTo(-16, -34);
+        ctx.moveTo(4, -12); ctx.lineTo(16, -34);
+        ctx.stroke();
+
+        ctx.fillStyle = w.team === 0 ? `#00ffcc` : `#ff2d78`;
+        ctx.beginPath();
+        ctx.arc(0, -34, 18, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = `#ffffff`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Authentic 1995 slender pink grub silhouette (strict 2D side profile, 1 pixel eyeball, zero helmets)
+      const wiggle = w.grounded ? Math.sin(w.walkPhase) * 1.4 : 0;
+      ctx.save();
+      ctx.scale(w.dir, 1);
+
+      // Subtle shadow under worm on ground
+      if (w.grounded) {
+        ctx.fillStyle = `rgba(0, 0, 0, 0.35)`;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 7, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Slender curved pink body (no big round blob!)
+      ctx.lineCap = `round`;
+      ctx.lineJoin = `round`;
+
+      // Base pink outline/shadow
+      ctx.strokeStyle = `#a8506a`;
+      ctx.lineWidth = 9.5;
+      ctx.beginPath();
+      ctx.moveTo(-4 - wiggle * 0.5, -1);
+      ctx.quadraticCurveTo(-2, -10, 1 + wiggle * 0.4, -18);
+      ctx.stroke();
+
+      // Main 1995 slender pink grub skin
+      ctx.strokeStyle = `#f39eb4`;
+      ctx.lineWidth = 7.6;
+      ctx.beginPath();
+      ctx.moveTo(-4 - wiggle * 0.5, -1);
+      ctx.quadraticCurveTo(-2, -10, 1 + wiggle * 0.4, -18);
+      ctx.stroke();
+
+      // Subtle dorsal highlight
+      ctx.strokeStyle = `#ffd1de`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-3.5 - wiggle * 0.4, -3);
+      ctx.quadraticCurveTo(-1.8, -10, 0.5 + wiggle * 0.3, -17);
+      ctx.stroke();
+
+      // Strictly ONE tiny beady black pixel eyeball on forward side of head
+      ctx.fillStyle = `#090910`;
+      ctx.fillRect(2.6 + wiggle * 0.4, -19.5, 2.2, 2.2);
+
+      // Held weapon sprite when active
+      if (isActive && turnState !== `game_over`) {
+        drawHeldWeaponSprite(w);
+      }
+
+      ctx.restore();
+
+      // Minimal crisp overhead nameplate & HP readout
+      const teamCol = w.team === 0 ? `#00ffcc` : `#ff2d78`;
+      ctx.font = `bold 11px 'Space Mono', monospace`;
+      ctx.textAlign = `center`;
+      const label = `${w.name} ${w.hp}`;
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = `rgba(10, 10, 18, 0.78)`;
+      ctx.fillRect(-tw / 2 - 4, -40, tw + 8, 14);
+      ctx.strokeStyle = isActive ? `#ffe04a` : teamCol;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-tw / 2 - 4, -40, tw + 8, 14);
+      ctx.fillStyle = isActive ? `#ffe04a` : teamCol;
+      ctx.fillText(label, 0, -29);
+
+      if (isActive) {
+        // Active downward arrow indicator
+        ctx.fillStyle = `#ffe04a`;
+        ctx.beginPath();
+        ctx.moveTo(-4, -47);
+        ctx.lineTo(4, -47);
+        ctx.lineTo(0, -42);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawHeldWeaponSprite(w) {
+      // Drawn inside worm's flipped local coordinates (facing +X)
+      let localAngle = w.dir === 1 ? w.aimAngle : (Math.PI - w.aimAngle);
+      ctx.save();
+      ctx.translate(1, -11);
+      ctx.rotate(localAngle);
+
+      const id = selectedWeaponId;
+      if (id === `bazooka` || id === `homing`) {
+        ctx.fillStyle = id === `homing` ? `#2b5876` : `#3d5938`;
+        ctx.fillRect(-6, -2.5, 19, 4.5);
+        ctx.fillStyle = `#ffe04a`;
+        ctx.fillRect(10, -2.5, 3, 4.5);
+      } else if (id === `mortar` || id === `section_mortar`) {
+        ctx.fillStyle = id === `section_mortar` ? `#00ffcc` : `#5a6372`;
+        ctx.fillRect(-4, -3, 15, 5.5);
+      } else if (id === `grenade` || id === `cluster`) {
+        ctx.fillStyle = id === `cluster` ? `#b84a39` : `#4f7848`;
+        ctx.beginPath();
+        ctx.arc(7, 0, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (id === `banana`) {
+        ctx.strokeStyle = `#ffe04a`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(7, 2, 5, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+      } else if (id === `bacon`) {
+        ctx.fillStyle = `#d9483b`;
+        ctx.fillRect(4, -2, 8, 4);
+        ctx.fillStyle = `#ffe0c4`;
+        ctx.fillRect(4, -0.5, 8, 1.4);
+      } else if (id === `holy`) {
+        ctx.fillStyle = `#ffd700`;
+        ctx.beginPath();
+        ctx.arc(7, 0, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(6, -7, 2, 4);
+        ctx.fillRect(5, -6, 4, 1.5);
+      } else if (id === `dynamite`) {
+        ctx.fillStyle = `#ff3333`;
+        ctx.fillRect(4, -4, 4, 9);
+      } else if (id === `mine`) {
+        ctx.fillStyle = `#667080`;
+        ctx.fillRect(4, -2, 7, 3.5);
+        ctx.fillStyle = `#ff2d78`;
+        ctx.fillRect(6.5, -3.5, 2, 2);
+      } else if (id === `blowtorch`) {
+        ctx.fillStyle = `#7c8b9e`;
+        ctx.fillRect(2, -1.5, 11, 3);
+        ctx.fillStyle = `#00ffcc`;
+        ctx.beginPath();
+        ctx.arc(14, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (id === `drill`) {
+        ctx.fillStyle = `#ffe04a`;
+        ctx.fillRect(2, -4, 4, 8);
+        ctx.fillStyle = `#a0aab8`;
+        ctx.fillRect(3, 4, 2, 7);
+      } else if (id === `ninjarope`) {
+        ctx.fillStyle = `#9aa4b2`;
+        ctx.fillRect(2, -1.5, 11, 3);
+        ctx.fillStyle = `#00ffcc`;
+        ctx.fillRect(11, -3, 3, 6);
+      } else if (id === `prod`) {
+        ctx.strokeStyle = `#d8b27c`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(2, 0); ctx.lineTo(15, 0);
+        ctx.stroke();
+      } else if (id === `dragonpunch` || id === `dragonball` || id === `kamikaze`) {
+        ctx.fillStyle = `#ff7828`;
+        ctx.beginPath();
+        ctx.arc(7, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (id === `emp`) {
+        ctx.fillStyle = `#00ffcc`;
+        ctx.beginPath();
+        ctx.arc(7, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (id === `girder`) {
+        ctx.fillStyle = `#9ab0c7`;
+        ctx.fillRect(4, -2, 10, 3);
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. WEAPON EXECUTION, BALLISTICS, GRAPPLE ROPE & SCROUGE DUCK
+    // =========================================================================
+    function boostVolatility(amount, x, y, labelText) {
+      volatilityMultiplier = parseFloat(Math.min(5.0, volatilityMultiplier + amount).toFixed(2));
+      if (volatilityMultiplier > stats.peakVolatility) {
+        stats.peakVolatility = volatilityMultiplier;
+        persistAppState();
+      }
+      floatingTexts.push({ x, y, text: labelText, color: `#ffe04a`, life: 70 });
+      updateTelemetryHud();
+    }
+
+    function triggerDuckHit(x, y) {
+      if (!duck.active) return;
+      duck.active = false;
+      duck.respawnTimer = 260;
+      SoundEngine.playWormSqueak(`duck`);
+      spawnBurstParticles(x, y, `#ffe04a`, 22);
+      boostVolatility(0.8, x, y - 16, `SCROUGE DUCK! +0.8x VOLATILITY`);
+    }
+
+    function explodeAt(x, y, baseRadius, baseDamage, style = `fire`, opts = {}) {
+      const mult = opts.ignoreVolatility ? 1.0 : volatilityMultiplier;
+      const radius = Math.round(baseRadius * (1 + (mult - 1) * 0.45));
+      const maxDamage = Math.round(baseDamage * mult);
+
+      carveCrater(x, y, radius);
+      SoundEngine.playExplosion(Math.max(0.6, radius / 44));
+
+      shockwaves.push({
+        x, y, r: 4, maxR: radius * 1.45,
+        color: style === `emp` ? `#00ffcc` : (style === `holy` ? `#ffe04a` : `#ff5522`),
+        alpha: 0.9
+      });
+
+      const pColor = style === `emp` ? `#00ffcc` : (style === `holy` ? `#ffe04a` : (style === `bacon` ? `#ff6b4a` : `#ff8833`));
+      spawnBurstParticles(x, y, pColor, Math.min(48, Math.round(radius * 0.7)));
+
+      // Check duck intersection from blast wave
+      if (duck.active && Math.hypot(duck.x - x, duck.y - y) < radius + 24) {
+        triggerDuckHit(duck.x, duck.y);
+      }
+
+      // Damage & knockback worms
+      worms.forEach(w => {
+        if (!w.alive) return;
+        const dx = w.x - x;
+        const dy = (w.y - 10) - y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < radius + 14) {
+          const ratio = Math.max(0.15, 1 - dist / (radius + 14));
+          const dmg = Math.round(maxDamage * ratio);
+          if (dmg > 0) {
+            w.hp = Math.max(0, w.hp - dmg);
+            floatingTexts.push({ x: w.x, y: w.y - 38, text: `-${dmg}`, color: `#ff2d78`, life: 60 });
+            SoundEngine.playWormSqueak(`hurt`);
+          }
+          const push = (radius * 0.14 + 3.2) * ratio;
+          const ang = Math.atan2(dy - 8, dx || 0.01);
+          w.vx += Math.cos(ang) * push;
+          w.vy += Math.sin(ang) * push - 2.2;
+          w.grounded = false;
+          w.fallStartY = w.y;
+
+          if (w.hp <= 0) {
+            w.alive = false;
+            spawnBurstParticles(w.x, w.y - 10, `#ff2d78`, 18);
+            floatingTexts.push({ x: w.x, y: w.y - 54, text: `${w.name} ELIMINATED`, color: `#ffe04a`, life: 80 });
+          }
+        }
+      });
+
+      // Trigger nearby mines
+      mines.forEach(m => {
+        if (!m.triggered && Math.hypot(m.x - x, m.y - y) < radius + 16) {
+          m.triggered = true;
+          m.fuseTimer = 18;
+        }
+      });
+    }
+
+    function spawnBurstParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.2 + Math.random() * 5.8;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.5,
+          life: 24 + Math.random() * 28,
+          maxLife: 52,
+          size: 2 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    function executeActiveWeapon(forcedPower = null) {
+      if (turnState !== `aiming` && turnState !== `ai_thinking`) return;
+      const w = getActiveWorm();
+      if (!w) return;
+      const weap = WEAPON_MAP[selectedWeaponId];
+      if (!weap) return;
+
+      const pwr = forcedPower !== null ? forcedPower : powerPct;
+      const speed = 4.2 + (pwr / 100) * 14.5;
+      const cos = Math.cos(w.aimAngle);
+      const sin = Math.sin(w.aimAngle);
+      const muzzleX = w.x + cos * 14;
+      const muzzleY = w.y - 12 + sin * 14;
+
+      if (weap.id === `bazooka` || weap.id === `homing` || weap.id === `mortar` || weap.id === `section_mortar` || weap.id === `emp`) {
+        SoundEngine.playLaunch(weap.id);
+        projectiles.push({
+          type: weap.id,
+          x: muzzleX, y: muzzleY,
+          vx: cos * speed, vy: sin * speed,
+          windFactor: weap.windFactor,
+          radius: weap.radius, damage: weap.damage,
+          bounce: 0, fuseTimer: -1,
+          target: weap.id === `homing` ? (homingTarget || { x: w.x + w.dir * 260, y: w.y - 20 }) : null,
+          age: 0
+        });
+        if (weap.id === `emp`) {
+          boostVolatility(0.5, muzzleX, muzzleY - 12, `VUDOO EMP SURGE +0.5x`);
+        }
+        turnState = `firing`;
+      } else if (weap.id === `grenade` || weap.id === `cluster` || weap.id === `banana` || weap.id === `bacon` || weap.id === `holy`) {
+        SoundEngine.playLaunch(`grenade`);
+        const fSec = weap.minFuse ? Math.max(weap.minFuse, fuseSeconds) : fuseSeconds;
+        projectiles.push({
+          type: weap.id,
+          x: muzzleX, y: muzzleY,
+          vx: cos * (speed * 0.88), vy: sin * (speed * 0.88),
+          windFactor: 0,
+          radius: weap.radius, damage: weap.damage,
+          bounce: weap.id === `banana` ? 0.82 : 0.56,
+          fuseTimer: fSec * 60,
+          choirPlayed: false,
+          age: 0
+        });
+        turnState = `firing`;
+      } else if (weap.id === `dynamite`) {
+        SoundEngine.playLaunch(`grenade`);
+        projectiles.push({
+          type: `dynamite`,
+          x: w.x + w.dir * 12, y: w.y - 8,
+          vx: w.dir * 0.8, vy: -1.5,
+          windFactor: 0,
+          radius: weap.radius, damage: weap.damage,
+          bounce: 0.15, fuseTimer: 5 * 60,
+          age: 0
+        });
+        setBanner(`Dynamite dropped! 5s fuse — move clear!`);
+        turnState = `firing`;
+      } else if (weap.id === `mine`) {
+        SoundEngine.playUiChime();
+        mines.push({
+          x: w.x + w.dir * 14, y: w.y - 2,
+          armTimer: 75, triggered: false, fuseTimer: 65
+        });
+        setBanner(`Proximity Mine deployed.`);
+        beginPostTurn(45);
+      } else if (weap.id === `airstrike`) {
+        const tx = homingTarget ? homingTarget.x : (w.x + w.dir * 260);
+        launchAirStrike(tx);
+        turnState = `firing`;
+      } else if (weap.id === `bunkerbuster`) {
+        const tx = homingTarget ? homingTarget.x : (w.x + w.dir * 240);
+        SoundEngine.playLaunch(`mortar`);
+        projectiles.push({
+          type: `bunkerbuster`,
+          x: tx, y: 20,
+          vx: 0, vy: 6.8,
+          windFactor: 0,
+          radius: weap.radius, damage: weap.damage,
+          drillRemaining: 105, enteredTerrain: false,
+          bounce: 0, fuseTimer: -1, age: 0
+        });
+        turnState = `firing`;
+      } else if (weap.id === `sheep`) {
+        SoundEngine.playWormSqueak(`sheep`);
+        activeSheep = {
+          x: w.x + w.dir * 16, y: w.y - 4,
+          dir: w.dir, vx: w.dir * 2.5, vy: -2.2,
+          timer: 6 * 60, hopTick: 0
+        };
+        setBanner(`Explosive Sheep loose! Press Detonate Sheep or wait 6s.`);
+        turnState = `firing`;
+        updateContextControls();
+      } else if (weap.id === `dragonpunch`) {
+        SoundEngine.playWormSqueak(`kamikaze`);
+        w.vy = -8.4;
+        w.vx = w.dir * 2.2;
+        w.grounded = false;
+        w.fallStartY = w.y;
+        carveCrater(w.x + w.dir * 16, w.y - 18, 22);
+        carveCrater(w.x + w.dir * 18, w.y - 36, 20);
+        spawnBurstParticles(w.x + w.dir * 16, w.y - 24, `#ff6622`, 24);
+        // Hit close worms
+        worms.forEach(other => {
+          if (other.id === w.id || !other.alive) return;
+          if (Math.hypot(other.x - (w.x + w.dir * 18), other.y - w.y) < 46) {
+            other.hp = Math.max(0, other.hp - weap.damage);
+            other.vx = w.dir * 4.5;
+            other.vy = -10.5;
+            other.grounded = false;
+            other.fallStartY = other.y;
+            floatingTexts.push({ x: other.x, y: other.y - 36, text: `-${weap.damage} SHORYU!`, color: `#ffe04a`, life: 60 });
+            if (other.hp <= 0) other.alive = false;
+          }
+        });
+        beginPostTurn(75);
+      } else if (weap.id === `dragonball`) {
+        SoundEngine.playLaunch(`emp`);
+        projectiles.push({
+          type: `dragonball`,
+          x: muzzleX, y: muzzleY,
+          vx: cos * 11.5, vy: sin * 11.5,
+          windFactor: 0,
+          radius: weap.radius, damage: weap.damage,
+          bounce: 0, fuseTimer: 75, age: 0
+        });
+        turnState = `firing`;
+      } else if (weap.id === `prod`) {
+        SoundEngine.playWormSqueak(`jump`);
+        let hitAny = false;
+        worms.forEach(other => {
+          if (other.id === w.id || !other.alive) return;
+          if (Math.hypot(other.x - (w.x + w.dir * 16), other.y - w.y) < 36) {
+            other.vx = w.dir * 4.6;
+            other.vy = -3.6;
+            other.grounded = false;
+            other.fallStartY = other.y;
+            hitAny = true;
+            floatingTexts.push({ x: other.x, y: other.y - 34, text: `PROD!`, color: `#00ffcc`, life: 45 });
+          }
+        });
+        setBanner(hitAny ? `Prodded target off ledge!` : `Prod missed — get closer to an enemy worm.`);
+        beginPostTurn(55);
+      } else if (weap.id === `kamikaze`) {
+        SoundEngine.playWormSqueak(`kamikaze`);
+        activeToolSession = {
+          type: `kamikaze`,
+          worm: w,
+          vx: cos * 10.5,
+          vy: sin * 10.5,
+          timer: 42
+        };
+        turnState = `firing`;
+      } else if (weap.id === `ninjarope`) {
+        if (ninjaRope && ninjaRope.active) {
+          detachNinjaRope();
+        } else {
+          castNinjaRope(w);
+        }
+      } else if (weap.id === `blowtorch`) {
+        activeToolSession = {
+          type: `blowtorch`,
+          worm: w,
+          dx: cos * 1.4,
+          dy: sin * 1.4,
+          timer: 95
+        };
+        turnState = `firing`;
+      } else if (weap.id === `drill`) {
+        activeToolSession = {
+          type: `drill`,
+          worm: w,
+          timer: 95
+        };
+        turnState = `firing`;
+      } else if (weap.id === `parachute`) {
+        w.parachuteOpen = !w.parachuteOpen;
+        SoundEngine.playUiChime();
+        setBanner(w.parachuteOpen ? `Parachute armed! Jump off cliffs safely.` : `Parachute stowed.`);
+      } else if (weap.id === `girder`) {
+        const gx = homingTarget ? homingTarget.x : pointerArenaPos.x;
+        const gy = homingTarget ? homingTarget.y : pointerArenaPos.y;
+        addSteelGirder(gx, gy, girderAngle);
+        SoundEngine.playUiChime();
+        floatingTexts.push({ x: gx, y: gy - 14, text: `GIRDER WELDED`, color: `#00ffcc`, life: 45 });
+        beginPostTurn(35);
+      }
+    }
+
+    function launchAirStrike(targetX) {
+      const clampedX = Math.max(120, Math.min(W - 120, targetX));
+      airStrikeJets.push({ x: -80, y: 46, vx: 13.5, targetX: clampedX, dropsLeft: 5, nextDropX: clampedX - 90 });
+      SoundEngine.playLaunch(`bazooka`);
+      setBanner(`Air Strike inbound over X=${Math.round(clampedX)}!`);
+    }
+
+    function castNinjaRope(w) {
+      const cos = Math.cos(w.aimAngle);
+      const sin = Math.sin(w.aimAngle);
+      let hit = null;
+      for (let d = 14; d < 410; d += 3) {
+        const px = w.x + cos * d;
+        const py = (w.y - 12) + sin * d;
+        if (isSolid(px, py)) {
+          hit = { x: px, y: py, len: Math.max(36, d) };
+          break;
+        }
+      }
+      if (!hit) {
+        SoundEngine.playBounce();
+        setBanner(`Ninja Rope missed terrain! Aim upward toward an overhang or cliff.`);
+        return;
+      }
+      SoundEngine.playLaunch(`bazooka`);
+      ninjaRope = { active: true, ax: hit.x, ay: hit.y, len: hit.len, worm: w };
+      w.grounded = false;
+      w.vy -= 1.8;
+      setBanner(`Grappled! A/D to swing, W/S to reel rope, Jump or Detach to release.`);
+      updateContextControls();
+    }
+
+    function detachNinjaRope() {
+      if (!ninjaRope) return;
+      ninjaRope = null;
+      SoundEngine.playUiChime();
+      setBanner(`Rope detached — stick the landing or fire another weapon!`);
+      updateContextControls();
+    }
+
+    function detonateActiveSheep() {
+      if (!activeSheep) return;
+      explodeAt(activeSheep.x, activeSheep.y, 62, 66, `fire`);
+      activeSheep = null;
+      updateContextControls();
+      beginPostTurn(70);
+    }
+
+    // =========================================================================
+    // 7. PHYSICS & SIMULATION TICK
+    // =========================================================================
+    function updatePhysics(dtNorm) {
+      waterPhase += 0.045 * dtNorm;
+
+      // Duck oscillation & flight
+      if (duck.active) {
+        duck.phase += 0.045 * dtNorm;
+        duck.x += duck.vx * dtNorm;
+        if (duck.x < 90 || duck.x > W - 90) duck.vx *= -1;
+        duck.y = duck.baseY + Math.sin(duck.phase) * 14;
+      } else {
+        duck.respawnTimer -= dtNorm;
+        if (duck.respawnTimer <= 0) {
+          duck.active = true;
+          duck.x = 180 + Math.random() * (W - 360);
+          updateTelemetryHud();
+        }
+      }
+
+      // Charging power oscillation
+      if (isChargingFire && (turnState === `aiming`)) {
+        powerPct += chargeDirection * 1.45 * dtNorm;
+        if (powerPct >= 100) { powerPct = 100; chargeDirection = -1; }
+        if (powerPct <= 15) { powerPct = 15; chargeDirection = 1; }
+        updatePowerSliderUi();
+      }
+
+      // Active worm movement & aiming controls
+      const activeWorm = getActiveWorm();
+      if (activeWorm && activeWorm.alive && (turnState === `aiming`)) {
+        if (holdInput.aimUp) {
+          activeWorm.aimAngle -= activeWorm.dir * 0.042 * dtNorm;
+        }
+        if (holdInput.aimDown) {
+          activeWorm.aimAngle += activeWorm.dir * 0.042 * dtNorm;
+        }
+        // Clamp aim angle cleanly per facing dir
+        if (activeWorm.dir === 1) {
+          activeWorm.aimAngle = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, activeWorm.aimAngle));
+        } else {
+          if (activeWorm.aimAngle < 0) activeWorm.aimAngle += Math.PI * 2;
+          activeWorm.aimAngle = Math.max(Math.PI * 0.52, Math.min(Math.PI * 1.48, activeWorm.aimAngle));
+        }
+
+        if (ninjaRope && ninjaRope.active && ninjaRope.worm === activeWorm) {
+          if (holdInput.left) activeWorm.vx -= 0.24 * dtNorm;
+          if (holdInput.right) activeWorm.vx += 0.24 * dtNorm;
+          if (holdInput.aimUp) ninjaRope.len = Math.max(32, ninjaRope.len - 2.6 * dtNorm);
+          if (holdInput.aimDown) ninjaRope.len = Math.min(390, ninjaRope.len + 2.6 * dtNorm);
+        } else {
+          if (holdInput.left) {
+            if (activeWorm.dir !== -1) {
+              activeWorm.dir = -1;
+              activeWorm.aimAngle = Math.PI - activeWorm.aimAngle;
+            }
+            if (activeWorm.grounded) {
+              stepWormHoriz(activeWorm, -1.55 * dtNorm);
+              activeWorm.walkPhase += 0.32 * dtNorm;
+            } else {
+              activeWorm.vx = Math.max(-3.2, activeWorm.vx - 0.16 * dtNorm);
+            }
+          }
+          if (holdInput.right) {
+            if (activeWorm.dir !== 1) {
+              activeWorm.dir = 1;
+              activeWorm.aimAngle = Math.PI - activeWorm.aimAngle;
+            }
+            if (activeWorm.grounded) {
+              stepWormHoriz(activeWorm, 1.55 * dtNorm);
+              activeWorm.walkPhase += 0.32 * dtNorm;
+            } else {
+              activeWorm.vx = Math.min(3.2, activeWorm.vx + 0.16 * dtNorm);
+            }
+          }
+        }
+      }
+
+      // Active continuous tools (Blowtorch / Drill / Kamikaze)
+      if (activeToolSession) {
+        const s = activeToolSession;
+        s.timer -= dtNorm;
+        if (s.type === `blowtorch`) {
+          if (Math.floor(s.timer) % 4 === 0) SoundEngine.playBlowtorchBurst();
+          const cx = s.worm.x + s.dx * 10;
+          const cy = (s.worm.y - 10) + s.dy * 10;
+          carveCrater(cx, cy, 14);
+          s.worm.x += s.dx * 0.65 * dtNorm;
+          s.worm.y += s.dy * 0.45 * dtNorm;
+          spawnBurstParticles(cx, cy, `#00ffcc`, 2);
+          worms.forEach(o => {
+            if (o.id !== s.worm.id && o.alive && Math.hypot(o.x - cx, o.y - cy) < 26 && Math.floor(s.timer) % 10 === 0) {
+              o.hp = Math.max(0, o.hp - 3);
+              o.vx += s.dx * 1.1;
+              if (o.hp <= 0) o.alive = false;
+            }
+          });
+          if (s.timer <= 0 || !s.worm.alive) {
+            activeToolSession = null;
+            beginPostTurn(40);
+          }
+        } else if (s.type === `drill`) {
+          if (Math.floor(s.timer) % 4 === 0) SoundEngine.playDrillBurst();
+          carveCrater(s.worm.x, s.worm.y + 4, 13);
+          s.worm.y += 1.6 * dtNorm;
+          spawnBurstParticles(s.worm.x, s.worm.y + 6, `#ffe04a`, 1);
+          if (s.timer <= 0 || s.worm.y >= WATER_Y - 8) {
+            activeToolSession = null;
+            beginPostTurn(40);
+          }
+        } else if (s.type === `kamikaze`) {
+          if (Math.floor(s.timer) % 3 === 0) SoundEngine.playDrillBurst();
+          s.worm.x += s.vx * dtNorm;
+          s.worm.y += s.vy * dtNorm;
+          carveCrater(s.worm.x, s.worm.y - 8, 16);
+          spawnBurstParticles(s.worm.x, s.worm.y - 8, `#ff2d78`, 3);
+          const hitEnemy = worms.some(o => o.id !== s.worm.id && o.alive && Math.hypot(o.x - s.worm.x, o.y - s.worm.y) < 28);
+          if (s.timer <= 0 || hitEnemy || s.worm.x < 10 || s.worm.x > W - 10 || s.worm.y > WATER_Y) {
+            const ex = s.worm.x;
+            const ey = s.worm.y - 8;
+            s.worm.hp = 0;
+            s.worm.alive = false;
+            activeToolSession = null;
+            explodeAt(ex, ey, 74, 80, `fire`);
+            beginPostTurn(75);
+          }
+        }
+      }
+
+      // Ninja Rope Constraint Solver
+      if (ninjaRope && ninjaRope.active) {
+        const w = ninjaRope.worm;
+        if (!w.alive) {
+          ninjaRope = null;
+        } else {
+          w.vy += GRAVITY * dtNorm;
+          w.x += w.vx * dtNorm;
+          w.y += w.vy * dtNorm;
+
+          const dx = w.x - ninjaRope.ax;
+          const dy = (w.y - 12) - ninjaRope.ay;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist > ninjaRope.len) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            w.x = ninjaRope.ax + nx * ninjaRope.len;
+            w.y = ninjaRope.ay + ny * ninjaRope.len + 12;
+            const radVel = w.vx * nx + w.vy * ny;
+            if (radVel > 0) {
+              w.vx -= radVel * nx;
+              w.vy -= radVel * ny;
+            }
+          }
+          w.vx *= 0.995;
+          w.vy *= 0.995;
+
+          if (isSolid(w.x, w.y)) {
+            w.y -= 2;
+            w.vx *= 0.6;
+            w.vy *= -0.25;
+          }
+          if (w.y >= WATER_Y) {
+            ninjaRope = null;
+            eliminateWormByWater(w);
+          }
+        }
+      }
+
+      // Standard Worm Gravity, Slope Settling & Waterline Elimination
+      worms.forEach(w => {
+        if (!w.alive) return;
+        if (ninjaRope && ninjaRope.active && ninjaRope.worm === w) return;
+        if (activeToolSession && activeToolSession.worm === w) return;
+
+        if (!w.grounded) {
+          if (w.parachuteOpen && w.vy > 0) {
+            w.vy = Math.min(w.vy + GRAVITY * 0.16 * dtNorm, 1.55);
+            w.vx += wind * 0.25 * dtNorm;
+            w.vx *= 0.96;
+          } else {
+            w.vy += GRAVITY * dtNorm;
+          }
+
+          w.x += w.vx * dtNorm;
+          w.y += w.vy * dtNorm;
+
+          // Screen bounds
+          if (w.x < 12) { w.x = 12; w.vx *= -0.4; }
+          if (w.x > W - 12) { w.x = W - 12; w.vx *= -0.4; }
+
+          // Ceiling collision
+          if (w.vy < 0 && isSolid(w.x, w.y - 18)) {
+            w.vy = 0.5;
+          }
+
+          // Ground landing check
+          if (w.vy >= 0 && isSolid(w.x, w.y)) {
+            while (isSolid(w.x, w.y - 1) && w.y > 20) {
+              w.y -= 1;
+            }
+            const fallDist = w.y - w.fallStartY;
+            if (fallDist > 125 && !w.parachuteOpen) {
+              const fallDmg = Math.min(35, Math.round((fallDist - 125) * 0.22));
+              w.hp = Math.max(0, w.hp - fallDmg);
+              floatingTexts.push({ x: w.x, y: w.y - 38, text: `-${fallDmg} FALL`, color: `#ff4444`, life: 55 });
+              SoundEngine.playWormSqueak(`hurt`);
+              if (w.hp <= 0) w.alive = false;
+            }
+            w.vx = 0;
+            w.vy = 0;
+            w.grounded = true;
+            w.parachuteOpen = false;
+          }
+        } else {
+          // Check if ground vanished beneath worm (crater!)
+          if (!isSolid(w.x, w.y + 2)) {
+            w.grounded = false;
+            w.fallStartY = w.y;
+          }
+        }
+
+        // Lethal waterline elimination
+        if (w.y >= WATER_Y) {
+          eliminateWormByWater(w);
+        }
+      });
+
+      // Air Strike Jets
+      for (let i = airStrikeJets.length - 1; i >= 0; i--) {
+        const j = airStrikeJets[i];
+        j.x += j.vx * dtNorm;
+        if (j.dropsLeft > 0 && j.x >= j.nextDropX) {
+          j.dropsLeft--;
+          j.nextDropX += 46;
+          projectiles.push({
+            type: `airstrike_bomb`,
+            x: j.x, y: j.y + 8,
+            vx: 2.2, vy: 1.5,
+            windFactor: 0.35,
+            radius: 38, damage: 34,
+            bounce: 0, fuseTimer: -1, age: 0
+          });
+        }
+        if (j.x > W + 140) airStrikeJets.splice(i, 1);
+      }
+
+      // Active Sheep
+      if (activeSheep) {
+        const sh = activeSheep;
+        sh.timer -= dtNorm;
+        sh.hopTick += dtNorm;
+        sh.vy += GRAVITY * dtNorm;
+        const nextX = sh.x + sh.vx * dtNorm;
+        if (nextX < 15 || nextX > W - 15 || isSolid(nextX, sh.y - 8)) {
+          sh.dir *= -1;
+          sh.vx = sh.dir * 2.5;
+        } else {
+          sh.x = nextX;
+        }
+        sh.y += sh.vy * dtNorm;
+        if (sh.vy >= 0 && isSolid(sh.x, sh.y)) {
+          while (isSolid(sh.x, sh.y - 1) && sh.y > 20) sh.y -= 1;
+          sh.vy = -3.4; // Hop!
+          if (Math.floor(sh.hopTick) % 35 < 2) SoundEngine.playWormSqueak(`sheep`);
+        }
+        if (sh.y >= WATER_Y) {
+          SoundEngine.playSplash();
+          activeSheep = null;
+          updateContextControls();
+          beginPostTurn(45);
+        } else if (sh.timer <= 0) {
+          detonateActiveSheep();
+        }
+      }
+
+      // Proximity Mines
+      for (let i = mines.length - 1; i >= 0; i--) {
+        const m = mines[i];
+        if (!isSolid(m.x, m.y + 2)) {
+          m.y += 3 * dtNorm;
+        }
+        if (m.y >= WATER_Y) {
+          mines.splice(i, 1);
+          continue;
+        }
+        if (m.armTimer > 0) {
+          m.armTimer -= dtNorm;
+        } else if (!m.triggered) {
+          const nearWorm = worms.some(w => w.alive && Math.hypot(w.x - m.x, w.y - m.y) < 34);
+          if (nearWorm) {
+            m.triggered = true;
+            SoundEngine.playUiChime();
+          }
+        } else {
+          m.fuseTimer -= dtNorm;
+          if (m.fuseTimer <= 0) {
+            mines.splice(i, 1);
+            explodeAt(m.x, m.y, 44, 48, `fire`);
+          }
+        }
+      }
+
+      // Projectiles Physics Loop
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.age += dtNorm;
+
+        // Homing seeker logic
+        if (p.type === `homing` && p.age > 18 && p.target) {
+          const dx = p.target.x - p.x;
+          const dy = p.target.y - p.y;
+          const ang = Math.atan2(dy, dx);
+          const spd = Math.max(7.5, Math.hypot(p.vx, p.vy));
+          p.vx = p.vx * 0.88 + Math.cos(ang) * spd * 0.12;
+          p.vy = p.vy * 0.88 + Math.sin(ang) * spd * 0.12;
+        } else if (p.type === `dragonball`) {
+          // Zero gravity straight chi fireball
+        } else {
+          p.vx += wind * (p.windFactor || 0) * dtNorm;
+          p.vy += GRAVITY * dtNorm;
+        }
+
+        const prevX = p.x;
+        const prevY = p.y;
+        p.x += p.vx * dtNorm;
+        p.y += p.vy * dtNorm;
+
+        // Smoke trail particles
+        if (Math.random() < 0.65) {
+          particles.push({
+            x: p.x, y: p.y, vx: 0, vy: -0.3,
+            life: 14, maxLife: 14, size: 2.5,
+            color: p.type === `section_mortar` || p.type === `emp` ? `#00ffcc` : (p.type === `holy` || p.type === `banana` ? `#ffe04a` : `#b8b2c8`)
+          });
+        }
+
+        // Duck direct hit check
+        if (duck.active && Math.hypot(p.x - duck.x, p.y - duck.y) < 24) {
+          triggerDuckHit(duck.x, duck.y);
+          if (p.fuseTimer < 0) {
+            explodeAt(p.x, p.y, p.radius, p.damage, p.type === `emp` ? `emp` : `fire`);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        }
+
+        // Holy Hand Grenade choral cue 1.1s before blast
+        if (p.type === `holy` && !p.choirPlayed && p.fuseTimer <= 68) {
+          p.choirPlayed = true;
+          SoundEngine.playHolyChoir();
+          floatingTexts.push({ x: p.x, y: p.y - 24, text: `HALLELUJAH!`, color: `#ffe04a`, life: 60 });
+        }
+
+        // Out of bounds / water check
+        if (p.x < -80 || p.x > W + 80 || p.y >= WATER_Y) {
+          if (p.y >= WATER_Y) {
+            SoundEngine.playSplash();
+            spawnBurstParticles(p.x, WATER_Y - 2, `#66d8ff`, 10);
+          }
+          projectiles.splice(i, 1);
+          continue;
+        }
+
+        // Fuse timer expiration
+        if (p.fuseTimer > 0) {
+          p.fuseTimer -= dtNorm;
+          if (p.fuseTimer <= 0) {
+            detonateProjectile(p);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        }
+
+        // Direct worm collision for non-fuse missiles
+        const hitWorm = p.age > 7 && worms.some(w => w.alive && Math.hypot(w.x - p.x, (w.y - 10) - p.y) < 14);
+
+        // Terrain collision
+        const hitTerrain = isSolid(p.x, p.y);
+        if (p.type === `bunkerbuster`) {
+          if (hitTerrain) {
+            p.enteredTerrain = true;
+            carveCrater(p.x, p.y, 12);
+            p.drillRemaining -= Math.hypot(p.vx, p.vy) * dtNorm;
+            if (p.drillRemaining <= 0) {
+              detonateProjectile(p);
+              projectiles.splice(i, 1);
+              continue;
+            }
+          } else if (p.enteredTerrain) {
+            // Exited underside into pocket
+            detonateProjectile(p);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        } else if (hitTerrain || (hitWorm && p.fuseTimer < 0)) {
+          if (p.bounce > 0 && p.fuseTimer > 0) {
+            // Bounce off terrain surface normal approximation
+            if (isSolid(p.x, prevY)) {
+              p.vx *= -p.bounce;
+            } else {
+              p.vy *= -p.bounce;
+              p.vx *= 0.85;
+            }
+            p.x = prevX;
+            p.y = prevY;
+            if (Math.hypot(p.vx, p.vy) > 1.2) SoundEngine.playBounce();
+          } else {
+            detonateProjectile(p);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        }
+      }
+
+      // Particles & Shockwaves & Floating Text
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dtNorm;
+        pt.y += pt.vy * dtNorm;
+        pt.vy += 0.08 * dtNorm;
+        pt.life -= dtNorm;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * 0.22 * dtNorm + 2.2 * dtNorm;
+        sw.alpha -= 0.045 * dtNorm;
+        if (sw.alpha <= 0) shockwaves.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 0.55 * dtNorm;
+        ft.life -= dtNorm;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      // Turn flow transitions
+      if (turnState === `aiming`) {
+        turnClockAccum += dtNorm;
+        if (turnClockAccum >= 60) {
+          turnClockAccum = 0;
+          turnTimer--;
+          updateTurnClockUi();
+          if (turnTimer <= 0) {
+            setBanner(`Time expired! Passing turn.`);
+            beginPostTurn(20);
+          }
+        }
+      } else if (turnState === `firing`) {
+        const anyWormMoving = worms.some(w => w.alive && !w.grounded);
+        if (projectiles.length === 0 && airStrikeJets.length === 0 && !activeSheep && !activeToolSession && !anyWormMoving) {
+          beginPostTurn(45);
+        }
+      } else if (turnState === `post_turn`) {
+        postTurnTimer -= dtNorm;
+        if (postTurnTimer <= 0) {
+          advanceTurn();
+        }
+      }
+    }
+
+    function detonateProjectile(p) {
+      const style = p.type === `emp` || p.type === `section_mortar` ? `emp` : (p.type === `holy` ? `holy` : (p.type === `bacon` ? `bacon` : `fire`));
+      explodeAt(p.x, p.y, p.radius, p.damage, style);
+
+      // Sub-munition spawns
+      if (p.type === `mortar`) {
+        for (let k = -1; k <= 1; k++) {
+          projectiles.push({
+            type: `sub_bomblet`,
+            x: p.x, y: p.y - 6,
+            vx: k * 2.8, vy: -4.2 - Math.abs(k),
+            windFactor: 0.2, radius: 26, damage: 22,
+            bounce: 0, fuseTimer: -1, age: 0
+          });
+        }
+      } else if (p.type === `cluster`) {
+        for (let k = 0; k < 5; k++) {
+          const ang = -Math.PI * 0.15 - (k / 4) * Math.PI * 0.7;
+          projectiles.push({
+            type: `sub_bomblet`,
+            x: p.x, y: p.y - 6,
+            vx: Math.cos(ang) * 4.8, vy: Math.sin(ang) * 5.2,
+            windFactor: 0, radius: 24, damage: 20,
+            bounce: 0.4, fuseTimer: 55 + k * 8, age: 0
+          });
+        }
+      } else if (p.type === `banana`) {
+        for (let k = 0; k < 5; k++) {
+          const ang = -Math.PI * 0.12 - (k / 4) * Math.PI * 0.76;
+          projectiles.push({
+            type: `sub_banana`,
+            x: p.x, y: p.y - 8,
+            vx: Math.cos(ang) * 5.6, vy: Math.sin(ang) * 6.4,
+            windFactor: 0, radius: 44, damage: 40,
+            bounce: 0.8, fuseTimer: 75 + k * 10, age: 0
+          });
+        }
+      } else if (p.type === `bacon`) {
+        for (let k = -1; k <= 1; k++) {
+          projectiles.push({
+            type: `sub_bacon`,
+            x: p.x, y: p.y - 8,
+            vx: k * 3.4, vy: -5.4,
+            windFactor: 0, radius: 34, damage: 30,
+            bounce: 0.45, fuseTimer: 65 + Math.abs(k) * 12, age: 0
+          });
+        }
+      }
+    }
+
+    function stepWormHoriz(w, dx) {
+      const nx = Math.max(12, Math.min(W - 12, w.x + dx));
+      if (!isSolid(nx, w.y - 2)) {
+        w.x = nx;
+        return;
+      }
+      // Climb gentle slopes up to 9px
+      for (let step = 1; step <= 9; step++) {
+        if (!isSolid(nx, w.y - step)) {
+          w.x = nx;
+          w.y -= step;
+          return;
+        }
+      }
+    }
+
+    function eliminateWormByWater(w) {
+      if (!w.alive) return;
+      w.hp = 0;
+      w.alive = false;
+      SoundEngine.playSplash();
+      spawnBurstParticles(w.x, WATER_Y - 2, `#66d8ff`, 16);
+      floatingTexts.push({ x: w.x, y: WATER_Y - 24, text: `${w.name} DROWNED!`, color: `#00ffcc`, life: 70 });
+    }
+
+    function beginPostTurn(delayFrames) {
+      turnState = `post_turn`;
+      postTurnTimer = delayFrames;
+      isChargingFire = false;
+      ninjaRope = null;
+      updateContextControls();
+    }
+
+    function advanceTurn() {
+      const aliveAlpha = worms.filter(w => w.team === 0 && w.alive).length;
+      const aliveBeta = worms.filter(w => w.team === 1 && w.alive).length;
+
+      if (aliveAlpha === 0 || aliveBeta === 0) {
+        turnState = `game_over`;
+        showVictory(aliveAlpha > 0 ? 0 : (aliveBeta > 0 ? 1 : -1));
+        return;
+      }
+
+      currentTeam = currentTeam === 0 ? 1 : 0;
+      teamWormIndex[currentTeam]++;
+      wind = parseFloat(((Math.random() * 0.24) - 0.12).toFixed(3));
+      turnTimer = 45;
+      turnClockAccum = 0;
+      homingTarget = null;
+      turnState = (vsAI && currentTeam === 1) ? `ai_thinking` : `aiming`;
+
+      const aw = getActiveWorm();
+      updateTelemetryHud();
+      updateTurnClockUi();
+      setBanner(turnState === `ai_thinking` ? `Scrouge Beta AI (${aw.name}) calculating trajectory...` : `${aw.name}'s turn — select weapon or aim & hold FIRE.`);
+
+      if (turnState === `ai_thinking`) {
+        runAiTurn(aw);
+      }
+    }
+
+    function runAiTurn(aiWorm) {
+      if (aiTimeoutId) clearTimeout(aiTimeoutId);
+      aiTimeoutId = setTimeout(() => {
+        if (turnState !== `ai_thinking` || !aiWorm.alive) return;
+        const targets = worms.filter(w => w.team === 0 && w.alive);
+        if (targets.length === 0) return;
+
+        // Pick closest or lowest HP target
+        targets.sort((a, b) => Math.hypot(a.x - aiWorm.x, a.y - aiWorm.y) - Math.hypot(b.x - aiWorm.x, b.y - aiWorm.y));
+        const target = targets[0];
+
+        const dx = target.x - aiWorm.x;
+        const dy = target.y - aiWorm.y;
+        const dist = Math.hypot(dx, dy);
+
+        aiWorm.dir = dx >= 0 ? 1 : -1;
+
+        if (dist < 42) {
+          // Close melee prod or dragon punch!
+          selectedWeaponId = Math.random() > 0.45 ? `dragonpunch` : `prod`;
+          syncWeaponUi();
+          executeActiveWeapon(80);
+          return;
+        }
+
+        const aiChoices = [`bazooka`, `mortar`, `section_mortar`, `grenade`, `emp`, `airstrike`];
+        selectedWeaponId = aiChoices[Math.floor(Math.random() * aiChoices.length)];
+        syncWeaponUi();
+
+        if (selectedWeaponId === `airstrike`) {
+          homingTarget = { x: target.x + (Math.random() * 40 - 20), y: target.y };
+          executeActiveWeapon(70);
+          return;
+        }
+
+        // Solve rough ballistic arc + slight natural variance
+        const desiredAngle = dx >= 0 ? (-0.65 - Math.min(0.45, dist / 1400)) : (Math.PI + 0.65 + Math.min(0.45, dist / 1400));
+        aiWorm.aimAngle = desiredAngle + (Math.random() * 0.14 - 0.07);
+        const estPwr = Math.max(25, Math.min(95, 32 + (dist / 12) - (dy * 0.08) + (Math.random() * 14 - 7)));
+        executeActiveWeapon(estPwr);
+      }, 1150);
+    }
+
+    function showVictory(winnerTeam) {
+      stats.matchesPlayed++;
+      if (winnerTeam === 0) stats.alphaWins++;
+      persistAppState();
+      updateTelemetryHud();
+
+      const ov = document.getElementById(`victoryOverlay`);
+      const title = document.getElementById(`victoryTitle`);
+      const sum = document.getElementById(`victorySummary`);
+      if (ov && title && sum) {
+        if (winnerTeam === 0) {
+          title.textContent = `FÜRST ALPHA VICTORIOUS`;
+          sum.textContent = `Peak Market Volatility: ${volatilityMultiplier.toFixed(1)}x. All Scrouge Beta units neutralized.`;
+        } else if (winnerTeam === 1) {
+          title.textContent = `SCROUGE BETA VICTORIOUS`;
+          sum.textContent = `Peak Market Volatility: ${volatilityMultiplier.toFixed(1)}x. Fürst Alpha eliminated.`;
+        } else {
+          title.textContent = `MUTUAL ANNIHILATION DRAW`;
+          sum.textContent = `No worms survived the ${volatilityMultiplier.toFixed(1)}x volatility blast.`;
+        }
+        ov.classList.add(`is-visible`);
+      }
+      SoundEngine.playHolyChoir();
+    }
+
+    // =========================================================================
+    // 8. MAIN RENDERER (BACKDROP + DESTRUCTIBLE TERRAIN + WORMS + HUD)
+    // =========================================================================
+    function renderArena() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. High-Definition Realistic Backdrop
+      ctx.drawImage(backdropCanvas, 0, 0);
+
+      // 2. Destructible Pixel Terrain
+      ctx.drawImage(terrainCanvas, 0, 0);
+
+      // 3. Scrouge Inflation Duck (floating volatility multiplier)
+      if (duck.active) {
+        drawScrougeDuck(duck.x, duck.y);
+      }
+
+      // 4. Proximity Mines
+      mines.forEach(m => {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.fillStyle = `#4d5668`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, Math.PI, 0);
+        ctx.fill();
+        const blink = m.triggered ? (Math.floor(m.fuseTimer / 4) % 2 === 0) : (m.armTimer <= 0 && Math.floor(waterPhase * 8) % 2 === 0);
+        ctx.fillStyle = blink ? `#ff2d78` : `#441122`;
+        ctx.beginPath();
+        ctx.arc(0, -5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 5. Ninja Rope Cable
+      if (ninjaRope && ninjaRope.active) {
+        ctx.save();
+        ctx.strokeStyle = `#d8e8f8`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ninjaRope.worm.x, ninjaRope.worm.y - 12);
+        ctx.lineTo(ninjaRope.ax, ninjaRope.ay);
+        ctx.stroke();
+        ctx.fillStyle = `#00ffcc`;
+        ctx.beginPath();
+        ctx.arc(ninjaRope.ax, ninjaRope.ay, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. Worms
+      const activeWorm = getActiveWorm();
+      worms.forEach(w => drawAuthentic1995Worm(w, activeWorm && w.id === activeWorm.id));
+
+      // 7. Weapon Reticle / Targeting Preview
+      if (activeWorm && activeWorm.alive && turnState === `aiming`) {
+        drawWeaponReticle(activeWorm);
+      }
+
+      // 8. Explosive Sheep
+      if (activeSheep) {
+        ctx.save();
+        ctx.translate(activeSheep.x, activeSheep.y - 4);
+        ctx.scale(activeSheep.dir, 1);
+        ctx.fillStyle = `#f7f4eb`;
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 9, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `#1b1b24`;
+        ctx.beginPath();
+        ctx.arc(8, -6, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-5, 1, 2.5, 4);
+        ctx.fillRect(3, 1, 2.5, 4);
+        ctx.restore();
+      }
+
+      // 9. Air Strike Jets
+      airStrikeJets.forEach(j => {
+        ctx.save();
+        ctx.translate(j.x, j.y);
+        ctx.fillStyle = `#161a28`;
+        ctx.beginPath();
+        ctx.moveTo(26, 0);
+        ctx.lineTo(-18, -11);
+        ctx.lineTo(-10, 0);
+        ctx.lineTo(-18, 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = `#00ffcc`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 10. Projectiles
+      projectiles.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        if (p.type === `bazooka` || p.type === `homing` || p.type === `airstrike_bomb` || p.type === `bunkerbuster`) {
+          ctx.rotate(Math.atan2(p.vy, p.vx));
+          ctx.fillStyle = p.type === `homing` ? `#00ffcc` : `#d9dee8`;
+          ctx.fillRect(-7, -2.5, 14, 5);
+          ctx.fillStyle = `#ff2d78`;
+          ctx.fillRect(4, -2.5, 4, 5);
+        } else if (p.type === `holy`) {
+          ctx.fillStyle = `#ffd700`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(-1.5, -10, 3, 6);
+          ctx.fillRect(-3.5, -8.5, 7, 2);
+        } else if (p.type === `banana` || p.type === `sub_banana`) {
+          ctx.strokeStyle = `#ffe04a`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 6, 0.2, Math.PI * 1.1);
+          ctx.stroke();
+        } else if (p.type === `bacon` || p.type === `sub_bacon`) {
+          ctx.fillStyle = `#d9483b`;
+          ctx.fillRect(-6, -3, 12, 6);
+          ctx.fillStyle = `#ffe0c4`;
+          ctx.fillRect(-6, -1, 12, 2);
+        } else if (p.type === `emp` || p.type === `section_mortar`) {
+          ctx.fillStyle = `#00ffcc`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.type === `dragonball`) {
+          ctx.fillStyle = `#ff8822`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 7, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = p.type === `dynamite` ? `#ff3333` : `#78a868`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (p.fuseTimer > 0) {
+          ctx.font = `bold 11px 'Space Mono', monospace`;
+          ctx.fillStyle = `#ffe04a`;
+          ctx.fillText(Math.ceil(p.fuseTimer / 60), 8, -8);
+        }
+        ctx.restore();
+      });
+
+      // 11. Shockwaves & Particles
+      shockwaves.forEach(sw => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      particles.forEach(pt => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        ctx.restore();
+      });
+
+      // 12. Realistic Animated Waterline (Magma on Volcanic Hell)
+      drawWaterline();
+
+      // 13. Floating Combat Texts
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life / 24);
+        ctx.font = `bold 13px 'Space Mono', monospace`;
+        ctx.textAlign = `center`;
+        ctx.fillStyle = `#0a0a12`;
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      // 14. Drag Sling Vector Preview
+      if (isCanvasDragging && activeWorm) {
+        ctx.save();
+        ctx.strokeStyle = `#ffe04a`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(activeWorm.x, activeWorm.y - 12);
+        ctx.lineTo(pointerArenaPos.x, pointerArenaPos.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawScrougeDuck(x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Soft golden volatility halo
+      const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, 32);
+      halo.addColorStop(0, `rgba(255, 224, 74, 0.35)`);
+      halo.addColorStop(1, `rgba(255, 224, 74, 0)`);
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.scale(duck.vx >= 0 ? 1 : -1, 1);
+      // Duck body & head
+      ctx.fillStyle = `#ffd43b`;
+      ctx.beginPath();
+      ctx.ellipse(-2, 4, 15, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(9, -6, 8, 0, Math.PI * 2);
+      ctx.fill();
+      // Orange bill
+      ctx.fillStyle = `#ff6b1a`;
+      ctx.beginPath();
+      ctx.moveTo(15, -7);
+      ctx.lineTo(24, -4);
+      ctx.lineTo(15, -2);
+      ctx.closePath();
+      ctx.fill();
+      // Eye + Scrooge monocle rim
+      ctx.fillStyle = `#0a0a12`;
+      ctx.beginPath();
+      ctx.arc(11, -8, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `#00ffcc`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(11, -8, 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.font = `bold 10px 'Space Mono', monospace`;
+      ctx.textAlign = `center`;
+      ctx.fillStyle = `#ffe04a`;
+      ctx.fillText(`SCROUGE DUCK (${volatilityMultiplier.toFixed(1)}x)`, x, y - 22);
+      ctx.restore();
+    }
+
+    function drawWeaponReticle(w) {
+      const weap = WEAPON_MAP[selectedWeaponId];
+      if (!weap) return;
+
+      if (weap.id === `girder`) {
+        // Translucent rotatable steel beam ghost at pointer
+        ctx.save();
+        ctx.translate(pointerArenaPos.x, pointerArenaPos.y);
+        ctx.rotate((girderAngle * Math.PI) / 180);
+        ctx.fillStyle = `rgba(0, 255, 204, 0.28)`;
+        ctx.strokeStyle = `#00ffcc`;
+        ctx.lineWidth = 2;
+        ctx.fillRect(-48, -7, 96, 14);
+        ctx.strokeRect(-48, -7, 96, 14);
+        ctx.restore();
+        return;
+      }
+
+      if (weap.id === `airstrike` || weap.id === `bunkerbuster`) {
+        const tx = homingTarget ? homingTarget.x : pointerArenaPos.x;
+        ctx.save();
+        ctx.strokeStyle = `#ff2d78`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(tx, 24);
+        ctx.lineTo(tx, WATER_Y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(tx, pointerArenaPos.y, 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      if (weap.id === `homing` && homingTarget) {
+        ctx.save();
+        ctx.strokeStyle = `#00ffcc`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(homingTarget.x, homingTarget.y, 14, 0, Math.PI * 2);
+        ctx.moveTo(homingTarget.x - 18, homingTarget.y);
+        ctx.lineTo(homingTarget.x + 18, homingTarget.y);
+        ctx.moveTo(homingTarget.x, homingTarget.y - 18);
+        ctx.lineTo(homingTarget.x, homingTarget.y + 18);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Standard aiming crosshair along aimAngle
+      const rx = w.x + Math.cos(w.aimAngle) * 46;
+      const ry = (w.y - 12) + Math.sin(w.aimAngle) * 46;
+      ctx.save();
+      ctx.strokeStyle = `#ff2d78`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+      ctx.moveTo(rx - 10, ry); ctx.lineTo(rx + 10, ry);
+      ctx.moveTo(rx, ry - 10); ctx.lineTo(rx, ry + 10);
+      ctx.stroke();
+
+      // Short trajectory hint dots for ballistics & thrown
+      if (weap.mode === `charge` || weap.mode === `target_then_charge`) {
+        const spd = 4.2 + (powerPct / 100) * 14.5 * (weap.category === `thrown` ? 0.88 : 1.0);
+        let px = w.x + Math.cos(w.aimAngle) * 14;
+        let py = (w.y - 12) + Math.sin(w.aimAngle) * 14;
+        let vx = Math.cos(w.aimAngle) * spd;
+        let vy = Math.sin(w.aimAngle) * spd;
+        ctx.fillStyle = `rgba(255, 224, 74, 0.65)`;
+        for (let step = 0; step < 10; step++) {
+          for (let sub = 0; sub < 2; sub++) {
+            vx += wind * (weap.windFactor || 0);
+            vy += GRAVITY;
+            px += vx;
+            py += vy;
+          }
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawWaterline() {
+      ctx.save();
+      const isVolcanic = currentMap === `volcanic`;
+      const isArctic = currentMap === `arctic`;
+      const wGrad = ctx.createLinearGradient(0, WATER_Y, 0, H);
+      if (isVolcanic) {
+        wGrad.addColorStop(0, `rgba(255, 165, 35, 0.94)`);
+        wGrad.addColorStop(0.35, `rgba(235, 72, 18, 0.96)`);
+        wGrad.addColorStop(1, `rgba(110, 18, 8, 1)`);
+      } else if (isArctic) {
+        wGrad.addColorStop(0, `rgba(92, 205, 248, 0.78)`);
+        wGrad.addColorStop(1, `rgba(10, 38, 80, 0.95)`);
+      } else {
+        wGrad.addColorStop(0, `rgba(38, 152, 205, 0.72)`);
+        wGrad.addColorStop(1, `rgba(10, 26, 56, 0.94)`);
+      }
+      ctx.fillStyle = wGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 18) {
+        const wy = WATER_Y + Math.sin(x * 0.03 + waterPhase) * 3.5;
+        ctx.lineTo(x, wy);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Surface foam / magma crust highlight
+      ctx.strokeStyle = isVolcanic ? `#ffe04a` : `rgba(210, 245, 255, 0.65)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 18) {
+        const wy = WATER_Y + Math.sin(x * 0.03 + waterPhase) * 3.5;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 9. UI BUILDING & INTERACTION HANDLERS (ALL HOISTED FUNCTIONS)
+    // =========================================================================
+    function buildWeaponDrawer() {
+      const container = document.getElementById(`weaponCategories`);
+      if (!container) return;
+      container.innerHTML = ``;
+
+      WEAPON_CATEGORIES.forEach(cat => {
+        const items = WEAPONS.filter(w => w.category === cat.id);
+        const group = document.createElement(`div`);
+        group.className = `category-group`;
+
+        const h = document.createElement(`h3`);
+        h.className = `category-title`;
+        h.textContent = `${cat.label} (${items.length})`;
+        group.appendChild(h);
+
+        const grid = document.createElement(`div`);
+        grid.className = `weapon-grid`;
+
+        items.forEach(w => {
+          const btn = document.createElement(`button`);
+          btn.type = `button`;
+          btn.className = `weapon-card${w.id === selectedWeaponId ? ` is-selected` : ``}`;
+          btn.dataset.weaponId = w.id;
+          btn.onclick = function() { selectWeapon(w.id); };
+
+          btn.innerHTML = `
+            <div class="weapon-icon-box">${getWeaponSvg(w.id)}</div>
+            <div class="weapon-meta">
+              <span class="weapon-name">${w.name}</span>
+              <span class="weapon-tag">${w.tag}</span>
+            </div>
+          `;
+          grid.appendChild(btn);
+        });
+
+        group.appendChild(grid);
+        container.appendChild(group);
+      });
+    }
+
+    function getWeaponSvg(id) {
+      const map = {
+        bazooka: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16L18 6l2 3L6 19z"/><path d="M16 6l4-2"/></svg>`,
+        homing: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>`,
+        mortar: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 19h14M7 19l8-11 3 2-8 9"/></svg>`,
+        section_mortar: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4a4 4 0 0 0-3 6.5l6 3A4 4 0 0 1 12 20"/></svg>`,
+        grenade: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M10 8V5h4v3"/></svg>`,
+        cluster: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="15" r="4"/><circle cx="16" cy="14" r="3"/><circle cx="12" cy="8" r="3"/></svg>`,
+        banana: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 17c5 3 12-1 14-10-3 4-8 7-14 10z"/></svg>`,
+        bacon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9c3-2 5 2 8 0s5 2 8 0v6c-3 2-5-2-8 0s-5-2-8 0z"/></svg>`,
+        holy: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="15" r="5"/><path d="M12 3v7M9 6h6"/></svg>`,
+        dynamite: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="8" width="4" height="12"/><rect x="13" y="8" width="4" height="12"/><path d="M12 8V4l3-1"/></svg>`,
+        mine: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 18h16a8 8 0 0 0-16 0z"/><circle cx="12" cy="8" r="2"/></svg>`,
+        airstrike: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10l18-5-6 9-4-2-4 5z"/></svg>`,
+        bunkerbuster: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v15m0 0l-4-4m4 4l4-4M5 20h14"/></svg>`,
+        sheep: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="11" cy="13" rx="6" ry="4"/><circle cx="18" cy="10" r="2.5"/><path d="M8 17v3M14 17v3"/></svg>`,
+        dragonpunch: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20V5m0 0l-5 5m5-5l5 5"/></svg>`,
+        dragonball: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="15" cy="12" r="5"/><path d="M3 12h6M5 8h4M5 16h4"/></svg>`,
+        prod: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h14m0 0l-3-3m3 3l-3 3"/></svg>`,
+        kamikaze: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 9v10H9"/></svg>`,
+        ninjarope: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 19L17 5m0 0l-5 1m5-1l-1 5"/></svg>`,
+        blowtorch: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15h10l5-3-5-3H3z"/><path d="M19 12h3"/></svg>`,
+        drill: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 5h8v5H8zM12 10v10l-2-3m2 3l2-3"/></svg>`,
+        parachute: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11a8 8 0 0 1 16 0zM4 11l8 9 8-9"/></svg>`,
+        girder: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="6"/><path d="M7 9v6M12 9v6M17 9v6"/></svg>`,
+        emp: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 9-11h-6z"/></svg>`
+      };
+      return map[id] || map.bazooka;
+    }
+
+    function openWeaponDrawer() {
+      SoundEngine.unlock();
+      const dr = document.getElementById(`weaponDrawer`);
+      if (dr) dr.classList.add(`is-open`);
+    }
+
+    function closeWeaponDrawer() {
+      const dr = document.getElementById(`weaponDrawer`);
+      if (dr) dr.classList.remove(`is-open`);
+    }
+
+    function selectWeapon(id) {
+      if (!WEAPON_MAP[id]) return;
+      selectedWeaponId = id;
+      SoundEngine.playUiChime();
+      syncWeaponUi();
+      closeWeaponDrawer();
+    }
+
+    function syncWeaponUi() {
+      const w = WEAPON_MAP[selectedWeaponId];
+      if (!w) return;
+
+      const title = document.getElementById(`equippedTitle`);
+      if (title) title.textContent = `Equipped: ${w.name}`;
+
+      const guide = document.getElementById(`weaponGuideText`);
+      if (guide) guide.textContent = w.guide;
+
+      const fireBtn = document.getElementById(`fireActionBtn`);
+      if (fireBtn) {
+        if (w.mode === `charge` || w.mode === `target_then_charge`) {
+          fireBtn.textContent = `🔥 HOLD TO CHARGE / FIRE`;
+        } else if (w.mode === `click_target`) {
+          fireBtn.textContent = `🎯 DEPLOY / CLICK CANVAS`;
+        } else {
+          fireBtn.textContent = `⚡ ACTIVATE ${w.name.toUpperCase()}`;
+        }
+      }
+
+      // Fuse chips
+      document.querySelectorAll(`.fuse-chip`).forEach(ch => {
+        const val = Number(ch.dataset.fuse);
+        const allowed = w.fuse && (!w.minFuse || val >= w.minFuse);
+        ch.disabled = !allowed;
+        if (w.minFuse && fuseSeconds < w.minFuse) fuseSeconds = w.minFuse;
+        ch.classList.toggle(`is-active`, allowed && val === fuseSeconds);
+      });
+
+      // Highlight card in drawer
+      document.querySelectorAll(`.weapon-card`).forEach(card => {
+        card.classList.toggle(`is-selected`, card.dataset.weaponId === selectedWeaponId);
+      });
+
+      updateContextControls();
+      setBanner(`Equipped ${w.name}: ${w.tag}`);
+    }
+
+    function updateContextControls() {
+      const bar = document.getElementById(`contextBar`);
+      const rotBtn = document.getElementById(`btnRotateGirder`);
+      const ropeBtn = document.getElementById(`btnDetachRope`);
+      const sheepBtn = document.getElementById(`btnDetonateSheep`);
+
+      const showRot = selectedWeaponId === `girder`;
+      const showRope = !!(ninjaRope && ninjaRope.active);
+      const showSheep = !!activeSheep;
+
+      if (rotBtn) rotBtn.style.display = showRot ? `inline-flex` : `none`;
+      if (ropeBtn) ropeBtn.style.display = showRope ? `inline-flex` : `none`;
+      if (sheepBtn) sheepBtn.style.display = showSheep ? `inline-flex` : `none`;
+      if (bar) bar.classList.toggle(`is-visible`, showRot || showRope || showSheep);
+    }
+
+    function setPowerSlider(val) {
+      powerPct = Number(val);
+      updatePowerSliderUi();
+    }
+
+    function updatePowerSliderUi() {
+      const lbl = document.getElementById(`powerPctLabel`);
+      const fill = document.getElementById(`powerMeterFill`);
+      const slider = document.getElementById(`powerSlider`);
+      if (lbl) lbl.textContent = Math.round(powerPct);
+      if (fill) fill.style.width = `${Math.round(powerPct)}%`;
+      if (slider && Math.abs(Number(slider.value) - powerPct) > 0.5) {
+        slider.value = Math.round(powerPct);
+      }
+    }
+
+    function setFuseSeconds(sec) {
+      fuseSeconds = sec;
+      SoundEngine.playUiChime();
+      syncWeaponUi();
+    }
+
+    function setHoldInput(key, state) {
+      SoundEngine.ensureContext();
+      holdInput[key] = state;
+    }
+
+    function triggerJump() {
+      SoundEngine.unlock();
+      if (ninjaRope && ninjaRope.active) {
+        detachNinjaRope();
+        return;
+      }
+      const w = getActiveWorm();
+      if (!w || !w.alive || !w.grounded || turnState !== `aiming`) return;
+      w.vy = -5.8;
+      w.vx = w.dir * 2.4;
+      w.grounded = false;
+      w.fallStartY = w.y;
+      SoundEngine.playWormSqueak(`jump`);
+    }
+
+    function rotateGirderAngle() {
+      girderAngle = (girderAngle + 22.5) % 180;
+      SoundEngine.playUiChime();
+      setBanner(`Girder angle: ${girderAngle}° — click canvas to weld.`);
+    }
+
+    function startChargeFire() {
+      SoundEngine.unlock();
+      if (turnState !== `aiming`) return;
+      const w = WEAPON_MAP[selectedWeaponId];
+      if (!w) return;
+      if (w.mode === `charge` || w.mode === `target_then_charge`) {
+        isChargingFire = true;
+        chargeDirection = 1;
+      } else {
+        executeActiveWeapon();
+      }
+    }
+
+    function releaseChargeFire() {
+      if (!isChargingFire) return;
+      isChargingFire = false;
+      executeActiveWeapon(powerPct);
+    }
+
+    function cancelChargeFire() {
+      isChargingFire = false;
+    }
+
+    function skipTurn() {
+      SoundEngine.unlock();
+      if (turnState !== `aiming`) return;
+      setBanner(`Turn passed.`);
+      beginPostTurn(15);
+    }
+
+    function changeMap(mapId) {
+      currentMap = mapId;
+      persistAppState();
+      resetMatch();
+    }
+
+    function toggleGameMode() {
+      vsAI = !vsAI;
+      const btn = document.getElementById(`modeToggleBtn`);
+      if (btn) btn.textContent = vsAI ? `Mode: VS AI` : `Mode: 2P Local`;
+      persistAppState();
+      resetMatch();
+    }
+
+    function toggleAudioEngine() {
+      if (!SoundEngine.unlocked) {
+        SoundEngine.unlock();
+      } else {
+        SoundEngine.setMuted(!SoundEngine.muted);
+      }
+      persistAppState();
+    }
+
+    function unlockAudioFromBanner() {
+      SoundEngine.unlock();
+      persistAppState();
+    }
+
+    function updateAudioUi() {
+      const btn = document.getElementById(`audioToggleBtn`);
+      const gate = document.getElementById(`audioGate`);
+      if (btn) {
+        if (!SoundEngine.unlocked) {
+          btn.textContent = `🔊 Audio: Unlock`;
+        } else if (SoundEngine.muted) {
+          btn.textContent = `🔇 Audio: Muted`;
+        } else {
+          btn.textContent = `🔊 Audio: Live`;
+        }
+      }
+      if (gate) {
+        gate.classList.toggle(`is-hidden`, SoundEngine.unlocked);
+      }
+    }
+
+    function setBanner(msg) {
+      const b = document.getElementById(`arenaBanner`);
+      if (b) b.textContent = msg;
+    }
+
+    function updateTelemetryHud() {
+      const t1 = worms.filter(w => w.team === 0);
+      const t2 = worms.filter(w => w.team === 1);
+      const hp1 = t1.reduce((acc, w) => acc + w.hp, 0);
+      const hp2 = t2.reduce((acc, w) => acc + w.hp, 0);
+      const alive1 = t1.filter(w => w.alive).length;
+      const alive2 = t2.filter(w => w.alive).length;
+
+      const elHp1 = document.getElementById(`team1HpText`);
+      const elHp2 = document.getElementById(`team2HpText`);
+      const elAl1 = document.getElementById(`team1AliveText`);
+      const elAl2 = document.getElementById(`team2AliveText`);
+      const bar1 = document.getElementById(`team1HpBar`);
+      const bar2 = document.getElementById(`team2HpBar`);
+      if (elHp1) elHp1.textContent = `${hp1} HP`;
+      if (elHp2) elHp2.textContent = `${hp2} HP`;
+      if (elAl1) elAl1.textContent = `${alive1}/3 Active`;
+      if (elAl2) elAl2.textContent = `${alive2}/3 Active`;
+      if (bar1) bar1.style.width = `${Math.max(0, (hp1 / 300) * 100)}%`;
+      if (bar2) bar2.style.width = `${Math.max(0, (hp2 / 300) * 100)}%`;
+
+      const wRead = document.getElementById(`windReadout`);
+      if (wRead) {
+        const arrow = wind >= 0 ? `→` : `←`;
+        wRead.textContent = `${Math.abs(wind * 100).toFixed(1)} ${arrow}`;
+      }
+
+      const vRead = document.getElementById(`volatilityReadout`);
+      const dStatus = document.getElementById(`duckStatusLabel`);
+      const sRead = document.getElementById(`statsReadout`);
+      if (vRead) vRead.textContent = `${volatilityMultiplier.toFixed(1)}x`;
+      if (dStatus) dStatus.textContent = duck.active ? `Duck: Airborne` : `Duck: Respawning`;
+      if (sRead) sRead.textContent = `Wins: ${stats.alphaWins} // Peak: ${stats.peakVolatility.toFixed(1)}x`;
+
+      const aw = getActiveWorm();
+      const tLbl = document.getElementById(`activeTurnLabel`);
+      if (tLbl && aw) {
+        tLbl.textContent = `Turn: ${aw.name} (${aw.team === 0 ? `Alpha` : `Beta`})`;
+      }
+    }
+
+    function updateTurnClockUi() {
+      const el = document.getElementById(`turnClockReadout`);
+      if (el) el.textContent = `${Math.max(0, turnTimer)}s`;
+    }
+
+    function resetMatch() {
+      if (aiTimeoutId) clearTimeout(aiTimeoutId);
+      projectiles = [];
+      mines = [];
+      particles = [];
+      shockwaves = [];
+      floatingTexts = [];
+      airStrikeJets = [];
+      activeSheep = null;
+      activeToolSession = null;
+      ninjaRope = null;
+      homingTarget = null;
+      isChargingFire = false;
+      volatilityMultiplier = 1.0;
+      wind = parseFloat(((Math.random() * 0.22) - 0.11).toFixed(3));
+      currentTeam = 0;
+      teamWormIndex = [0, 0];
+      turnTimer = 45;
+      turnClockAccum = 0;
+      turnState = `aiming`;
+
+      const ov = document.getElementById(`victoryOverlay`);
+      if (ov) ov.classList.remove(`is-visible`);
+
+      generateTerrain(currentMap);
+      spawnTeams();
+      syncWeaponUi();
+      updateTelemetryHud();
+      updateTurnClockUi();
+      setBanner(`Match ready on ${document.getElementById(`mapSelect`)?.selectedOptions[0]?.text || currentMap}.`);
+    }
+
+    // =========================================================================
+    // 10. POINTER / CANVAS / KEYBOARD EVENT WIRING
+    // =========================================================================
+    function getArenaCoords(clientX, clientY) {
+      if (!canvas) return { x: 600, y: 300 };
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * W,
+        y: ((clientY - rect.top) / rect.height) * H
+      };
+    }
+
+    if (canvas) {
+      canvas.addEventListener(`contextmenu`, (e) => {
+        e.preventDefault();
+        openWeaponDrawer();
+      });
+
+      canvas.addEventListener(`pointerdown`, (e) => {
+        if (e.button === 2) return;
+        SoundEngine.unlock();
+        const pt = getArenaCoords(e.clientX, e.clientY);
+        pointerArenaPos = pt;
+
+        // Direct click on Scrouge Duck triggers instant volatility shock!
+        if (duck.active && Math.hypot(pt.x - duck.x, pt.y - duck.y) < 30) {
+          triggerDuckHit(duck.x, duck.y);
+          return;
+        }
+
+        if (turnState !== `aiming`) return;
+        const w = getActiveWorm();
+        const weap = WEAPON_MAP[selectedWeaponId];
+        if (!w || !weap) return;
+
+        if (weap.id === `airstrike` || weap.id === `bunkerbuster` || weap.id === `girder`) {
+          homingTarget = pt;
+          executeActiveWeapon();
+          return;
+        }
+
+        if (weap.id === `homing`) {
+          homingTarget = pt;
+          SoundEngine.playUiChime();
+          setBanner(`Homing target locked! Drag or hold FIRE to launch.`);
+          return;
+        }
+
+        // Pull-back sling drag or direct aim click
+        if (Math.hypot(pt.x - w.x, pt.y - (w.y - 12)) < 56) {
+          isCanvasDragging = true;
+          dragOrigin = { x: w.x, y: w.y - 12 };
+        } else {
+          // Point worm aim toward clicked point
+          const ang = Math.atan2(pt.y - (w.y - 12), pt.x - w.x);
+          w.dir = pt.x >= w.x ? 1 : -1;
+          w.aimAngle = ang;
+          if (weap.mode === `instant`) {
+            executeActiveWeapon();
+          }
+        }
+      });
+
+      canvas.addEventListener(`pointermove`, (e) => {
+        const pt = getArenaCoords(e.clientX, e.clientY);
+        pointerArenaPos = pt;
+        if (isCanvasDragging) {
+          const w = getActiveWorm();
+          if (w) {
+            const dx = dragOrigin.x - pt.x;
+            const dy = dragOrigin.y - pt.y;
+            if (Math.hypot(dx, dy) > 8) {
+              w.dir = dx >= 0 ? 1 : -1;
+              w.aimAngle = Math.atan2(dy, dx);
+              const pct = Math.max(15, Math.min(100, (Math.hypot(dx, dy) / 145) * 100));
+              setPowerSlider(pct);
+            }
+          }
+        }
+      });
+
+      window.addEventListener(`pointerup`, () => {
+        if (isCanvasDragging) {
+          isCanvasDragging = false;
+          if (turnState === `aiming`) {
+            executeActiveWeapon(powerPct);
+          }
+        }
+      });
+    }
+
+    window.addEventListener(`keydown`, (e) => {
+      const dr = document.getElementById(`weaponDrawer`);
+      const drawerOpen = dr && dr.classList.contains(`is-open`);
+
+      if (e.key === `Escape` && drawerOpen) {
+        closeWeaponDrawer();
+        return;
+      }
+      if (e.key === `i` || e.key === `I`) {
+        if (drawerOpen) closeWeaponDrawer();
+        else openWeaponDrawer();
+        return;
+      }
+      if (drawerOpen) return;
+
+      SoundEngine.ensureContext();
+      if (e.key === `ArrowLeft` || e.key === `a` || e.key === `A`) holdInput.left = true;
+      if (e.key === `ArrowRight` || e.key === `d` || e.key === `D`) holdInput.right = true;
+      if (e.key === `ArrowUp` || e.key === `w` || e.key === `W`) { e.preventDefault(); holdInput.aimUp = true; }
+      if (e.key === `ArrowDown` || e.key === `s` || e.key === `S`) { e.preventDefault(); holdInput.aimDown = true; }
+      if (e.key === `Enter`) { e.preventDefault(); triggerJump(); }
+      if (e.key === `q` || e.key === `Q` || e.key === `e` || e.key === `E`) {
+        if (selectedWeaponId === `girder`) rotateGirderAngle();
+      }
+      if (e.key === ` ` && !e.repeat) {
+        e.preventDefault();
+        if (activeSheep) {
+          detonateActiveSheep();
+        } else {
+          startChargeFire();
+        }
+      }
+    });
+
+    window.addEventListener(`keyup`, (e) => {
+      if (e.key === `ArrowLeft` || e.key === `a` || e.key === `A`) holdInput.left = false;
+      if (e.key === `ArrowRight` || e.key === `d` || e.key === `D`) holdInput.right = false;
+      if (e.key === `ArrowUp` || e.key === `w` || e.key === `W`) holdInput.aimUp = false;
+      if (e.key === `ArrowDown` || e.key === `s` || e.key === `S`) holdInput.aimDown = false;
+      if (e.key === ` `) {
+        e.preventDefault();
+        releaseChargeFire();
+      }
+    });
+
+    // =========================================================================
+    // 11. STATE PERSISTENCE (SHIM API) & GAME LOOP BOOTSTRAP
+    // =========================================================================
+    async function persistAppState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          currentMap,
+          vsAI,
+          muted: SoundEngine.muted,
+          stats
+        });
+      } catch (err) {}
+    }
+
+    function gameLoop(ts) {
+      if (!lastTimestamp) lastTimestamp = ts;
+      const dtMs = Math.min(40, ts - lastTimestamp);
+      lastTimestamp = ts;
+      const dtNorm = dtMs / 16.6667;
+
+      updatePhysics(dtNorm);
+      renderArena();
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            if (saved.currentMap) currentMap = saved.currentMap;
+            if (typeof saved.vsAI === `boolean`) vsAI = saved.vsAI;
+            if (typeof saved.muted === `boolean`) SoundEngine.muted = saved.muted;
+            if (saved.stats) {
+              stats.matchesPlayed = saved.stats.matchesPlayed || 0;
+              stats.alphaWins = saved.stats.alphaWins || 0;
+              stats.peakVolatility = saved.stats.peakVolatility || 1.0;
+            }
+          }
+        } catch (err) {}
+      }
+
+      const mapSel = document.getElementById(`mapSelect`);
+      if (mapSel) mapSel.value = currentMap;
+      const modeBtn = document.getElementById(`modeToggleBtn`);
+      if (modeBtn) modeBtn.textContent = vsAI ? `Mode: VS AI` : `Mode: 2P Local`;
+
+      buildWeaponDrawer();
+      resetMatch();
+      updateAudioUi();
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(gameLoop);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
