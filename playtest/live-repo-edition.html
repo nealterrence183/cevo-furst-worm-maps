@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>©€vO Fürst Worm Game — Live Repo-Only Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --vt-bg: #08090d;
+      --vt-panel: #11131c;
+      --vt-cyan: #00f0ff;
+      --vt-gold: #ffb700;
+      --vt-danger: #ff3b5c;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--vt-bg);
+      color: #e6edf7;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .vt-panel {
+      background-color: var(--vt-panel);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: #05060a;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 240, 255, 0.14),
+        0 0 40px rgba(0, 240, 255, 0.08);
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .scroll-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scroll-thin::-webkit-scrollbar-track {
+      background: #08090d;
+    }
+    .scroll-thin::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.28);
+      border-radius: 9999px;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 183, 0, 0.35); }
+      50% { box-shadow: 0 0 14px 2px rgba(255, 183, 0, 0.22); }
+    }
+    .duck-glow {
+      animation: pulseGold 2.4s infinite;
+    }
+
+    .btn-vt {
+      transition: all 140ms ease;
+      user-select: none;
+    }
+    .btn-vt:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#08090d] text-slate-100 flex flex-col">
+
+  <!-- TOP SOVEREIGNTY & TELEMETRY HEADER -->
+  <header class="w-full border-b border-cyan-400/25 bg-[#11131c]/95 backdrop-blur-md px-3 py-2.5 sm:px-5 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <span id="headerMapBadge" class="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/45 bg-cyan-400/10 px-3 py-1 text-xs font-bold tracking-wider text-[#00f0ff] mono">
+          BOOTING REPO...
+        </span>
+        <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-white">
+          ©€vO Fürst Worm Game <span class="text-[#ffb700] font-semibold">Live Repo-Only Edition</span>
+        </h1>
+        <span id="turnTeamBadge" class="rounded-lg border border-cyan-400/30 bg-[#08090d] px-2.5 py-1 text-[11px] font-bold text-[#00f0ff] mono">
+          TEAM A TURN
+        </span>
+      </div>
+
+      <!-- Live RÆdon Clock, Phase, Volatility, Mode & Audio -->
+      <div class="flex flex-wrap items-center gap-2 text-xs mono">
+        <div class="rounded-lg border border-cyan-400/25 bg-[#08090d] px-2.5 py-1.5 text-cyan-200">
+          <span class="text-slate-400">PHASE:</span>
+          <strong id="phaseText" class="text-[#00f0ff]">BOOT</strong>
+          <span id="phaseTimerText" class="text-[#ffb700] ml-1"></span>
+        </div>
+
+        <div class="rounded-lg border border-amber-400/30 bg-[#08090d] px-2.5 py-1.5 text-amber-200">
+          <span class="text-slate-400">RÆDON:</span>
+          <strong id="raedonClock" class="text-[#ffb700]">0.750 Hz // T+0.0s</strong>
+        </div>
+
+        <div class="duck-glow rounded-lg border border-[#ffb700]/45 bg-[#ffb700]/10 px-2.5 py-1.5 text-[#ffb700]">
+          VOLATILITY: <strong id="volatilityText">1.00x</strong>
+        </div>
+
+        <button id="modeToggleBtn" type="button" class="btn-vt rounded-lg border border-cyan-400/35 bg-[#08090d] hover:bg-cyan-400/10 px-2.5 py-1.5 text-cyan-300 font-semibold cursor-pointer">
+          MODE: <span id="modeText">VS AI</span>
+        </button>
+
+        <button id="sfxToggleBtn" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400/50 px-2.5 py-1.5 text-slate-200 font-semibold cursor-pointer">
+          SFX: <span id="sfxText" class="text-[#00f0ff]">ON</span>
+        </button>
+
+        <button id="beigeBagBtn" type="button" class="btn-vt rounded-lg border border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-emerald-300 font-semibold cursor-pointer">
+          BEIGE BAG: <span id="beigeBagText">GHOST</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HIGH-CONTRAST REPO ERROR BANNER (SHOWN ONLY ON REAL FAILURE) -->
+  <div id="globalErrorBanner" class="hidden w-full bg-red-950/95 border-b-2 border-red-500 px-4 py-3 text-red-100">
+    <div class="max-w-[1600px] mx-auto flex flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-extrabold text-sm tracking-wide text-red-300 mono">
+          ⚠ LIVE REPO ASSET FAILURE — NO FAKE/PROCEDURAL TERRAIN RENDERED
+        </span>
+        <button id="retryRepoBtn" type="button" class="btn-vt rounded-lg border border-red-400 bg-red-900/70 hover:bg-red-800 px-3 py-1 text-xs font-bold text-white mono cursor-pointer">
+          RETRY LIVE FETCH
+        </button>
+      </div>
+      <div id="globalErrorDetails" class="text-xs mono text-red-200 break-all space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 w-full max-w-[1600px] mx-auto p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+    <!-- LEFT 8 COLS: SELECTORS, RETREAT BAR, 16:9 CANVAS, WEAPONS & CONTROLS -->
+    <section class="xl:col-span-8 flex flex-col gap-3">
+
+      <!-- 14-Map Selector & Background Override Bar -->
+      <div class="vt-panel rounded-2xl p-3 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-6 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="mapSelect" class="text-[11px] uppercase tracking-widest text-[#00f0ff] font-bold mono">
+              Live Repo Map Selector (<span id="mapCountBadge">0</span>)
+            </label>
+            <span id="rosterTag" class="text-[11px] text-[#ffb700] mono">loading...</span>
+          </div>
+          <select id="mapSelect" class="w-full rounded-xl border border-cyan-400/35 bg-[#08090d] px-3 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-[#00f0ff] cursor-pointer">
+            <option value="">Fetching manifest.json...</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-4 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="bgOptionSelect" class="text-[11px] uppercase tracking-widest text-[#ffb700] font-bold mono">
+              Background Override
+            </label>
+            <span class="text-[10px] text-slate-400 mono">backgroundOptions</span>
+          </div>
+          <select id="bgOptionSelect" disabled class="w-full rounded-xl border border-amber-400/35 bg-[#08090d] px-3 py-2 text-xs sm:text-sm font-medium text-amber-100 disabled:opacity-50 focus:outline-none focus:border-[#ffb700] cursor-pointer">
+            <option value="">Map Default Backgrounds</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2 flex flex-col justify-end gap-1.5">
+          <button id="reloadMapBtn" type="button" class="btn-vt w-full rounded-xl border border-amber-400/45 bg-[#08090d] hover:bg-amber-400/10 px-3 py-2 text-xs font-bold text-[#ffb700] mono cursor-pointer">
+            RELOAD MAP
+          </button>
+        </div>
+      </div>
+
+      <!-- Retreat Time Countdown Bar (Visible during RETREAT / RESOLVING) -->
+      <div id="retreatBarWrap" class="hidden vt-panel rounded-xl px-3.5 py-2.5 border-amber-400/50">
+        <div class="flex items-center justify-between text-xs mono mb-1.5">
+          <span class="font-bold text-[#ffb700]">RETREAT TIME — MOVE TO COVER! (A/D, W Jump, Shift Backflip)</span>
+          <div class="flex items-center gap-2">
+            <strong id="retreatSecondsLabel" class="text-white">3.0s</strong>
+            <button id="endRetreatEarlyBtn" type="button" class="btn-vt rounded-md border border-cyan-400/50 bg-cyan-400/10 hover:bg-cyan-400/20 px-2 py-0.5 text-[11px] text-[#00f0ff] font-bold cursor-pointer">
+              END EARLY [E]
+            </button>
+          </div>
+        </div>
+        <div class="w-full h-2 rounded-full bg-[#08090d] overflow-hidden">
+          <div id="retreatProgressFill" class="h-full bg-gradient-to-r from-[#ffb700] to-[#00f0ff] transition-all duration-75" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- 16:9 RESPONSIVE 1920x1080 CANVAS VIEWPORT -->
+      <div class="canvas-shell rounded-2xl">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Minimal Top-Left / Top-Right HUD Overlays -->
+        <div class="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] mono">
+          <span class="rounded-lg bg-[#08090d]/85 border border-cyan-400/30 px-2 py-1 text-cyan-200">
+            DRAG OR TAP TO AIM &amp; FIRE
+          </span>
+          <span id="windHudBadge" class="rounded-lg bg-[#08090d]/85 border border-amber-400/35 px-2 py-1 text-[#ffb700]">
+            WIND: +0.000
+          </span>
+          <span id="ceilingHudBadge" class="rounded-lg bg-[#08090d]/85 border border-slate-700 px-2 py-1 text-slate-300">
+            CEILING: OPEN
+          </span>
+        </div>
+
+        <div class="pointer-events-none absolute top-2.5 right-2.5 flex gap-1.5 text-[10px] sm:text-[11px] mono">
+          <span class="rounded-lg bg-[#08090d]/85 border border-cyan-400/35 px-2 py-1 text-[#00f0ff]">
+            TEAM A: <strong id="teamAAlive">2</strong>
+          </span>
+          <span class="rounded-lg bg-[#08090d]/85 border border-amber-400/35 px-2 py-1 text-[#ffb700]">
+            TEAM B: <strong id="teamBAlive">2</strong>
+          </span>
+        </div>
+
+        <!-- Victory / Match End Overlay -->
+        <div id="matchOverlay" class="hidden absolute inset-0 bg-[#08090d]/85 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+          <div class="vt-panel rounded-2xl p-6 max-w-md w-full text-center border-[#ffb700]/50">
+            <div class="text-xs mono uppercase tracking-widest text-[#00f0ff] mb-1">MATCH COMPLETE</div>
+            <h2 id="matchWinnerTitle" class="text-2xl font-extrabold text-[#ffb700] mb-2">TEAM A VICTORY</h2>
+            <p id="matchWinnerDesc" class="text-xs text-slate-300 mb-4">All opposing worms neutralized on the live repo terrain.</p>
+            <button id="playAgainBtn" type="button" class="btn-vt rounded-xl bg-gradient-to-r from-[#00f0ff] to-cyan-300 text-[#08090d] font-extrabold text-xs px-5 py-2.5 cursor-pointer">
+              RESET MATCH ON CURRENT MAP
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WEAPON PAYLOAD SWITCHER & TACTICAL BUFFS -->
+      <div class="vt-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[11px] uppercase tracking-widest text-slate-400 font-bold mono">
+              Weapon / Payload Switcher
+            </span>
+            <div id="weaponGroup" class="flex flex-wrap gap-1.5">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="shieldBtn" type="button" class="btn-vt rounded-xl border border-cyan-400/40 bg-cyan-400/10 hover:bg-cyan-400/20 px-3 py-2 text-xs font-bold text-[#00f0ff] mono cursor-pointer">
+              🛡 BABYLON4 SHIELD
+            </button>
+            <button id="healBtn" type="button" class="btn-vt rounded-xl border border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 mono cursor-pointer">
+              🌾 HARVEST +15 HP
+            </button>
+            <button id="fireBtn" type="button" class="btn-vt rounded-xl bg-gradient-to-r from-[#00f0ff] to-cyan-300 text-[#08090d] font-extrabold text-xs px-4 py-2 shadow-lg shadow-cyan-500/20 hover:brightness-110 cursor-pointer">
+              LAUNCH VECTOR
+            </button>
+          </div>
+        </div>
+
+        <!-- Touch D-Pad & Locomotion Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-800/80 text-xs mono">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnLeft" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-[#00f0ff] px-3 py-2 text-slate-100 cursor-pointer">
+              ◀ WALK [A]
+            </button>
+            <button id="btnRight" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-[#00f0ff] px-3 py-2 text-slate-100 cursor-pointer">
+              WALK [D] ▶
+            </button>
+            <button id="btnJump" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-[#ffb700] px-3 py-2 text-[#ffb700] cursor-pointer">
+              ▲ JUMP [W/SPACE]
+            </button>
+            <button id="btnBackflip" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400 px-3 py-2 text-cyan-300 cursor-pointer">
+              ↻ BACKFLIP [SHIFT]
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="gravityToggleBtn" type="button" class="btn-vt rounded-lg border border-[#ffb700]/40 bg-[#08090d] hover:bg-[#ffb700]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#ffb700] cursor-pointer">
+              g = <span id="gravityValText">0.25</span> (TOGGLE 0.25/9.8)
+            </button>
+            <button id="nextTurnBtn" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer">
+              SKIP TURN
+            </button>
+          </div>
+        </div>
+
+        <!-- Kinematic Sliders -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between text-[11px] mono">
+              <label for="v0Slider" class="text-slate-300 font-semibold">v₀ POWER</label>
+              <strong id="v0Text" class="text-[#00f0ff]">18.0</strong>
+            </div>
+            <input id="v0Slider" type="range" min="6" max="34" step="0.5" value="18.0" class="accent-[#00f0ff] cursor-pointer" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between text-[11px] mono">
+              <label for="thetaSlider" class="text-slate-300 font-semibold">θ ANGLE</label>
+              <strong id="thetaText" class="text-[#ffb700]">45°</strong>
+            </div>
+            <input id="thetaSlider" type="range" min="-85" max="85" step="1" value="45" class="accent-[#ffb700] cursor-pointer" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between text-[11px] mono">
+              <label for="wxSlider" class="text-slate-300 font-semibold">wₓ WIND</label>
+              <strong id="wxText" class="text-cyan-300">+0.015</strong>
+            </div>
+            <input id="wxSlider" type="range" min="-0.12" max="0.12" step="0.005" value="0.015" class="accent-[#00f0ff] cursor-pointer" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT 4 COLS: LIVE REPO TELEMETRY PANEL & LIABLETRUTH LEDGER -->
+    <aside class="xl:col-span-4 flex flex-col gap-3">
+
+      <!-- LIVE REPO TELEMETRY & VERIFICATION PANEL -->
+      <div class="vt-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#00f0ff] mono">
+              LIVE REPO TELEMETRY
+            </h2>
+            <p class="text-[10px] text-slate-400 mono">Strict GitHub Pages · No Procedural Fallbacks</p>
+          </div>
+          <button id="toggleTelemetryBtn" type="button" class="btn-vt rounded-lg border border-cyan-400/35 bg-[#08090d] px-2.5 py-1 text-[10px] font-bold text-cyan-200 mono cursor-pointer">
+            HIDE
+          </button>
+        </div>
+
+        <div id="telemetryBody" class="flex flex-col gap-2 text-[11px] mono">
+          <div class="rounded-xl bg-[#08090d] border border-slate-800 p-2.5 space-y-1 break-all">
+            <div>
+              <span class="text-slate-400">MANIFEST:</span>
+              <span id="telManifestStatus" class="font-bold text-amber-300">FETCHING...</span>
+            </div>
+            <div id="telManifestUrl" class="text-[10px] text-cyan-200"></div>
+            <div class="pt-1 border-t border-slate-800/80">
+              <span class="text-slate-400">MAP.JSON:</span>
+              <span id="telMapJsonStatus" class="font-bold text-amber-300">PENDING</span>
+            </div>
+            <div id="telMapJsonUrl" class="text-[10px] text-cyan-200"></div>
+            <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between">
+              <span class="text-slate-400">CORS getImageData():</span>
+              <span id="telCorsStatus" class="font-bold text-slate-300">PENDING</span>
+            </div>
+          </div>
+
+          <!-- Loaded Asset URLs List -->
+          <div class="rounded-xl bg-[#08090d] border border-slate-800 p-2.5">
+            <div class="text-[10px] uppercase tracking-wider text-[#ffb700] font-bold mb-1.5">
+              Loaded Asset URLs &amp; Pixel Dimensions
+            </div>
+            <div id="telLoadedList" class="scroll-thin max-h-48 overflow-y-auto space-y-1.5 text-[10px] break-all">
+              <div class="text-slate-500">Waiting for map load...</div>
+            </div>
+          </div>
+
+          <!-- Failed URLs List (only visible if failures exist) -->
+          <div id="telFailedBox" class="hidden rounded-xl bg-red-950/70 border border-red-500/60 p-2.5">
+            <div class="text-[10px] uppercase tracking-wider text-red-300 font-bold mb-1">
+              Failed URLs &amp; Exact Errors
+            </div>
+            <div id="telFailedList" class="scroll-thin max-h-32 overflow-y-auto space-y-1 text-[10px] text-red-200 break-all"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE LIABLETRUTH LEDGER -->
+      <div class="vt-panel flex-1 min-h-[260px] rounded-2xl p-3.5 border-[#ffb700]/30 flex flex-col">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+          <div>
+            <h2 class="text-sm font-bold text-[#ffb700] tracking-wide">LiableTruth Ledger</h2>
+            <p class="text-[10px] text-slate-400 mono">Surgeon General's Warranty of Intent</p>
+          </div>
+          <button id="clearLedgerBtn" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400/50 px-2.5 py-1 text-[10px] text-slate-300 mono cursor-pointer">
+            PURGE LOG
+          </button>
+        </div>
+
+        <div id="ledgerEntries" class="scroll-thin flex-1 max-h-[340px] xl:max-h-[420px] overflow-y-auto space-y-2 pr-1 text-[11px] mono">
+          <!-- Live entries appended here -->
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. MANDATORY LIVE REPO BASE URL & WORLD CONSTANTS
+      // =========================================================================
+      const BASE_URL = 'https://nealterrence183.github.io/cevo-furst-worm-maps/';
+      const WORLD_W = 1920;
+      const WORLD_H = 1080;
+
+      const WEAPONS = [
+        { id: 'mortar', name: '§-Mortar', icon: '§', retreatSec: 3.0, baseDmg: 28, blastR: 62, fuseSec: 0, color: '#00f0ff', type: 'ballistic' },
+        { id: 'bacon_bomb', name: '🥓 Bomb (5s)', icon: '🥓', retreatSec: 5.0, baseDmg: 42, blastR: 88, fuseSec: 5.0, color: '#ffb700', type: 'timed' },
+        { id: 'vudoo_emp', name: 'Vudoo EMP', icon: '⚡', retreatSec: 3.0, baseDmg: 22, blastR: 72, fuseSec: 0, color: '#38bdf8', type: 'emp' },
+        { id: 'mallet', name: '🔨 PennywisER Mallet', icon: '🔨', retreatSec: 5.0, baseDmg: 38, blastR: 54, fuseSec: 0, color: '#f43f5e', type: 'melee' },
+        { id: 'cluster_duck', name: 'Cluster Duck-Shell', icon: '🦆', retreatSec: 3.0, baseDmg: 20, blastR: 46, fuseSec: 0, color: '#facc15', type: 'cluster' },
+        { id: 'rail_lance', name: 'Rail Lance', icon: '━', retreatSec: 3.0, baseDmg: 32, blastR: 38, fuseSec: 0, color: '#a855f7', type: 'rail' }
+      ];
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = WORLD_W;
+      canvas.height = WORLD_H;
+
+      const headerMapBadge = document.getElementById('headerMapBadge');
+      const turnTeamBadge = document.getElementById('turnTeamBadge');
+      const phaseText = document.getElementById('phaseText');
+      const phaseTimerText = document.getElementById('phaseTimerText');
+      const raedonClock = document.getElementById('raedonClock');
+      const volatilityText = document.getElementById('volatilityText');
+      const modeToggleBtn = document.getElementById('modeToggleBtn');
+      const modeText = document.getElementById('modeText');
+      const sfxToggleBtn = document.getElementById('sfxToggleBtn');
+      const sfxText = document.getElementById('sfxText');
+      const beigeBagBtn = document.getElementById('beigeBagBtn');
+      const beigeBagText = document.getElementById('beigeBagText');
+
+      const globalErrorBanner = document.getElementById('globalErrorBanner');
+      const globalErrorDetails = document.getElementById('globalErrorDetails');
+      const retryRepoBtn = document.getElementById('retryRepoBtn');
+
+      const mapSelect = document.getElementById('mapSelect');
+      const mapCountBadge = document.getElementById('mapCountBadge');
+      const rosterTag = document.getElementById('rosterTag');
+      const bgOptionSelect = document.getElementById('bgOptionSelect');
+      const reloadMapBtn = document.getElementById('reloadMapBtn');
+
+      const retreatBarWrap = document.getElementById('retreatBarWrap');
+      const retreatSecondsLabel = document.getElementById('retreatSecondsLabel');
+      const retreatProgressFill = document.getElementById('retreatProgressFill');
+      const endRetreatEarlyBtn = document.getElementById('endRetreatEarlyBtn');
+
+      const windHudBadge = document.getElementById('windHudBadge');
+      const ceilingHudBadge = document.getElementById('ceilingHudBadge');
+      const teamAAliveEl = document.getElementById('teamAAlive');
+      const teamBAliveEl = document.getElementById('teamBAlive');
+
+      const matchOverlay = document.getElementById('matchOverlay');
+      const matchWinnerTitle = document.getElementById('matchWinnerTitle');
+      const matchWinnerDesc = document.getElementById('matchWinnerDesc');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+
+      const weaponGroup = document.getElementById('weaponGroup');
+      const shieldBtn = document.getElementById('shieldBtn');
+      const healBtn = document.getElementById('healBtn');
+      const fireBtn = document.getElementById('fireBtn');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const btnJump = document.getElementById('btnJump');
+      const btnBackflip = document.getElementById('btnBackflip');
+      const gravityToggleBtn = document.getElementById('gravityToggleBtn');
+      const gravityValText = document.getElementById('gravityValText');
+      const nextTurnBtn = document.getElementById('nextTurnBtn');
+
+      const v0Slider = document.getElementById('v0Slider');
+      const thetaSlider = document.getElementById('thetaSlider');
+      const wxSlider = document.getElementById('wxSlider');
+      const v0Text = document.getElementById('v0Text');
+      const thetaText = document.getElementById('thetaText');
+      const wxText = document.getElementById('wxText');
+
+      const toggleTelemetryBtn = document.getElementById('toggleTelemetryBtn');
+      const telemetryBody = document.getElementById('telemetryBody');
+      const telManifestStatus = document.getElementById('telManifestStatus');
+      const telManifestUrl = document.getElementById('telManifestUrl');
+      const telMapJsonStatus = document.getElementById('telMapJsonStatus');
+      const telMapJsonUrl = document.getElementById('telMapJsonUrl');
+      const telCorsStatus = document.getElementById('telCorsStatus');
+      const telLoadedList = document.getElementById('telLoadedList');
+      const telFailedBox = document.getElementById('telFailedBox');
+      const telFailedList = document.getElementById('telFailedList');
+
+      const clearLedgerBtn = document.getElementById('clearLedgerBtn');
+      const ledgerEntries = document.getElementById('ledgerEntries');
+
+      // =========================================================================
+      // 3. OFF-SCREEN TERRAIN & BEDROCK CANVASES
+      // =========================================================================
+      const terrainCanvas = document.createElement('canvas');
+      terrainCanvas.width = WORLD_W;
+      terrainCanvas.height = WORLD_H;
+      const terrainCtx = terrainCanvas.getContext('2d', { willReadFrequently: true });
+
+      const bedrockCanvas = document.createElement('canvas');
+      bedrockCanvas.width = WORLD_W;
+      bedrockCanvas.height = WORLD_H;
+      const bedrockCtx = bedrockCanvas.getContext('2d', { willReadFrequently: true });
+
+      // =========================================================================
+      // 4. APPLICATION & GAME STATE
+      // =========================================================================
+      const state = {
+        manifest: null,
+        maps: [],
+        activeMapEntry: null,
+        activeMapJson: null,
+        activeMapFolderUrl: BASE_URL,
+
+        // Live repo asset status (strictly no procedural fallback)
+        repoReady: false,
+        fatalErrors: [],
+        loadedAssets: {
+          terrain: null,
+          bedrock: null,
+          backgrounds: [], // [{ img, url, parallaxX, parallaxY, opacity, label }]
+          foregroundOverlay: null,
+          bgOverride: null // { img, url, label }
+        },
+        backgroundOptions: [],
+        alphaThreshold: 128,
+        solidMask: null, // Uint8Array(WORLD_W * WORLD_H)
+        bedrockMask: null, // Uint8Array(WORLD_W * WORLD_H)
+        scorchColor: '#1a0f0a',
+        rimGlowColor: '#ffb700',
+        openCeiling: true,
+        waterY: WORLD_H + 120,
+        specialZones: [],
+
+        // Physics & gameplay
+        simTime: 0,
+        v0: 18.0,
+        thetaDeg: 45,
+        wx: 0.015,
+        gravityMode: '0.25', // '0.25' | '9.8' | 'map'
+        mapGravity: 0.25,
+        weaponId: 'mortar',
+        volatility: 1.0,
+        mode: 'AI', // 'AI' | '2P'
+        sfxEnabled: true,
+        beigeBagGhost: true,
+
+        // Turn / Retreat Time machine: AIM -> RETREAT -> RESOLVING -> NEXT TURN
+        phase: 'BOOT',
+        retreatTimer: 0,
+        retreatDuration: 3.0,
+        resolvingTimer: 0,
+        currentTeam: 'A',
+        teamCursor: { A: 0, B: 0 },
+        aiThinking: false,
+
+        worms: [],
+        projectiles: [],
+        explosions: [],
+        particles: [],
+        duck: {
+          x: WORLD_W * 0.5,
+          baseY: 260,
+          y: 260,
+          r: 36,
+          active: true,
+          respawnTimer: 0,
+          phase: 0
+        },
+        keys: { left: false, right: false },
+        dragAim: { active: false }
+      };
+
+      // =========================================================================
+      // 5. WEB AUDIO PROCEDURAL SFX
+      // =========================================================================
+      let audioCtx = null;
+      function playSfx(type) {
+        if (!state.sfxEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextCls) return;
+            audioCtx = new AudioContextCls();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'launch') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+          } else if (type === 'boom') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+            osc.start(now);
+            osc.stop(now + 0.36);
+          } else if (type === 'duck') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.setValueAtTime(780, now + 0.08);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.22);
+          } else if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(480, now + 0.12);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          } else if (type === 'buff') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.start(now);
+            osc.stop(now + 0.24);
+          }
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 6. LIABLETRUTH LEDGER & ERROR REPORTING
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function logLedger(tag, msg, tone = 'cyan') {
+        const stamp = new Date().toTimeString().split(' ')[0];
+        const toneClasses =
+          tone === 'gold'
+            ? 'border-[#ffb700]/45 bg-[#ffb700]/5 text-amber-100'
+            : tone === 'red'
+            ? 'border-red-500/60 bg-red-950/60 text-red-100'
+            : tone === 'emerald'
+            ? 'border-emerald-400/40 bg-emerald-500/5 text-emerald-100'
+            : 'border-cyan-400/30 bg-[#08090d] text-cyan-100';
+        const tagColor =
+          tone === 'gold'
+            ? 'text-[#ffb700]'
+            : tone === 'red'
+            ? 'text-red-300'
+            : tone === 'emerald'
+            ? 'text-emerald-300'
+            : 'text-[#00f0ff]';
+
+        const div = document.createElement('div');
+        div.className = `rounded-xl border p-2 leading-snug ${toneClasses}`;
+        div.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] opacity-80 mb-0.5">
+            <span class="font-bold ${tagColor}">[${escapeHtml(tag)}]</span>
+            <span>${stamp} // SG-WARRANTY</span>
+          </div>
+          <div class="break-words">${escapeHtml(msg)}</div>
+        `;
+        ledgerEntries.prepend(div);
+        while (ledgerEntries.children.length > 60) {
+          ledgerEntries.removeChild(ledgerEntries.lastChild);
+        }
+      }
+
+      function showFatalRepoErrors(errors) {
+        state.repoReady = false;
+        state.fatalErrors = errors.slice();
+        globalErrorBanner.classList.remove('hidden');
+        globalErrorDetails.innerHTML = errors
+          .map((e) => `<div>• ${escapeHtml(e)}</div>`)
+          .join('');
+
+        telFailedBox.classList.remove('hidden');
+        telFailedList.innerHTML = errors
+          .map((e) => `<div>• ${escapeHtml(e)}</div>`)
+          .join('');
+
+        headerMapBadge.textContent = 'REPO LOAD ERROR';
+        setPhase('ERROR');
+        errors.forEach((e) => logLedger('REPO_ERROR', e, 'red'));
+      }
+
+      function clearFatalRepoErrors() {
+        state.fatalErrors = [];
+        globalErrorBanner.classList.add('hidden');
+        globalErrorDetails.innerHTML = '';
+        telFailedBox.classList.add('hidden');
+        telFailedList.innerHTML = '';
+      }
+
+      // =========================================================================
+      // 7. STRICT PATH RESOLUTION & CORS-FIRST IMAGE LOADER
+      // =========================================================================
+      function resolveAssetUrl(src, mapFolderUrl, baseUrl = BASE_URL) {
+        if (!src || typeof src !== 'string') return '';
+        const trimmed = src.trim();
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (trimmed.startsWith('/')) {
+          return new URL(trimmed.replace(/^\/+/, ''), baseUrl).href;
+        }
+        if (/^(bridge|maps|shared|assets)\//i.test(trimmed)) {
+          return new URL(trimmed, baseUrl).href;
+        }
+        return new URL(trimmed, mapFolderUrl).href;
+      }
+
+      function loadCorsImage(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous'; // MUST be set BEFORE img.src
+          img.onload = () => resolve({ img, url });
+          img.onerror = () => reject(new Error('IMAGE_LOAD_FAILED: ' + url));
+          img.src = url;
+        });
+      }
+
+      // =========================================================================
+      // 8. MANIFEST.JSON & DUAL-SCHEMA MAP.JSON LOADER
+      // =========================================================================
+      async function bootFromLiveRepo() {
+        clearFatalRepoErrors();
+        state.repoReady = false;
+        setPhase('BOOT');
+
+        const manifestUrl = new URL('manifest.json', BASE_URL).href;
+        telManifestUrl.textContent = manifestUrl;
+        telManifestStatus.textContent = 'FETCHING...';
+        telManifestStatus.className = 'font-bold text-amber-300';
+
+        try {
+          const resp = await fetch(manifestUrl, { mode: 'cors', cache: 'no-cache' });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status} ${resp.statusText} fetching ${manifestUrl}`);
+          }
+          const manifest = await resp.json();
+          if (!manifest || !Array.isArray(manifest.maps) || manifest.maps.length === 0) {
+            throw new Error(`INVALID_MANIFEST: maps[] missing or empty at ${manifestUrl}`);
+          }
+
+          state.manifest = manifest;
+          state.maps = manifest.maps;
+          telManifestStatus.textContent = `OK (${manifest.maps.length} maps)`;
+          telManifestStatus.className = 'font-bold text-emerald-300';
+          mapCountBadge.textContent = String(manifest.maps.length);
+
+          populateMapSelector(manifest.maps);
+          logLedger('MANIFEST_OK', `Loaded ${manifest.maps.length} maps from ${manifestUrl}`, 'emerald');
+
+          // Default boot map: "obsidian-ridge"
+          const defaultEntry =
+            manifest.maps.find((m) => m.id === 'obsidian-ridge') || manifest.maps[0];
+          mapSelect.value = defaultEntry.id;
+          await loadMapById(defaultEntry.id);
+        } catch (err) {
+          telManifestStatus.textContent = `FAILED: ${err.message}`;
+          telManifestStatus.className = 'font-bold text-red-400';
+          showFatalRepoErrors([`Manifest fetch failed (${manifestUrl}): ${err.message}`]);
+        }
+      }
+
+      function populateMapSelector(maps) {
+        mapSelect.innerHTML = '';
+        const specIds = new Set([
+          'obsidian-ridge',
+          'crystal-cavern-yosemiti',
+          'tostoffice-sorting-bay',
+          'osgood-49th-canyon',
+          'knossos-rift',
+          'classic-ossett-ridge'
+        ]);
+
+        const grpSpec = document.createElement('optgroup');
+        grpSpec.label = 'Original 6 Spec';
+        const grpStudio = document.createElement('optgroup');
+        grpStudio.label = 'Studio 8 Stages';
+
+        maps.forEach((m, idx) => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = `${idx + 1}. ${m.name || m.id}`;
+          const isSpec =
+            (m.roster && /spec|original/i.test(m.roster)) ||
+            (!m.roster && specIds.has(m.id));
+          if (isSpec) grpSpec.appendChild(opt);
+          else grpStudio.appendChild(opt);
+        });
+
+        if (grpSpec.children.length > 0) mapSelect.appendChild(grpSpec);
+        if (grpStudio.children.length > 0) mapSelect.appendChild(grpStudio);
+      }
+
+      // Normalize both Schema A (layers.*) and Schema B (flat / assets.*)
+      function extractSchemaAssetSpecs(mapJson, mapFolderUrl) {
+        const layers = mapJson.layers || {};
+        const assets = mapJson.assets || {};
+
+        // Terrain
+        let terrainSrc = null;
+        if (layers.terrain) {
+          terrainSrc = typeof layers.terrain === 'string' ? layers.terrain : layers.terrain.src;
+        } else if (mapJson.terrain) {
+          terrainSrc = typeof mapJson.terrain === 'string' ? mapJson.terrain : mapJson.terrain.src;
+        } else if (assets.terrain) {
+          terrainSrc = typeof assets.terrain === 'string' ? assets.terrain : assets.terrain.src;
+        }
+
+        // Bedrock (optional)
+        let bedrockSrc = null;
+        if (layers.bedrock) {
+          bedrockSrc = typeof layers.bedrock === 'string' ? layers.bedrock : layers.bedrock.src;
+        } else if (mapJson.bedrock) {
+          bedrockSrc = typeof mapJson.bedrock === 'string' ? mapJson.bedrock : mapJson.bedrock.src;
+        } else if (assets.bedrock) {
+          bedrockSrc = typeof assets.bedrock === 'string' ? assets.bedrock : assets.bedrock.src;
+        }
+
+        // Foreground overlay (optional)
+        let fgSrc = null;
+        if (layers.foregroundOverlay) {
+          fgSrc =
+            typeof layers.foregroundOverlay === 'string'
+              ? layers.foregroundOverlay
+              : layers.foregroundOverlay.src;
+        } else if (mapJson.foregroundOverlay) {
+          fgSrc =
+            typeof mapJson.foregroundOverlay === 'string'
+              ? mapJson.foregroundOverlay
+              : mapJson.foregroundOverlay.src;
+        } else if (assets.foregroundOverlay) {
+          fgSrc =
+            typeof assets.foregroundOverlay === 'string'
+              ? assets.foregroundOverlay
+              : assets.foregroundOverlay.src;
+        }
+
+        // Backgrounds array (Schema A layers.backgrounds[] or Schema B bgSky/bgMid/background/backgrounds)
+        const bgSpecs = [];
+        const rawBgArr = Array.isArray(layers.backgrounds)
+          ? layers.backgrounds
+          : Array.isArray(mapJson.backgrounds)
+          ? mapJson.backgrounds
+          : Array.isArray(assets.backgrounds)
+          ? assets.backgrounds
+          : null;
+
+        if (rawBgArr && rawBgArr.length > 0) {
+          rawBgArr.forEach((item, i) => {
+            if (typeof item === 'string') {
+              bgSpecs.push({
+                label: `Background #${i + 1}`,
+                url: resolveAssetUrl(item, mapFolderUrl, BASE_URL),
+                parallaxX: 0,
+                parallaxY: 0,
+                opacity: 1
+              });
+            } else if (item && (item.src || item.url || item.path)) {
+              bgSpecs.push({
+                label: item.label || item.name || item.id || `Background #${i + 1}`,
+                url: resolveAssetUrl(item.src || item.url || item.path, mapFolderUrl, BASE_URL),
+                parallaxX: typeof item.parallaxX === 'number' ? item.parallaxX : 0,
+                parallaxY: typeof item.parallaxY === 'number' ? item.parallaxY : 0,
+                opacity: typeof item.opacity === 'number' ? item.opacity : 1
+              });
+            }
+          });
+        } else {
+          // Flat Schema B fields
+          const sky = mapJson.bgSky || assets.bgSky || mapJson.background || assets.background;
+          const mid = mapJson.bgMid || assets.bgMid;
+          if (sky) {
+            bgSpecs.push({
+              label: 'bgSky / background',
+              url: resolveAssetUrl(typeof sky === 'string' ? sky : sky.src, mapFolderUrl, BASE_URL),
+              parallaxX: 0,
+              parallaxY: 0,
+              opacity: 1
+            });
+          }
+          if (mid) {
+            bgSpecs.push({
+              label: 'bgMid',
+              url: resolveAssetUrl(typeof mid === 'string' ? mid : mid.src, mapFolderUrl, BASE_URL),
+              parallaxX: 0.15,
+              parallaxY: 0.05,
+              opacity: 0.9
+            });
+          }
+        }
+
+        // Background Options (Studio backdrops in bridge/backups/game-assets/ etc.)
+        const bgOptions = [];
+        if (Array.isArray(mapJson.backgroundOptions)) {
+          mapJson.backgroundOptions.forEach((opt, i) => {
+            if (typeof opt === 'string') {
+              bgOptions.push({
+                id: `opt-${i}`,
+                label: opt.split('/').pop() || `Option ${i + 1}`,
+                url: resolveAssetUrl(opt, mapFolderUrl, BASE_URL)
+              });
+            } else if (opt && (opt.src || opt.path || opt.url || opt.file)) {
+              bgOptions.push({
+                id: opt.id || `opt-${i}`,
+                label: opt.name || opt.label || opt.id || `Option ${i + 1}`,
+                url: resolveAssetUrl(opt.src || opt.path || opt.url || opt.file, mapFolderUrl, BASE_URL)
+              });
+            }
+          });
+        }
+
+        return {
+          terrainUrl: terrainSrc ? resolveAssetUrl(terrainSrc, mapFolderUrl, BASE_URL) : '',
+          bedrockUrl: bedrockSrc ? resolveAssetUrl(bedrockSrc, mapFolderUrl, BASE_URL) : '',
+          fgUrl: fgSrc ? resolveAssetUrl(fgSrc, mapFolderUrl, BASE_URL) : '',
+          bgSpecs,
+          bgOptions
+        };
+      }
+
+      async function loadMapById(mapId) {
+        clearFatalRepoErrors();
+        state.repoReady = false;
+        state.loadedAssets.bgOverride = null;
+        setPhase('LOADING');
+
+        const entry = state.maps.find((m) => m.id === mapId);
+        if (!entry) {
+          showFatalRepoErrors([`Map ID "${mapId}" not found in manifest.json.`]);
+          return;
+        }
+        state.activeMapEntry = entry;
+        headerMapBadge.textContent = (entry.name || entry.id).toUpperCase();
+        rosterTag.textContent = entry.roster || 'manifest-entry';
+
+        const configPath = entry.path || entry.config || `maps/${entry.id}/map.json`;
+        const mapJsonUrl = resolveAssetUrl(configPath, BASE_URL, BASE_URL);
+        const mapFolderUrl = mapJsonUrl.substring(0, mapJsonUrl.lastIndexOf('/') + 1);
+        state.activeMapFolderUrl = mapFolderUrl;
+
+        telMapJsonUrl.textContent = mapJsonUrl;
+        telMapJsonStatus.textContent = 'FETCHING...';
+        telMapJsonStatus.className = 'font-bold text-amber-300';
+        telCorsStatus.textContent = 'PENDING';
+        telCorsStatus.className = 'font-bold text-slate-300';
+        telLoadedList.innerHTML = '<div class="text-slate-400">Loading repo imagery...</div>';
+
+        let mapJson;
+        try {
+          const resp = await fetch(mapJsonUrl, { mode: 'cors', cache: 'no-cache' });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status} ${resp.statusText} fetching ${mapJsonUrl}`);
+          }
+          mapJson = await resp.json();
+          state.activeMapJson = mapJson;
+          telMapJsonStatus.textContent = 'OK';
+          telMapJsonStatus.className = 'font-bold text-emerald-300';
+        } catch (err) {
+          telMapJsonStatus.textContent = `FAILED: ${err.message}`;
+          telMapJsonStatus.className = 'font-bold text-red-400';
+          showFatalRepoErrors([`map.json fetch failed (${mapJsonUrl}): ${err.message}`]);
+          return;
+        }
+
+        const specs = extractSchemaAssetSpecs(mapJson, mapFolderUrl);
+        const failures = [];
+        const loadedLog = [];
+
+        if (!specs.terrainUrl) {
+          failures.push(`No terrain image path defined in ${mapJsonUrl}`);
+        }
+
+        // Load Terrain (mandatory)
+        let terrainLoaded = null;
+        if (specs.terrainUrl) {
+          try {
+            terrainLoaded = await loadCorsImage(specs.terrainUrl);
+            loadedLog.push({
+              role: 'Terrain',
+              url: terrainLoaded.url,
+              dims: `${terrainLoaded.img.naturalWidth}x${terrainLoaded.img.naturalHeight}`
+            });
+          } catch (err) {
+            failures.push(err.message);
+          }
+        }
+
+        // Load Bedrock (optional)
+        let bedrockLoaded = null;
+        if (specs.bedrockUrl) {
+          try {
+            bedrockLoaded = await loadCorsImage(specs.bedrockUrl);
+            loadedLog.push({
+              role: 'Bedrock',
+              url: bedrockLoaded.url,
+              dims: `${bedrockLoaded.img.naturalWidth}x${bedrockLoaded.img.naturalHeight}`
+            });
+          } catch (err) {
+            failures.push(err.message);
+          }
+        }
+
+        // Load Foreground Overlay (optional)
+        let fgLoaded = null;
+        if (specs.fgUrl) {
+          try {
+            fgLoaded = await loadCorsImage(specs.fgUrl);
+            loadedLog.push({
+              role: 'Foreground Overlay',
+              url: fgLoaded.url,
+              dims: `${fgLoaded.img.naturalWidth}x${fgLoaded.img.naturalHeight}`
+            });
+          } catch (err) {
+            failures.push(err.message);
+          }
+        }
+
+        // Load all Background layers
+        const loadedBgs = [];
+        for (const bgSpec of specs.bgSpecs) {
+          try {
+            const res = await loadCorsImage(bgSpec.url);
+            loadedBgs.push({
+              img: res.img,
+              url: res.url,
+              label: bgSpec.label,
+              parallaxX: bgSpec.parallaxX,
+              parallaxY: bgSpec.parallaxY,
+              opacity: bgSpec.opacity
+            });
+            loadedLog.push({
+              role: `BG (${bgSpec.label})`,
+              url: res.url,
+              dims: `${res.img.naturalWidth}x${res.img.naturalHeight}`
+            });
+          } catch (err) {
+            failures.push(err.message);
+          }
+        }
+
+        // Populate Background Override dropdown
+        state.backgroundOptions = specs.bgOptions;
+        populateBackgroundOverrideSelect(specs.bgOptions);
+
+        // If any required/listed repo image failed, report exact URLs and stop
+        if (failures.length > 0 || !terrainLoaded) {
+          updateLoadedTelemetryList(loadedLog);
+          showFatalRepoErrors(failures);
+          return;
+        }
+
+        // Draw Terrain onto 1920x1080 offscreen canvas & verify CORS getImageData()
+        state.alphaThreshold =
+          typeof mapJson.alphaThreshold === 'number'
+            ? mapJson.alphaThreshold
+            : mapJson.layers && mapJson.layers.terrain && typeof mapJson.layers.terrain.alphaThreshold === 'number'
+            ? mapJson.layers.terrain.alphaThreshold
+            : 128;
+
+        terrainCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+        terrainCtx.drawImage(terrainLoaded.img, 0, 0, WORLD_W, WORLD_H);
+
+        try {
+          const imgData = terrainCtx.getImageData(0, 0, WORLD_W, WORLD_H);
+          const data = imgData.data;
+          const mask = new Uint8Array(WORLD_W * WORLD_H);
+          for (let i = 0, p = 3; i < mask.length; i++, p += 4) {
+            mask[i] = data[p] >= state.alphaThreshold ? 1 : 0;
+          }
+          state.solidMask = mask;
+          telCorsStatus.textContent = `CLEAN (α ≥ ${state.alphaThreshold})`;
+          telCorsStatus.className = 'font-bold text-emerald-300';
+        } catch (corsErr) {
+          telCorsStatus.textContent = `TAINTED: ${corsErr.name}: ${corsErr.message}`;
+          telCorsStatus.className = 'font-bold text-red-400';
+          updateLoadedTelemetryList(loadedLog);
+          showFatalRepoErrors([
+            `CORS getImageData() failed on ${terrainLoaded.url}: ${corsErr.name}: ${corsErr.message}`
+          ]);
+          return;
+        }
+
+        // Optional Bedrock mask
+        bedrockCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+        if (bedrockLoaded) {
+          bedrockCtx.drawImage(bedrockLoaded.img, 0, 0, WORLD_W, WORLD_H);
+          try {
+            const bData = bedrockCtx.getImageData(0, 0, WORLD_W, WORLD_H).data;
+            const bMask = new Uint8Array(WORLD_W * WORLD_H);
+            for (let i = 0, p = 3; i < bMask.length; i++, p += 4) {
+              bMask[i] = bData[p] >= 128 ? 1 : 0;
+            }
+            state.bedrockMask = bMask;
+          } catch (bErr) {
+            showFatalRepoErrors([`Bedrock CORS getImageData() failed on ${bedrockLoaded.url}: ${bErr.message}`]);
+            return;
+          }
+        } else {
+          state.bedrockMask = null;
+        }
+
+        // Store loaded assets
+        state.loadedAssets.terrain = terrainLoaded;
+        state.loadedAssets.bedrock = bedrockLoaded;
+        state.loadedAssets.backgrounds = loadedBgs;
+        state.loadedAssets.foregroundOverlay = fgLoaded;
+        updateLoadedTelemetryList(loadedLog);
+
+        // Apply map.json physics, scorch colors, ceiling, hazard, specialZones
+        const phys = mapJson.physics || {};
+        state.mapGravity = typeof phys.gravity === 'number' ? phys.gravity : 0.25;
+        state.wx = typeof phys.wind === 'number' ? phys.wind : 0.015;
+        wxSlider.value = String(state.wx);
+        updateWindUI();
+
+        state.scorchColor = mapJson.scorchColor || (mapJson.destruction && mapJson.destruction.scorchColor) || '#1a0f0a';
+        state.rimGlowColor = mapJson.rimGlowColor || (mapJson.destruction && mapJson.destruction.rimGlowColor) || '#ffb700';
+        state.openCeiling = mapJson.openCeiling !== false;
+        ceilingHudBadge.textContent = state.openCeiling ? 'CEILING: OPEN' : 'CEILING: CLOSED';
+
+        state.waterY =
+          mapJson.hazard && typeof mapJson.hazard.waterY === 'number'
+            ? mapJson.hazard.waterY
+            : WORLD_H + 120;
+
+        state.specialZones = Array.isArray(mapJson.specialZones) ? mapJson.specialZones : [];
+
+        // Initialize match & snap-down worms onto real terrain pixels
+        state.repoReady = true;
+        initMatchEntities(mapJson);
+        logLedger(
+          'MAP_READY',
+          `${entry.name || entry.id} loaded cleanly (${loadedLog.length} repo assets, CORS CLEAN).`,
+          'emerald'
+        );
+      }
+
+      function populateBackgroundOverrideSelect(bgOptions) {
+        bgOptionSelect.innerHTML = '';
+        const defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = 'Map Default Backgrounds';
+        bgOptionSelect.appendChild(defOpt);
+
+        if (bgOptions && bgOptions.length > 0) {
+          bgOptions.forEach((opt, i) => {
+            const el = document.createElement('option');
+            el.value = String(i);
+            el.textContent = opt.label;
+            bgOptionSelect.appendChild(el);
+          });
+          bgOptionSelect.disabled = false;
+        } else {
+          bgOptionSelect.disabled = true;
+        }
+      }
+
+      async function applyBackgroundOverride(indexStr) {
+        if (!indexStr) {
+          state.loadedAssets.bgOverride = null;
+          rebuildTelemetryFromState();
+          logLedger('BG_OVERRIDE', 'Restored map default background layers.', 'cyan');
+          return;
+        }
+        const opt = state.backgroundOptions[parseInt(indexStr, 10)];
+        if (!opt) return;
+        try {
+          const loaded = await loadCorsImage(opt.url);
+          state.loadedAssets.bgOverride = {
+            img: loaded.img,
+            url: loaded.url,
+            label: opt.label
+          };
+          rebuildTelemetryFromState();
+          logLedger('BG_OVERRIDE', `Swapped studio backdrop -> ${loaded.url}`, 'gold');
+        } catch (err) {
+          showFatalRepoErrors([`Background override failed: ${err.message}`]);
+        }
+      }
+
+      function rebuildTelemetryFromState() {
+        const list = [];
+        if (state.loadedAssets.terrain) {
+          const t = state.loadedAssets.terrain;
+          list.push({ role: 'Terrain', url: t.url, dims: `${t.img.naturalWidth}x${t.img.naturalHeight}` });
+        }
+        if (state.loadedAssets.bedrock) {
+          const b = state.loadedAssets.bedrock;
+          list.push({ role: 'Bedrock', url: b.url, dims: `${b.img.naturalWidth}x${b.img.naturalHeight}` });
+        }
+        state.loadedAssets.backgrounds.forEach((bg) => {
+          list.push({ role: `BG (${bg.label})`, url: bg.url, dims: `${bg.img.naturalWidth}x${bg.img.naturalHeight}` });
+        });
+        if (state.loadedAssets.foregroundOverlay) {
+          const f = state.loadedAssets.foregroundOverlay;
+          list.push({ role: 'Foreground Overlay', url: f.url, dims: `${f.img.naturalWidth}x${f.img.naturalHeight}` });
+        }
+        if (state.loadedAssets.bgOverride) {
+          const o = state.loadedAssets.bgOverride;
+          list.push({ role: `Active BG Option (${o.label})`, url: o.url, dims: `${o.img.naturalWidth}x${o.img.naturalHeight}` });
+        }
+        updateLoadedTelemetryList(list);
+      }
+
+      function updateLoadedTelemetryList(items) {
+        if (!items || items.length === 0) {
+          telLoadedList.innerHTML = '<div class="text-slate-500">No assets loaded.</div>';
+          return;
+        }
+        telLoadedList.innerHTML = items
+          .map(
+            (it) => `
+            <div class="rounded-lg bg-[#11131c] border border-slate-800/90 p-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[#00f0ff] font-bold">${escapeHtml(it.role)}</span>
+                <span class="text-emerald-300 font-semibold">${escapeHtml(it.dims)}</span>
+              </div>
+              <div class="text-slate-300 mt-0.5">${escapeHtml(it.url)}</div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // =========================================================================
+      // 9. PIXEL-ALPHA COLLISION & CRATER CARVING
+      // =========================================================================
+      function isSolidPixel(x, y) {
+        if (!state.solidMask) return false;
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        if (ix < 0 || ix >= WORLD_W) return true;
+        if (iy < 0) return !state.openCeiling;
+        if (iy >= WORLD_H) return false;
+        return state.solidMask[iy * WORLD_W + ix] === 1;
+      }
+
+      function raycastSnapDown(x, startY) {
+        const ix = Math.max(24, Math.min(WORLD_W - 24, Math.floor(x)));
+        const y0 = Math.max(10, Math.floor(startY));
+        for (let y = y0; y < WORLD_H - 10; y++) {
+          if (isSolidPixel(ix, y)) {
+            return y - 1; // Worm feet 1 px above first solid pixel
+          }
+        }
+        // Fallback scan from top if startY was below terrain
+        for (let y = 10; y < y0; y++) {
+          if (isSolidPixel(ix, y)) {
+            return y - 1;
+          }
+        }
+        return Math.min(WORLD_H - 60, state.waterY - 40);
+      }
+
+      function carveCrater(ex, ey, radius) {
+        if (!state.solidMask) return;
+        const r = Math.max(10, Math.round(radius));
+        const scorchR = r + 10;
+
+        // 1. Carve destination-out on terrainCanvas
+        terrainCtx.save();
+        terrainCtx.globalCompositeOperation = 'destination-out';
+        terrainCtx.beginPath();
+        terrainCtx.arc(ex, ey, r, 0, Math.PI * 2);
+        terrainCtx.fill();
+        terrainCtx.restore();
+
+        // 2. Restore any overlapping bedrock pixels so bedrock blocks carving
+        if (state.loadedAssets.bedrock && state.bedrockMask) {
+          terrainCtx.save();
+          terrainCtx.beginPath();
+          terrainCtx.arc(ex, ey, r + 2, 0, Math.PI * 2);
+          terrainCtx.clip();
+          terrainCtx.drawImage(bedrockCanvas, 0, 0);
+          terrainCtx.restore();
+        }
+
+        // 3. Draw scorch rim via source-atop
+        terrainCtx.save();
+        terrainCtx.globalCompositeOperation = 'source-atop';
+        terrainCtx.strokeStyle = state.scorchColor;
+        terrainCtx.lineWidth = 10;
+        terrainCtx.beginPath();
+        terrainCtx.arc(ex, ey, r + 3, 0, Math.PI * 2);
+        terrainCtx.stroke();
+
+        terrainCtx.strokeStyle = state.rimGlowColor;
+        terrainCtx.globalAlpha = 0.45;
+        terrainCtx.lineWidth = 3;
+        terrainCtx.beginPath();
+        terrainCtx.arc(ex, ey, r + 1, 0, Math.PI * 2);
+        terrainCtx.stroke();
+        terrainCtx.restore();
+
+        // 4. Refresh cached Uint8Array alpha collision buffer for affected bounding box
+        const minX = Math.max(0, Math.floor(ex - scorchR - 4));
+        const minY = Math.max(0, Math.floor(ey - scorchR - 4));
+        const maxX = Math.min(WORLD_W - 1, Math.ceil(ex + scorchR + 4));
+        const maxY = Math.min(WORLD_H - 1, Math.ceil(ey + scorchR + 4));
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+
+        if (bw > 0 && bh > 0) {
+          const patch = terrainCtx.getImageData(minX, minY, bw, bh).data;
+          for (let py = 0; py < bh; py++) {
+            const worldRow = (minY + py) * WORLD_W;
+            const patchRow = py * bw;
+            for (let px = 0; px < bw; px++) {
+              const alpha = patch[(patchRow + px) * 4 + 3];
+              state.solidMask[worldRow + minX + px] = alpha >= state.alphaThreshold ? 1 : 0;
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 10. MATCH & ENTITY INITIALIZATION
+      // =========================================================================
+      function initMatchEntities(mapJson) {
+        matchOverlay.classList.add('hidden');
+        state.projectiles = [];
+        state.explosions = [];
+        state.particles = [];
+        state.volatility = 1.0;
+        volatilityText.textContent = '1.00x';
+        state.currentTeam = 'A';
+        state.teamCursor = { A: 0, B: 0 };
+        state.aiThinking = false;
+
+        const spawnsA =
+          (mapJson.spawns && Array.isArray(mapJson.spawns.teamA) && mapJson.spawns.teamA.length > 0
+            ? mapJson.spawns.teamA
+            : [
+                { x: 320, y: 120 },
+                { x: 560, y: 120 }
+              ]);
+        const spawnsB =
+          (mapJson.spawns && Array.isArray(mapJson.spawns.teamB) && mapJson.spawns.teamB.length > 0
+            ? mapJson.spawns.teamB
+            : [
+                { x: 1360, y: 120 },
+                { x: 1600, y: 120 }
+              ]);
+
+        const namesA = ['Lawanda', 'Marvin', 'Karen'];
+        const namesB = ['Swain-Bot', 'Zathras-X', 'Scrouge-Unit'];
+
+        state.worms = [];
+        spawnsA.slice(0, 3).forEach((sp, i) => {
+          const sx = typeof sp.x === 'number' ? sp.x : 300 + i * 180;
+          const sy = raycastSnapDown(sx, typeof sp.y === 'number' ? sp.y : 80);
+          state.worms.push({
+            id: `A${i}`,
+            name: namesA[i] || `TeamA-${i + 1}`,
+            team: 'A',
+            x: sx,
+            y: sy,
+            vx: 0,
+            vy: 0,
+            hp: 100,
+            maxHp: 100,
+            facing: 1,
+            onGround: true,
+            shieldSec: 0,
+            backflipSpin: 0,
+            color: '#00f0ff'
+          });
+        });
+
+        spawnsB.slice(0, 3).forEach((sp, i) => {
+          const sx = typeof sp.x === 'number' ? sp.x : 1380 + i * 180;
+          const sy = raycastSnapDown(sx, typeof sp.y === 'number' ? sp.y : 80);
+          state.worms.push({
+            id: `B${i}`,
+            name: namesB[i] || `TeamB-${i + 1}`,
+            team: 'B',
+            x: sx,
+            y: sy,
+            vx: 0,
+            vy: 0,
+            hp: 100,
+            maxHp: 100,
+            facing: -1,
+            onGround: true,
+            shieldSec: 0,
+            backflipSpin: 0,
+            color: '#ffb700'
+          });
+        });
+
+        state.duck.x = WORLD_W * 0.5;
+        state.duck.baseY = 240;
+        state.duck.y = 240;
+        state.duck.active = true;
+        state.duck.respawnTimer = 0;
+
+        updateAliveCounters();
+        setPhase('AIM');
+        updateTurnHeader();
+      }
+
+      function getActiveWorm() {
+        const teamWorms = state.worms.filter((w) => w.team === state.currentTeam && w.hp > 0);
+        if (teamWorms.length === 0) return null;
+        const idx = state.teamCursor[state.currentTeam] % teamWorms.length;
+        return teamWorms[idx];
+      }
+
+      function updateAliveCounters() {
+        const a = state.worms.filter((w) => w.team === 'A' && w.hp > 0).length;
+        const b = state.worms.filter((w) => w.team === 'B' && w.hp > 0).length;
+        teamAAliveEl.textContent = String(a);
+        teamBAliveEl.textContent = String(b);
+      }
+
+      function updateTurnHeader() {
+        const w = getActiveWorm();
+        const label = w ? `${w.name} (TEAM ${w.team})` : `TEAM ${state.currentTeam}`;
+        turnTeamBadge.textContent = label.toUpperCase();
+        turnTeamBadge.className =
+          state.currentTeam === 'A'
+            ? 'rounded-lg border border-cyan-400/40 bg-[#08090d] px-2.5 py-1 text-[11px] font-bold text-[#00f0ff] mono'
+            : 'rounded-lg border border-amber-400/40 bg-[#08090d] px-2.5 py-1 text-[11px] font-bold text-[#ffb700] mono';
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        phaseText.textContent = nextPhase;
+        if (nextPhase !== 'RETREAT') {
+          retreatBarWrap.classList.add('hidden');
+          phaseTimerText.textContent = '';
+        } else {
+          retreatBarWrap.classList.remove('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 11. WORM LOCOMOTION (SLOPE CLIMB <= 10PX, JUMP, BACKFLIP)
+      // =========================================================================
+      function walkWorm(worm, dir) {
+        if (!worm || worm.hp <= 0) return;
+        worm.facing = dir >= 0 ? 1 : -1;
+        const stepX = 4.2;
+        const targetX = Math.max(24, Math.min(WORLD_W - 24, worm.x + dir * stepX));
+
+        // Slope climb check up to 10px
+        for (let climb = 0; climb <= 10; climb++) {
+          const testY = worm.y - climb;
+          if (!isSolidPixel(targetX, testY) && !isSolidPixel(targetX, testY - 14)) {
+            worm.x = targetX;
+            worm.y = testY;
+            // Snap down gently if walking downhill
+            if (worm.onGround) {
+              for (let drop = 1; drop <= 8; drop++) {
+                if (isSolidPixel(worm.x, worm.y + drop)) {
+                  worm.y = worm.y + drop - 1;
+                  break;
+                }
+              }
+            }
+            return;
+          }
+        }
+      }
+
+      function jumpWorm(worm, isBackflip) {
+        if (!worm || worm.hp <= 0 || !worm.onGround) return;
+        playSfx('jump');
+        worm.onGround = false;
+        if (isBackflip) {
+          worm.vy = -12.5;
+          worm.vx = -worm.facing * 4.5;
+          worm.backflipSpin = Math.PI * 2;
+        } else {
+          worm.vy = -10.2;
+          worm.vx = worm.facing * 6.4;
+        }
+      }
+
+      // =========================================================================
+      // 12. BALLISTICS, WEAPONS & RETREAT TIME TRANSITIONS
+      // =========================================================================
+      function getEffectiveGravity() {
+        if (state.gravityMode === '9.8') return 0.52; // Scaled 9.8 terrestrial feel for 1920x1080
+        return state.mapGravity || 0.25;
+      }
+
+      function getActiveWeapon() {
+        return WEAPONS.find((w) => w.id === state.weaponId) || WEAPONS[0];
+      }
+
+      function fireActiveWeapon() {
+        if (!state.repoReady || state.phase !== 'AIM') return;
+        const worm = getActiveWorm();
+        if (!worm) return;
+
+        const weap = getActiveWeapon();
+        const rad = (state.thetaDeg * Math.PI) / 180;
+        const dirX = worm.facing >= 0 ? Math.cos(rad) : -Math.cos(rad);
+        const dirY = -Math.sin(rad);
+
+        playSfx('launch');
+
+        if (weap.type === 'melee') {
+          // Close-range PennywisER Mallet shockwave
+          const hitX = worm.x + worm.facing * 46;
+          const hitY = worm.y - 18;
+          detonateAt(hitX, hitY, weap);
+          beginRetreat(weap.retreatSec);
+          logLedger('MALLET_STRIKE', `${worm.name} swung ${weap.name} (${weap.retreatSec}s Retreat).`, 'gold');
+          return;
+        }
+
+        if (weap.type === 'rail') {
+          // Instant Rail Lance beam trace
+          let rx = worm.x + dirX * 26;
+          let ry = worm.y - 24 + dirY * 26;
+          for (let step = 0; step < 260; step++) {
+            rx += dirX * 8;
+            ry += dirY * 8;
+            if (state.duck.active && Math.hypot(rx - state.duck.x, ry - state.duck.y) <= state.duck.r + 12) {
+              triggerDuckShock();
+            }
+            if (isSolidPixel(rx, ry) || rx < 0 || rx > WORLD_W || ry > WORLD_H) {
+              detonateAt(rx, ry, weap);
+              break;
+            }
+            const hitW = state.worms.find((w) => w.hp > 0 && w.id !== worm.id && Math.hypot(rx - w.x, ry - (w.y - 18)) < 24);
+            if (hitW) {
+              detonateAt(rx, ry, weap);
+              break;
+            }
+          }
+          beginRetreat(weap.retreatSec);
+          logLedger('RAIL_LANCE', `${worm.name} fired Rail Lance at θ=${state.thetaDeg}°.`, 'cyan');
+          return;
+        }
+
+        // Ballistic, Timed 🥓 Bomb, EMP, or Cluster Duck-Shell
+        const speed = state.v0;
+        state.projectiles.push({
+          x: worm.x + dirX * 28,
+          y: worm.y - 24 + dirY * 28,
+          vx: dirX * speed,
+          vy: dirY * speed,
+          r: 8,
+          weapon: weap,
+          ownerId: worm.id,
+          fuseRemaining: weap.fuseSec || 0,
+          hitDuck: false,
+          isClusterChild: false,
+          trail: []
+        });
+
+        logLedger(
+          'LAUNCH_VECTOR',
+          `${worm.name} fired ${weap.name} | v₀=${state.v0.toFixed(1)}, θ=${state.thetaDeg}°, wₓ=${state.wx.toFixed(3)}`,
+          'cyan'
+        );
+
+        beginRetreat(weap.retreatSec);
+      }
+
+      function beginRetreat(seconds) {
+        state.retreatDuration = seconds;
+        state.retreatTimer = seconds;
+        setPhase('RETREAT');
+      }
+
+      function triggerDuckShock() {
+        state.duck.active = false;
+        state.duck.respawnTimer = 6.0;
+        state.volatility = Math.min(3.0, Number((state.volatility + 1.5).toFixed(2)));
+        volatilityText.textContent = `${state.volatility.toFixed(2)}x`;
+        playSfx('duck');
+        spawnParticles(state.duck.x, state.duck.y, '#ffb700', 28);
+        logLedger(
+          'SCROUGE_DUCK_SHOCK',
+          `Scrouge Inflation Duck struck! Market Volatility surged to ${state.volatility.toFixed(2)}x.`,
+          'gold'
+        );
+      }
+
+      function detonateAt(x, y, weap) {
+        playSfx('boom');
+        const radius = weap.blastR * (1 + (state.volatility - 1) * 0.35);
+        const maxDmg = Math.round(weap.baseDmg * state.volatility);
+
+        carveCrater(x, y, radius);
+        state.explosions.push({ x, y, r: 8, maxR: radius, color: weap.color, alpha: 0.95 });
+        spawnParticles(x, y, weap.color, 24);
+
+        // Apply blast damage + knockback to worms
+        state.worms.forEach((w) => {
+          if (w.hp <= 0) return;
+          const dist = Math.hypot(w.x - x, w.y - 18 - y);
+          if (dist <= radius + 24) {
+            if (w.shieldSec > 0) {
+              logLedger('BABYLON4_BLOCK', `${w.name}'s BabylonFour Shield nullified explosion damage!`, 'cyan');
+            } else {
+              const falloff = Math.max(0.25, 1 - dist / (radius + 28));
+              const dmg = Math.round(maxDmg * falloff);
+              w.hp = Math.max(0, w.hp - dmg);
+              const ang = Math.atan2(w.y - 18 - y, w.x - x);
+              w.vx += Math.cos(ang) * 9 * falloff;
+              w.vy += Math.sin(ang) * 9 * falloff - 4;
+              w.onGround = false;
+              logLedger('IMPACT_DMG', `${w.name} took ${dmg} DMG (${w.hp} HP left).`, 'gold');
+            }
+          }
+        });
+
+        // Cluster Duck-Shell splits into 3 mini duck bomblets
+        if (weap.type === 'cluster') {
+          const childWeap = { ...weap, type: 'ballistic', baseDmg: 16, blastR: 38 };
+          for (let i = -1; i <= 1; i++) {
+            state.projectiles.push({
+              x,
+              y: y - 12,
+              vx: i * 5.5 + (Math.random() - 0.5) * 2,
+              vy: -9 - Math.random() * 3,
+              r: 6,
+              weapon: childWeap,
+              ownerId: null,
+              fuseRemaining: 0,
+              hitDuck: true,
+              isClusterChild: true,
+              trail: []
+            });
+          }
+        }
+
+        updateAliveCounters();
+      }
+
+      function advanceTurn() {
+        const aliveA = state.worms.filter((w) => w.team === 'A' && w.hp > 0);
+        const aliveB = state.worms.filter((w) => w.team === 'B' && w.hp > 0);
+
+        if (aliveA.length === 0 || aliveB.length === 0) {
+          setPhase('MATCH_OVER');
+          matchOverlay.classList.remove('hidden');
+          if (aliveA.length > 0) {
+            matchWinnerTitle.textContent = 'TEAM A VICTORY';
+            matchWinnerDesc.textContent = 'Team A holds the live repo arena.';
+          } else if (aliveB.length > 0) {
+            matchWinnerTitle.textContent = 'TEAM B VICTORY';
+            matchWinnerDesc.textContent = 'Team B holds the live repo arena.';
+          } else {
+            matchWinnerTitle.textContent = 'MUTUAL ANNIHILATION';
+            matchWinnerDesc.textContent = 'All worms neutralized.';
+          }
+          return;
+        }
+
+        state.teamCursor[state.currentTeam] += 1;
+        state.currentTeam = state.currentTeam === 'A' ? 'B' : 'A';
+        state.aiThinking = false;
+        setPhase('AIM');
+        updateTurnHeader();
+
+        // Trigger AI turn if VS AI and Team B
+        if (state.mode === 'AI' && state.currentTeam === 'B') {
+          state.aiThinking = true;
+          setTimeout(runAiTurn, 900);
+        }
+      }
+
+      function runAiTurn() {
+        if (!state.repoReady || state.phase !== 'AIM' || state.currentTeam !== 'B') return;
+        const aiWorm = getActiveWorm();
+        const targets = state.worms.filter((w) => w.team === 'A' && w.hp > 0);
+        if (!aiWorm || targets.length === 0) return;
+
+        const target = targets[Math.floor(Math.random() * targets.length)];
+        const dx = target.x - aiWorm.x;
+        aiWorm.facing = dx >= 0 ? 1 : -1;
+
+        const dist = Math.abs(dx);
+        state.thetaDeg = Math.round(35 + Math.random() * 25);
+        state.v0 = Math.max(10, Math.min(30, Number((dist / 42 + 6).toFixed(1))));
+        thetaSlider.value = String(state.thetaDeg);
+        v0Slider.value = String(state.v0);
+        thetaText.textContent = `${state.thetaDeg}°`;
+        v0Text.textContent = state.v0.toFixed(1);
+
+        state.weaponId = Math.random() < 0.35 ? 'cluster_duck' : 'mortar';
+        renderWeaponButtons();
+        fireActiveWeapon();
+      }
+
+      function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const spd = 2 + Math.random() * 6;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2,
+            life: 1.0,
+            decay: 0.02 + Math.random() * 0.025,
+            color,
+            size: 3 + Math.random() * 4
+          });
+        }
+      }
+
+      // =========================================================================
+      // 13. MAIN SIMULATION & RENDER LOOP (60 FPS)
+      // =========================================================================
+      function update(dt) {
+        state.simTime += dt;
+        raedonClock.textContent = `0.750 Hz // T+${state.simTime.toFixed(1)}s`;
+
+        if (!state.repoReady) return;
+
+        const activeWorm = getActiveWorm();
+        if (activeWorm && (state.phase === 'AIM' || state.phase === 'RETREAT')) {
+          if (state.keys.left) walkWorm(activeWorm, -1);
+          if (state.keys.right) walkWorm(activeWorm, 1);
+        }
+
+        // Scrouge Inflation Duck sub-hertz RÆdon oscillation
+        state.duck.phase += dt * 1.9;
+        state.duck.y = state.duck.baseY + Math.sin(state.duck.phase) * 34;
+        if (!state.duck.active) {
+          state.duck.respawnTimer -= dt;
+          if (state.duck.respawnTimer <= 0) state.duck.active = true;
+        }
+
+        // Update Worms (gravity, shields, special zones, water hazard)
+        const g = getEffectiveGravity();
+        state.worms.forEach((w) => {
+          if (w.hp <= 0) return;
+          if (w.shieldSec > 0) w.shieldSec = Math.max(0, w.shieldSec - dt);
+
+          // Special zones (conveyor)
+          for (const z of state.specialZones) {
+            if (z.type === 'conveyor' && w.x >= z.x && w.x <= z.x + z.w && w.y >= z.y && w.y <= z.y + z.h) {
+              w.x += (z.speed || 1.5);
+            }
+          }
+
+          if (!w.onGround || !isSolidPixel(w.x, w.y + 2)) {
+            w.onGround = false;
+            w.vy += g * 1.4;
+            const nextX = Math.max(20, Math.min(WORLD_W - 20, w.x + w.vx));
+            const nextY = w.y + w.vy;
+
+            if (!isSolidPixel(nextX, w.y - 10)) {
+              w.x = nextX;
+            } else {
+              w.vx *= -0.3;
+            }
+
+            if (w.vy >= 0 && isSolidPixel(w.x, nextY)) {
+              w.y = raycastSnapDown(w.x, Math.max(10, w.y - 16));
+              w.vx = 0;
+              w.vy = 0;
+              w.onGround = true;
+              w.backflipSpin = 0;
+            } else {
+              w.y = nextY;
+            }
+
+            if (w.backflipSpin > 0) {
+              w.backflipSpin = Math.max(0, w.backflipSpin - dt * 10);
+            }
+          }
+
+          // Water / out-of-bounds hazard
+          if (w.y >= state.waterY || w.y > WORLD_H + 40) {
+            w.hp = 0;
+            spawnParticles(w.x, Math.min(WORLD_H - 10, state.waterY), '#00f0ff', 20);
+            logLedger('HAZARD_ELIM', `${w.name} fell into sector hazard!`, 'red');
+            updateAliveCounters();
+          }
+        });
+
+        // Update Projectiles
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+          const p = state.projectiles[i];
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 26) p.trail.shift();
+
+          // Wind + special wind_corridor / knossos_portal zones
+          let localWind = state.wx;
+          for (const z of state.specialZones) {
+            if (p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h) {
+              if (z.type === 'wind_corridor') localWind *= z.multiplier || 2.0;
+              if (z.type === 'knossos_portal' && z.targetX && z.targetY && !p.warped) {
+                p.x = z.targetX;
+                p.y = z.targetY;
+                p.warped = true;
+                logLedger('KNOSSOS_WARP', 'Projectile warped through Knossos Portal!', 'cyan');
+              }
+            }
+          }
+
+          p.vx += localWind;
+          p.vy += g;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          // Closed ceiling deflection
+          if (!state.openCeiling && p.y <= 4) {
+            p.y = 6;
+            p.vy = Math.abs(p.vy) * 0.7;
+          }
+
+          // Scrouge Duck intersection
+          if (state.duck.active && !p.hitDuck) {
+            if (Math.hypot(p.x - state.duck.x, p.y - state.duck.y) <= p.r + state.duck.r + 10) {
+              p.hitDuck = true;
+              triggerDuckShock();
+            }
+          }
+
+          // Timed 🥓 Bomb fuse
+          if (p.weapon.type === 'timed') {
+            p.fuseRemaining -= dt;
+            if (isSolidPixel(p.x, p.y)) {
+              p.vx *= 0.55;
+              p.vy = -Math.abs(p.vy) * 0.45;
+              p.y -= 4;
+            }
+            if (p.fuseRemaining <= 0) {
+              detonateAt(p.x, p.y, p.weapon);
+              state.projectiles.splice(i, 1);
+              continue;
+            }
+          } else {
+            const hitWorm = state.worms.some(
+              (w) => w.hp > 0 && w.id !== p.ownerId && Math.hypot(p.x - w.x, p.y - (w.y - 18)) <= p.r + 20
+            );
+            if (hitWorm || isSolidPixel(p.x, p.y)) {
+              detonateAt(p.x, p.y, p.weapon);
+              state.projectiles.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (p.x < -80 || p.x > WORLD_W + 80 || p.y > WORLD_H + 80) {
+            state.projectiles.splice(i, 1);
+          }
+        }
+
+        // Explosions & Particles
+        for (let i = state.explosions.length - 1; i >= 0; i--) {
+          const ex = state.explosions[i];
+          ex.r += (ex.maxR - ex.r) * 0.25 + 4;
+          ex.alpha -= 0.045;
+          if (ex.alpha <= 0) state.explosions.splice(i, 1);
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.14;
+          pt.life -= pt.decay;
+          if (pt.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+      }
+
+      // Retreat countdown: RETREAT -> RESOLVING -> advanceTurn()
+      if (state.phase === 'RETREAT') {
+        state.retreatTimer = Math.max(0, state.retreatTimer - dt);
+        const rPct = state.retreatDuration > 0 ? (state.retreatTimer / state.retreatDuration) * 100 : 0;
+        retreatProgressFill.style.width = rPct + '%';
+        retreatSecondsLabel.textContent = state.retreatTimer.toFixed(1) + 's';
+        phaseTimerText.textContent = state.retreatTimer.toFixed(1) + 's';
+        if (state.retreatTimer <= 0) {
+          setPhase('RESOLVING');
+          advanceTurn();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 14. RENDER PIPELINE — Live Repo Layers + Destructible Terrain + HUD
+    // Hand-spliced to match sections 1-12: state.loadedAssets store,
+    // terrainCanvas offscreen layer, state.duck / state.worms / state.projectiles.
+    // Every image drawn here is a repo file loaded with crossOrigin='anonymous'
+    // by loadMapById() in section 8. No procedural art is substituted.
+    // =========================================================================
+    function render() {
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#08090d';
+      ctx.fillRect(0, 0, W, H);
+
+      const la = state.loadedAssets;
+
+      // Repo background layers: studio override wins, else the map's own layers.
+      if (la.bgOverride && la.bgOverride.img && la.bgOverride.img.complete && la.bgOverride.img.naturalWidth) {
+        ctx.drawImage(la.bgOverride.img, 0, 0, W, H);
+      } else if (Array.isArray(la.backgrounds)) {
+        for (const bg of la.backgrounds) {
+          if (bg.img && bg.img.complete && bg.img.naturalWidth) {
+            ctx.save();
+            ctx.globalAlpha = bg.opacity ?? 1;
+            ctx.drawImage(bg.img, 0, 0, W, H);
+            ctx.restore();
+          }
+        }
+      }
+
+      // Destructible bitmap terrain (terrain.png drawn onto terrainCanvas).
+      if (terrainCanvas) {
+        ctx.drawImage(terrainCanvas, 0, 0, W, H);
+      }
+
+      // Scrouge Inflation Duck (RÆdon pulse oscillator).
+      if (state.duck && state.duck.active) {
+        ctx.save();
+        ctx.translate(state.duck.x, state.duck.y);
+        ctx.fillStyle = '#ffb700';
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, state.duck.r || 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#08090d';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`x${(state.volatility || 1).toFixed(1)}`, 0, 4);
+        ctx.restore();
+      }
+
+      // Worms.
+      for (const w of state.worms) {
+        if (w.hp <= 0) continue;
+        ctx.save();
+        ctx.fillStyle = w.color || (w.team === 'A' ? '#00f0ff' : '#ffb700');
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(w.x - 10, w.y - 22, 20, 22, 6);
+        else ctx.rect(w.x - 10, w.y - 22, 20, 22);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${w.name || w.team} ${Math.max(0, Math.ceil(w.hp))}`, w.x, w.y - 28);
+        ctx.restore();
+      }
+
+      // Active-worm aim vector preview (thetaDeg / v0, same math as fireActiveWeapon).
+      if (state.phase === 'AIM') {
+        const aw = getActiveWorm();
+        if (aw) {
+          const rad = (state.thetaDeg * Math.PI) / 180;
+          const dirX = aw.facing >= 0 ? Math.cos(rad) : -Math.cos(rad);
+          const dirY = -Math.sin(rad);
+          const len = state.v0 * 9;
+          ctx.save();
+          ctx.strokeStyle = '#00f0ff';
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(aw.x, aw.y - 24);
+          ctx.lineTo(aw.x + dirX * len, aw.y - 24 + dirY * len);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Projectiles.
+      for (const p of state.projectiles) {
+        ctx.save();
+        ctx.fillStyle = '#ffb700';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r || 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Particles.
+      for (const pt of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
+        ctx.fillStyle = pt.color || '#ffb700';
+        ctx.fillRect(pt.x - 2, pt.y - 2, pt.size || 4, pt.size || 4);
+        ctx.restore();
+      }
+
+      // Optional non-colliding foreground overlay (fg-overlay.png).
+      if (la.foregroundOverlay && la.foregroundOverlay.img && la.foregroundOverlay.img.complete && la.foregroundOverlay.img.naturalWidth) {
+        ctx.drawImage(la.foregroundOverlay.img, 0, 0, W, H);
+      }
+
+      // Hazard water / plasma strip.
+      const waterY = state.waterY ?? (H - 60);
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.22)';
+      ctx.fillRect(0, waterY, W, H - waterY);
+
+      // Beige Bag camouflage overlay.
+      if (state.beigeBagGhost) {
+        ctx.fillStyle = 'rgba(196, 178, 146, 0.16)';
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    let _lastTs = 0;
+    function gameLoop(ts) {
+      const dt = Math.min(0.05, ((ts - _lastTs) / 1000) || 0.016);
+      _lastTs = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // --- Helpers the truncated file calls but never defined -------------------
+    function updateWindUI() {
+      const s = (state.wx >= 0 ? '+' : '') + state.wx.toFixed(3);
+      wxText.textContent = s;
+      windHudBadge.textContent = 'WIND: ' + s;
+    }
+
+    function renderWeaponButtons() {
+      weaponGroup.innerHTML = '';
+      WEAPONS.forEach((wpn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${wpn.icon} ${wpn.name}`;
+        b.className =
+          'btn-vt rounded-lg border px-2.5 py-1.5 text-xs font-bold mono cursor-pointer ' +
+          (wpn.id === state.weaponId
+            ? 'border-[#00f0ff] bg-[#00f0ff]/20 text-[#00f0ff]'
+            : 'border-slate-600/60 bg-slate-800/40 text-slate-200 hover:border-[#00f0ff]/60');
+        b.addEventListener('click', () => {
+          state.weaponId = wpn.id;
+          renderWeaponButtons();
+        });
+        weaponGroup.appendChild(b);
+      });
+    }
+
+    function updateAimFromPointer(e) {
+      const w = getActiveWorm();
+      if (!w || state.phase !== 'AIM') return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = ((e.clientX - rect.left) / rect.width) * WORLD_W;
+      const my = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+      const dx = mx - w.x;
+      const dy = (w.y - 24) - my;
+      const ang = Math.atan2(dy, Math.abs(dx));
+      state.thetaDeg = Math.max(5, Math.min(85, Math.round((ang * 180) / Math.PI)));
+      w.facing = dx >= 0 ? 1 : -1;
+      const dist = Math.hypot(dx, dy);
+      state.v0 = Math.max(6, Math.min(34, Number((dist / 42 + 6).toFixed(1))));
+      thetaSlider.value = String(state.thetaDeg);
+      v0Slider.value = String(state.v0);
+      thetaText.textContent = `${state.thetaDeg}°`;
+      v0Text.textContent = state.v0.toFixed(1);
+    }
+
+    // --- UI wiring (the truncated file has the buttons, no listeners) ---------
+    function wireUiControls() {
+      mapSelect.addEventListener('change', (e) => { loadMapById(e.target.value); });
+      bgOptionSelect.addEventListener('change', (e) => { applyBackgroundOverride(e.target.value); });
+      reloadMapBtn.addEventListener('click', () => { if (state.activeMapEntry) loadMapById(state.activeMapEntry.id); });
+      retryRepoBtn.addEventListener('click', () => { bootFromLiveRepo(); });
+      fireBtn.addEventListener('click', () => { fireActiveWeapon(); });
+
+      const holdBtn = (el, key) => {
+        const on = (e) => { e.preventDefault(); state.keys[key] = true; };
+        const off = (e) => { e.preventDefault(); state.keys[key] = false; };
+        el.addEventListener('pointerdown', on);
+        el.addEventListener('pointerup', off);
+        el.addEventListener('pointerleave', off);
+        el.addEventListener('pointercancel', off);
+      };
+      holdBtn(btnLeft, 'left');
+      holdBtn(btnRight, 'right');
+
+      btnJump.addEventListener('click', () => { const w = getActiveWorm(); if (w) jumpWorm(w, false); });
+      btnBackflip.addEventListener('click', () => { const w = getActiveWorm(); if (w) jumpWorm(w, true); });
+      endRetreatEarlyBtn.addEventListener('click', () => { if (state.phase === 'RETREAT') state.retreatTimer = 0; });
+
+      beigeBagBtn.addEventListener('click', () => {
+        state.beigeBagGhost = !state.beigeBagGhost;
+        beigeBagText.textContent = state.beigeBagGhost ? 'GHOST' : 'SOLID';
+      });
+
+      nextTurnBtn.addEventListener('click', () => {
+        if (state.phase === 'AIM' || state.phase === 'RESOLVING') advanceTurn();
+      });
+      playAgainBtn.addEventListener('click', () => { location.reload(); });
+      clearLedgerBtn.addEventListener('click', () => { ledgerEntries.innerHTML = ''; });
+
+      sfxToggleBtn.addEventListener('click', () => {
+        state.sfxEnabled = !state.sfxEnabled;
+        sfxText.textContent = state.sfxEnabled ? 'ON' : 'OFF';
+      });
+      toggleTelemetryBtn.addEventListener('click', () => { telemetryBody.classList.toggle('hidden'); });
+      gravityToggleBtn.addEventListener('click', () => {
+        state.gravityMode = state.gravityMode === '0.25' ? '9.8' : state.gravityMode === '9.8' ? 'map' : '0.25';
+        gravityValText.textContent = getEffectiveGravity().toFixed(2);
+      });
+      modeToggleBtn.addEventListener('click', () => {
+        state.mode = state.mode === 'AI' ? '2P' : 'AI';
+        modeText.textContent = state.mode === 'AI' ? 'VS AI' : '2P LOCAL';
+      });
+      shieldBtn.addEventListener('click', () => {
+        const w = getActiveWorm();
+        if (!w || state.phase !== 'AIM') return;
+        w.shieldSec = 8;
+        logLedger('BABYLON4_SHIELD', `${w.name} raised the BabylonFour Shield (8s).`, 'cyan');
+      });
+      healBtn.addEventListener('click', () => {
+        const w = getActiveWorm();
+        if (!w || state.phase !== 'AIM') return;
+        w.hp = Math.min(w.maxHp, w.hp + 25);
+        updateAliveCounters();
+        logLedger('FIELD_MEDIC', `${w.name} healed +25 HP (${w.hp}/${w.maxHp}).`, 'emerald');
+      });
+
+      thetaSlider.addEventListener('input', (e) => {
+        state.thetaDeg = Number(e.target.value);
+        thetaText.textContent = `${state.thetaDeg}°`;
+      });
+      v0Slider.addEventListener('input', (e) => {
+        state.v0 = Number(e.target.value);
+        v0Text.textContent = state.v0.toFixed(1);
+      });
+      wxSlider.addEventListener('input', (e) => {
+        state.wx = Number(e.target.value);
+        updateWindUI();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { state.keys.left = true; e.preventDefault(); }
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { state.keys.right = true; e.preventDefault(); }
+        if (e.key === ' ' && state.phase === 'AIM') { e.preventDefault(); fireActiveWeapon(); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+      });
+
+      // Drag-aim on the canvas: drag sets theta/v0, release fires.
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'AIM') return;
+        state.dragAim.active = true;
+        updateAimFromPointer(e);
+      });
+      canvas.addEventListener('pointermove', (e) => { if (state.dragAim.active) updateAimFromPointer(e); });
+      canvas.addEventListener('pointerup', (e) => {
+        if (!state.dragAim.active) return;
+        state.dragAim.active = false;
+        updateAimFromPointer(e);
+        fireActiveWeapon();
+      });
+      canvas.addEventListener('pointerleave', () => { state.dragAim.active = false; });
+    }
+
+    // --- Boot: wire controls, draw weapon buttons, load the live repo manifest
+    // (14 maps, Obsidian Ridge first), then start the 60fps loop. -------------
+    renderWeaponButtons();
+    wireUiControls();
+    updateWindUI();
+    bootFromLiveRepo()
+      .then(() => { requestAnimationFrame(gameLoop); })
+      .catch((err) => {
+        console.error('Boot failed:', err);
+        if (typeof logLedger === 'function') logLedger('BOOT ERROR: ' + err.message, 'red');
+        requestAnimationFrame(gameLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
