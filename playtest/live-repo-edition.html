@@ -577,6 +577,16 @@
         teamCursor: { A: 0, B: 0 },
         aiThinking: false,
 
+        // Camera lock-on: from the attacker to the affected terrain.
+        // AIM/RETREAT: zoom in on the active worm. A live shot: track the
+        // projectile. After a blast: hold on the impact site (the terrain
+        // it affected) for a beat, then ease back. BOOT/otherwise: full view.
+        cam: {
+          x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1,
+          tx: WORLD_W / 2, ty: WORLD_H / 2, tzoom: 1,
+          impactX: 0, impactY: 0, impactUntil: 0
+        },
+
         worms: [],
         projectiles: [],
         explosions: [],
@@ -1850,6 +1860,12 @@
         state.shotPower = 1;
 
         carveCrater(x, y, radius);
+        // Camera lock-on: hold on the blast site — the terrain this shot affected.
+        if (state.cam) {
+          state.cam.impactX = x; state.cam.impactY = y;
+          state.cam.impactUntil = state.simTime + 1.4;
+          logLedger('CAM_LOCK', `Camera locked on blast site (${Math.round(x)}, ${Math.round(y)}) — affected terrain in frame.`, 'cyan');
+        }
         state.explosions.push({ x, y, r: 8, maxR: radius, color: weap.color, alpha: 0.95 });
         spawnParticles(x, y, weap.color, 24);
 
@@ -2007,8 +2023,38 @@
       // =========================================================================
       // 13. MAIN SIMULATION & RENDER LOOP (60 FPS)
       // =========================================================================
+      // --- Camera lock-on: attacker -> shot -> affected terrain --------------
+      function updateCamera(dt) {
+        const cam = state.cam;
+        if (!cam) return;
+        let tx = WORLD_W / 2, ty = WORLD_H / 2, tzoom = 1;
+        if (state.repoReady) {
+          if (state.simTime < cam.impactUntil) {
+            // Hold on the blast site — the terrain the shot just affected.
+            tx = cam.impactX; ty = cam.impactY; tzoom = 1.8;
+          } else if (state.projectiles.length > 0) {
+            // Track the live shot from the attacker toward the impact point.
+            const p = state.projectiles[0];
+            tx = p.x; ty = p.y; tzoom = 1.6;
+          } else if ((state.phase === 'AIM' || state.phase === 'RETREAT')) {
+            const aw = getActiveWorm();
+            if (aw) { tx = aw.x; ty = aw.y - 24; tzoom = 1.6; }
+          }
+        }
+        // Clamp the target so the view never leaves the battlefield.
+        const viewW = WORLD_W / tzoom, viewH = WORLD_H / tzoom;
+        tx = viewW >= WORLD_W ? WORLD_W / 2 : Math.max(viewW / 2, Math.min(WORLD_W - viewW / 2, tx));
+        ty = viewH >= WORLD_H ? WORLD_H / 2 : Math.max(viewH / 2, Math.min(WORLD_H - viewH / 2, ty));
+        cam.tx = tx; cam.ty = ty; cam.tzoom = tzoom;
+        const k = Math.min(1, dt * 5);
+        cam.x += (tx - cam.x) * k;
+        cam.y += (ty - cam.y) * k;
+        cam.zoom += (tzoom - cam.zoom) * Math.min(1, dt * 4);
+      }
+
       function update(dt) {
         state.simTime += dt;
+        updateCamera(dt);
         raedonClock.textContent = `0.750 Hz // T+${state.simTime.toFixed(1)}s`;
 
         if (!state.repoReady) return;
@@ -2226,6 +2272,16 @@
 
       const la = state.loadedAssets;
 
+      // Camera lock-on transform: the whole battlefield (backgrounds,
+      // terrain, worms, shots, particles) is drawn through the camera,
+      // so the view zooms to the active worm, tracks a live shot, and
+      // holds on the terrain a blast just affected.
+      const cam = state.cam || { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1 };
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
       // Repo background layers: studio override wins, else the map's own layers.
       // A map with noBackground: true IS the battlefield — no backdrop image
       // is drawn over or behind it (Sands of Moadib: the ship hull is the
@@ -2398,6 +2454,7 @@
         ctx.fillStyle = 'rgba(196, 178, 146, 0.16)';
         ctx.fillRect(0, 0, W, H);
       }
+      ctx.restore(); // end camera transform
     }
 
     let _lastTs = 0;
@@ -2467,8 +2524,10 @@
       const w = getActiveWorm();
       if (!w || state.phase !== 'AIM') return;
       const rect = canvas.getBoundingClientRect();
-      const mx = ((e.clientX - rect.left) / rect.width) * WORLD_W;
-      const my = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+      // Invert the camera transform: screen point -> world point.
+      const cam = state.cam || { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1 };
+      const mx = cam.x + (((e.clientX - rect.left) / rect.width) * WORLD_W - WORLD_W / 2) / cam.zoom;
+      const my = cam.y + (((e.clientY - rect.top) / rect.height) * WORLD_H - WORLD_H / 2) / cam.zoom;
       const dx = mx - w.x;
       const dy = (w.y - 24) - my;
       const ang = Math.atan2(dy, Math.abs(dx));
