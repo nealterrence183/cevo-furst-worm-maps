@@ -39,7 +39,11 @@
 
     .canvas-shell {
       position: relative;
-      width: 100%;
+      /* Fit the field to the screen, not just the width: on a short
+         landscape phone the 16:9 field at full width would be taller
+         than the viewport, so cap the width by the viewport height. */
+      width: min(100%, 177.78vh);
+      margin-inline: auto;
       aspect-ratio: 16 / 9;
       background-color: #05060a;
       border: 1px solid rgba(0, 240, 255, 0.3);
@@ -3003,7 +3007,13 @@
           const shell = document.getElementById('canvasShell');
           if (!shell) return;
           if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-          else shell.requestFullscreen().catch(() => {});
+          // Some in-app browsers don't offer fullscreen at all — say so
+          // plainly instead of failing silently, and point at the rotate.
+          else shell.requestFullscreen().catch(() => {
+            logLedger('FULLSCREEN_UNAVAILABLE', 'Fullscreen is not available in this browser — rotate your phone for the biggest field.', 'cyan');
+            fullscreenBtn.textContent = '⛶ ROTATE FOR FULL VIEW';
+            setTimeout(() => { fullscreenBtn.textContent = '⛶ FULLSCREEN'; }, 4000);
+          });
         });
         document.addEventListener('fullscreenchange', () => {
           fullscreenBtn.textContent = document.fullscreenElement ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
@@ -3022,6 +3032,9 @@
       }
       window.addEventListener('resize', updateOrientation);
       window.addEventListener('orientationchange', updateOrientation);
+      if (window.screen && window.screen.orientation) {
+        window.screen.orientation.addEventListener('change', updateOrientation);
+      }
       updateOrientation();
       modeToggleBtn.addEventListener('click', () => {
         state.mode = state.mode === 'AI' ? '2P' : state.mode === '2P' ? 'OBSERVER' : 'AI';
