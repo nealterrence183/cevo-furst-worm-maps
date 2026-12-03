@@ -291,7 +291,10 @@
               WALK [D] ▶
             </button>
             <button id="btnJump" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-[#ffb700] px-3 py-2 text-[#ffb700] cursor-pointer">
-              ▲ JUMP [W/SPACE]
+              ▲ JUMP [W]
+            </button>
+            <button id="btnTeleport" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400 px-3 py-2 text-cyan-300 cursor-pointer">
+              ✦ TELEPORT [T]
             </button>
             <button id="btnBackflip" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400 px-3 py-2 text-cyan-300 cursor-pointer">
               ↻ BACKFLIP [SHIFT]
@@ -680,6 +683,7 @@
         scooch: 'worm-scooch.mp3',
         squelch: 'worm-squelch.mp3',
         jump: 'worm-jump.mp3',
+        teleport: 'teleport.mp3',
         'bore-grind': 'worm-bore-grind.mp3',
         blink: 'worm-blink.mp3',
         'fire-whoosh': 'worm-fire-whoosh.mp3',
@@ -706,13 +710,14 @@
           }
         } catch (_) {}
       }
-      function playGameAudio(name) {
+      function playGameAudio(name, vol) {
         if (!state.sfxEnabled) return;
         try {
           initGameAudio();
           if (gameAudio[name + ':missing']) return;
           const a = gameAudio[name];
           if (!a) return;
+          a.volume = vol ?? 1;
           a.currentTime = 0;
           const p = a.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -736,7 +741,11 @@
         // Wig swaps: Lawanda and i2-D2 wear each other's wigs when they're
         // not in their own. Same specials as their base skin.
         'slim-wig': { name: 'Slim Wig', special: 'Scooch', aggression: 0.55, accuracy: 0.6, power: 0.9, speed: 1.4, defenseTaken: 0.9, turnSound: null, specialChance: 0 },
-        dome: { name: 'Dome', special: 'Backwards Beep', aggression: 0.35, accuracy: 0.9, power: 0.95, speed: 0.9, defenseTaken: 0.85, turnSound: 'i2-d2-beep', specialChance: 1 }
+        dome: { name: 'Dome', special: 'Backwards Beep', aggression: 0.35, accuracy: 0.9, power: 0.95, speed: 0.9, defenseTaken: 0.85, turnSound: 'i2-d2-beep', specialChance: 1 },
+        // More repo faces: the Raiden Prime portrait + two more BlahWanda lace-fronts.
+        'raiden-prime': { name: 'Raiden Prime', special: 'Thunder Jah', aggression: 0.9, accuracy: 0.75, power: 1.3, speed: 1.0, defenseTaken: 0.9, turnSound: null, specialChance: 0.35 },
+        'blahwanda-bob': { name: 'BlahWanda Bob', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 },
+        'blahwanda-long': { name: 'BlahWanda Long', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 }
       };
       function skinProfile(worm) {
         return SKIN_PROFILES[(worm && worm.skin) || 'regular'] || SKIN_PROFILES.regular;
@@ -752,8 +761,52 @@
         blahwanda: 'media-generation-blahwanda-lacefront-black-long-0-d3eae7d3-21d9-4919-96f1-b99ca325b662.webp',
         'max-painery': 'media-generation-max-painery-worm-0-4f1a81bf-3cea-440c-b5e7-e4b533eb8e71.webp',
         'slim-wig': 'media-generation-slim-worm-blonde-wig-0-0704f447-54d0-4df1-8388-293a36a2bf5c.webp',
-        dome: 'media-generation-i2-d2-dome-worm-0-bd16461e-4d67-4984-a791-130dc897fe5f.webp'
+        dome: 'media-generation-i2-d2-dome-worm-0-bd16461e-4d67-4984-a791-130dc897fe5f.webp',
+        'raiden-prime': 'media-generation-raiden-skin-0-9e6da5eb-d291-4d6d-82a1-aa4dbe575d5f.webp',
+        'blahwanda-bob': 'media-generation-blahwanda-lacefront-bob-0-28babe2e-b956-4f59-96f5-8e3b69262844.webp',
+        'blahwanda-long': 'media-generation-blahwanda-lacefront-long-0-9cc71ba7-b90d-4b2c-bd8f-4f7d33b5010d.webp'
       };
+      // Flip-book frames: each crawl image is a two-panel sheet (Fig I idle,
+      // Fig II scooching). While the worm moves, show the right panel — the
+      // centre crop keeps the revolver out of frame in both panels.
+      const SKIN_FRAMES = {
+        slim: { crawl: 'media-generation-slim-worm-crawl-0-7bcde41c-b5f4-49bc-88b1-358443b7c403.webp', panel: 'right' },
+        'moadib-mouse': { crawl: 'media-generation-moadib-mouse-crawl-0-78770cf3-9286-4bb7-ab7c-a8da0d67014b.webp', panel: 'right' }
+      };
+      const CORNY_TOOL_FILE = 'corny-relief-tool-cutout.webp';
+      let cornyToolImg = null;
+      function toolImage() {
+        if (!cornyToolImg) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.src = GAME_AUDIO_BASE + CORNY_TOOL_FILE;
+          cornyToolImg = img;
+        }
+        return cornyToolImg.complete && cornyToolImg.naturalWidth ? cornyToolImg : null;
+      }
+      // The frame a worm shows right now: its crawl panel while moving,
+      // its idle picture while still. Returns a source rect + image.
+      function skinFrame(worm) {
+        const img = skinImage(worm);
+        if (!img) return null;
+        const moving = !worm.onGround || (worm.scoochTimer || 0) < 0.3;
+        const fr = SKIN_FRAMES[(worm && worm.skin) || 'regular'];
+        if (moving && fr && fr.crawl) {
+          if (!SKIN_IMAGE_CACHE[fr.crawl]) {
+            const cimg = new Image();
+            cimg.crossOrigin = 'anonymous';
+            cimg.src = GAME_AUDIO_BASE + fr.crawl;
+            SKIN_IMAGE_CACHE[fr.crawl] = cimg;
+          }
+          const cimg = SKIN_IMAGE_CACHE[fr.crawl];
+          if (cimg.complete && cimg.naturalWidth) {
+            const iw = cimg.naturalWidth, ih = cimg.naturalHeight;
+            const sx = fr.panel === 'right' ? iw / 2 : 0;
+            return { img: cimg, sx, sy: 0, sw: iw / 2, sh: ih };
+          }
+        }
+        return { img, sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight };
+      }
       const SKIN_IMAGE_CACHE = {};
       function skinImage(worm) {
         const file = SKIN_IMAGES[(worm && worm.skin) || 'regular'];
@@ -1678,7 +1731,33 @@
         worm.vy = -2.6;
         worm.vx = dir * 2.0;
         worm.onGround = false;
-        playGameAudio(worm.skin === 'moadib-mouse' ? 'mouse-scurry' : 'scooch');
+        // Soft noise per scooch — a quiet shuffle, not a stomp.
+        playGameAudio(worm.skin === 'moadib-mouse' ? 'mouse-scurry' : 'scooch', 0.3);
+      }
+
+      // Teleport: blink the worm to a vantage point — the navigation tool
+      // for angles a walk can't reach. Snaps to the ground at the target x.
+      function teleportWorm(worm, tx) {
+        if (!worm || worm.hp <= 0) return false;
+        const gx = Math.max(30, Math.min(WORLD_W - 30, tx));
+        const gy = groundYAt(gx);
+        if (gy >= WORLD_H - 10) return false;
+        spawnParticles(worm.x, worm.y - 15, '#00f0ff', 16);
+        worm.x = gx; worm.y = gy; worm.vx = 0; worm.vy = 0; worm.onGround = true;
+        spawnParticles(worm.x, worm.y - 15, '#00f0ff', 16);
+        playGameAudio('teleport');
+        logLedger('TELEPORT', `${worm.name} teleports to the ridge at (${Math.round(gx)}, ${Math.round(gy)})!`, 'cyan');
+        return true;
+      }
+
+      // Teleport to the aim point: 260px along the aim direction, snapped
+      // to the ground — the hop to a vantage point a walk can't reach.
+      function teleportAim() {
+        const w = getActiveWorm();
+        if (!w || state.phase !== 'AIM' || isAiTeam(state.currentTeam)) return;
+        const rad = (state.thetaDeg * Math.PI) / 180;
+        const dirX = (w.facing >= 0 ? 1 : -1) * Math.cos(rad);
+        teleportWorm(w, w.x + dirX * 260);
       }
 
       function jumpWorm(worm, isBackflip) {
@@ -1898,8 +1977,9 @@
       function detonateAt(x, y, weap) {
         playSfx('boom');
         playGameAudio('fire-whoosh');
-        if (state.shotSkin === 'raiden') playGameAudio('thunder-crack');
-        if (state.shotSkin === 'blahwanda') playGameAudio('snap');
+        const sp = SKIN_PROFILES[state.shotSkin];
+        if (sp && sp.special === 'Thunder Jah') { playGameAudio('thunder-rumble', 0.5); playGameAudio('thunder-crack'); }
+        if (sp && sp.special === 'Corny Relief') playGameAudio('snap');
         const radius = weap.blastR * (1 + (state.volatility - 1) * 0.35) * (state.shotRadius || 1);
         state.shotRadius = 1;
         const maxDmg = Math.round(weap.baseDmg * state.volatility * (state.shotPower || 1));
@@ -2064,8 +2144,20 @@
           tactic = 'dig'; target = nearest; weaponId = 'bore';
           tacticLine = `${aiWorm.name} tunnels down to hide — the Champion plays sneaky.`;
         } else if (target.y > aiWorm.y + 60) {
-          tactic = 'dropIn'; target = nearest; weaponId = 'mortar';
-          tacticLine = `${aiWorm.name} drops one in on ${target.name}, dug in below.`;
+          // Foe dug in below: close in and tunnel into their hole; far in
+          // and below, mortar one in over the ridge.
+          if (nearDist < 160) {
+            tactic = 'dig'; target = nearest; weaponId = 'bore';
+            tacticLine = `${aiWorm.name} tunnels down into ${target.name}'s hole!`;
+          } else {
+            tactic = 'dropIn'; target = nearest; weaponId = 'mortar';
+            tacticLine = `${aiWorm.name} drops one in on ${target.name}, dug in below.`;
+          }
+        } else if (target.y < aiWorm.y - 120 && nearDist < 500 && Math.random() < 0.6) {
+          // Foe on high ground the worm can't climb to: teleport to the
+          // ridge near them and take the vantage point for target lock.
+          tactic = 'vantage'; target = nearest; weaponId = 'mortar';
+          tacticLine = `${aiWorm.name} can't climb to ${target.name} — takes the high ground!`;
         } else if ((profile.aggression ?? 0.5) >= 0.6) {
           tactic = 'press'; target = nearest; weaponId = Math.random() < 0.5 ? 'mortar' : 'cluster_duck';
           if (nearEdge(target)) weaponId = 'mortar';
@@ -2122,6 +2214,20 @@
           aiWorm.facing = state.aiMoveDir;
           logLedger('HUNT', `${aiWorm.name} hunts ${target.name} across the dunes — ${weap.name} in hand, closing in!`, 'gold');
           setTimeout(() => { if (state.phase === 'AIM' && getActiveWorm() === aiWorm) advanceTurn(); }, 3200);
+          return;
+        }
+        // Vantage: teleport to the highest ridge near the foe, then fire
+        // from there next turn — the turn passes once the worm is up top.
+        if (tactic === 'vantage') {
+          const spots = [target.x - 140, target.x, target.x + 140];
+          let best = null, bestY = Infinity;
+          for (const sx of spots) {
+            if (Math.abs(sx - aiWorm.x) > 500) continue;
+            const gy = groundYAt(Math.max(30, Math.min(WORLD_W - 30, sx)));
+            if (gy < bestY) { bestY = gy; best = sx; }
+          }
+          if (best !== null) teleportWorm(aiWorm, best);
+          setTimeout(() => { if (state.phase === 'AIM' && getActiveWorm() === aiWorm) advanceTurn(); }, 900);
           return;
         }
         // Retreat ground: where does the worm want to be when the dust settles?
@@ -2255,8 +2361,15 @@
 
         const activeWorm = getActiveWorm();
         if (activeWorm && !isAiTeam(state.currentTeam) && (state.phase === 'AIM' || state.phase === 'RETREAT')) {
-          if (state.keys.left) walkWorm(activeWorm, -1);
-          if (state.keys.right) walkWorm(activeWorm, 1);
+          if (activeWorm.onGround) {
+            if (state.keys.left) walkWorm(activeWorm, -1);
+            if (state.keys.right) walkWorm(activeWorm, 1);
+          } else {
+            // Air control: a jumping worm steers in the air — never
+            // immobile mid-jump, the other way around.
+            if (state.keys.left) { activeWorm.vx = -3.2; activeWorm.facing = -1; }
+            else if (state.keys.right) { activeWorm.vx = 3.2; activeWorm.facing = 1; }
+          }
         }
 
         // AI skin movement window: the AI worm scooches on its retreat.
@@ -2563,28 +2676,40 @@
         ctx.save();
         ctx.translate(w.x, w.y);
         if (w.backflipSpin > 0) ctx.rotate(w.backflipSpin);
-        // New worm image: the skin's picture, cropped into the worm's body.
-        const skinImg = skinImage(w);
-        if (!skinImg) {
+        // Worm look: the skin's picture, cropped into the worm's slim body.
+        // While the worm moves it flips to its crawl frame (flip-book).
+        const fr = skinFrame(w);
+        if (!fr) {
           ctx.fillStyle = w.color || (w.team === 'A' ? '#00f0ff' : '#ffb700');
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 7);
           else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
           ctx.fill();
         }
-        if (skinImg) {
+        if (fr) {
           ctx.save();
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 6);
           else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
           ctx.clip();
-          const iw = skinImg.naturalWidth;
-          const ih = skinImg.naturalHeight;
-          const scale = Math.max(bodyW / iw, bodyH / ih);
-          const dw = iw * scale;
-          const dh = ih * scale;
-          ctx.drawImage(skinImg, -bodyW / 2 + (bodyW - dw) / 2, -bodyH + (bodyH - dh) / 2, dw, dh);
+          const scale = Math.max(bodyW / fr.sw, bodyH / fr.sh);
+          const dw = fr.sw * scale;
+          const dh = fr.sh * scale;
+          ctx.drawImage(fr.img, fr.sx, fr.sy, fr.sw, fr.sh, -bodyW / 2 + (bodyW - dw) / 2, -bodyH + (bodyH - dh) / 2, dw, dh);
           ctx.restore();
+        }
+        // Corny Relief tool: the active worm holds the wooden mallet while
+        // the mallet is the selected weapon.
+        if (w === getActiveWorm() && state.weaponId === 'mallet') {
+          const timg = toolImage();
+          if (timg) {
+            ctx.save();
+            const dir = w.facing >= 0 ? 1 : -1;
+            ctx.translate(dir * 15, -14);
+            ctx.rotate(dir * -0.55);
+            ctx.drawImage(timg, -6, -22, 12, 19);
+            ctx.restore();
+          }
         }
         // Eye — open, or a shut line while blinking.
         const eyeX = (w.facing >= 0 ? 1 : -1) * bodyW * 0.22;
@@ -2781,6 +2906,8 @@
       holdBtn(btnRight, 'right');
 
       btnJump.addEventListener('click', () => { const w = getActiveWorm(); if (w) jumpWorm(w, false); });
+      const btnTeleport = document.getElementById('btnTeleport');
+      if (btnTeleport) btnTeleport.addEventListener('click', () => { teleportAim(); });
       btnBackflip.addEventListener('click', () => { const w = getActiveWorm(); if (w) jumpWorm(w, true); });
       endRetreatEarlyBtn.addEventListener('click', () => { if (state.phase === 'RETREAT') state.retreatTimer = 0; });
 
@@ -2850,6 +2977,9 @@
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { state.keys.left = true; e.preventDefault(); }
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { state.keys.right = true; e.preventDefault(); }
         if (e.key === ' ' && state.phase === 'AIM') { e.preventDefault(); fireActiveWeapon(); }
+        if ((e.key === 'w' || e.key === 'W') && !isAiTeam(state.currentTeam)) { const w = getActiveWorm(); if (w) jumpWorm(w, false); }
+        if (e.key === 't' || e.key === 'T') { teleportAim(); }
+        if (e.key === 'Shift' && !isAiTeam(state.currentTeam)) { const w = getActiveWorm(); if (w) jumpWorm(w, true); }
       });
       window.addEventListener('keyup', (e) => {
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
