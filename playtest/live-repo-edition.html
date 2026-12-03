@@ -404,6 +404,7 @@
           </button>
         </div>
 
+        <div id="camDebug" class="mono text-[10px] text-slate-400 px-1 pb-1">CAM —</div>
         <div id="ledgerEntries" class="scroll-thin flex-1 max-h-[340px] xl:max-h-[420px] overflow-y-auto space-y-2 pr-1 text-[11px] mono">
           <!-- Live entries appended here -->
         </div>
@@ -731,7 +732,11 @@
         'moadib-mouse': { name: 'Moadib Mouse', special: 'Miracle Scatter', aggression: 0.4, accuracy: 0.5, power: 0.8, speed: 1.6, defenseTaken: 0.7, turnSound: 'mouse-squeak', specialChance: 1 },
         raiden: { name: 'Raiden', special: 'Thunder Jah', aggression: 0.9, accuracy: 0.75, power: 1.3, speed: 1.0, defenseTaken: 0.9, turnSound: null, specialChance: 0.35 },
         blahwanda: { name: 'BlahWanda', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 },
-        'max-painery': { name: 'Max Painery', special: 'Slow Smoke', aggression: 0.3, accuracy: 0.7, power: 1.2, speed: 0.5, defenseTaken: 0.75, turnSound: 'smoke-exhale', specialChance: 1 }
+        'max-painery': { name: 'Max Painery', special: 'Slow Smoke', aggression: 0.3, accuracy: 0.7, power: 1.2, speed: 0.5, defenseTaken: 0.75, turnSound: 'smoke-exhale', specialChance: 1 },
+        // Wig swaps: Lawanda and i2-D2 wear each other's wigs when they're
+        // not in their own. Same specials as their base skin.
+        'slim-wig': { name: 'Slim Wig', special: 'Scooch', aggression: 0.55, accuracy: 0.6, power: 0.9, speed: 1.4, defenseTaken: 0.9, turnSound: null, specialChance: 0 },
+        dome: { name: 'Dome', special: 'Backwards Beep', aggression: 0.35, accuracy: 0.9, power: 0.95, speed: 0.9, defenseTaken: 0.85, turnSound: 'i2-d2-beep', specialChance: 1 }
       };
       function skinProfile(worm) {
         return SKIN_PROFILES[(worm && worm.skin) || 'regular'] || SKIN_PROFILES.regular;
@@ -745,7 +750,9 @@
         'i2-d2': 'media-generation-i2-d2-skin-0-9fba3843-1e9b-4d29-9a86-17dbbc857b0c.webp',
         'moadib-mouse': 'media-generation-moadib-mouse-0-ea0dccdb-12c7-4bac-be00-4de6c7582a0c.webp',
         blahwanda: 'media-generation-blahwanda-lacefront-black-long-0-d3eae7d3-21d9-4919-96f1-b99ca325b662.webp',
-        'max-painery': 'media-generation-max-painery-worm-0-4f1a81bf-3cea-440c-b5e7-e4b533eb8e71.webp'
+        'max-painery': 'media-generation-max-painery-worm-0-4f1a81bf-3cea-440c-b5e7-e4b533eb8e71.webp',
+        'slim-wig': 'media-generation-slim-worm-blonde-wig-0-0704f447-54d0-4df1-8388-293a36a2bf5c.webp',
+        dome: 'media-generation-i2-d2-dome-worm-0-bd16461e-4d67-4984-a791-130dc897fe5f.webp'
       };
       const SKIN_IMAGE_CACHE = {};
       function skinImage(worm) {
@@ -2024,6 +2031,7 @@
         const weakest = foes.slice().sort((a, b) => a.hp - b.hp)[0];
         const nearest = foes.slice().sort((a, b) => Math.abs(a.x - aiWorm.x) - Math.abs(b.x - aiWorm.x))[0];
         const grouped = foes.length >= 2 && Math.abs(foes[0].x - foes[1].x) < 140;
+        const nearDist = Math.abs(nearest.x - aiWorm.x);
         // A payload planted near a cliff edge slides off — no cluster, no bomb there.
         const nearEdge = (w) => w.x < 130 || w.x > WORLD_W - 130;
 
@@ -2042,6 +2050,15 @@
           tactic = 'survive'; target = foes.slice().sort((a, b) => Math.abs(b.x - aiWorm.x) - Math.abs(a.x - aiWorm.x))[0];
           weaponId = nearEdge(target) ? 'mortar' : 'bacon_bomb';
           tacticLine = `${aiWorm.name} is hurt (${Math.ceil(aiWorm.hp)} HP) — fighting safe and falling back.`;
+        } else if (nearDist <= 50 && (profile.aggression ?? 0.5) >= 0.45) {
+          tactic = 'bonk'; target = nearest; weaponId = 'mallet';
+          tacticLine = `${aiWorm.name} is right on ${target.name} — mallet time!`;
+        } else if (nearDist < 260 && (profile.aggression ?? 0.5) >= 0.55) {
+          tactic = 'hunt'; target = nearest; weaponId = 'mallet';
+          tacticLine = `${aiWorm.name} hunts ${target.name} across the dunes, mallet in hand.`;
+        } else if (aiWorm.hp <= 50 && nearDist < 260) {
+          tactic = 'dig'; target = nearest; weaponId = 'bore';
+          tacticLine = `${aiWorm.name} tunnels down to hide — the Champion plays sneaky.`;
         } else if ((profile.aggression ?? 0.5) >= 0.6) {
           tactic = 'press'; target = nearest; weaponId = Math.random() < 0.5 ? 'mortar' : 'cluster_duck';
           if (nearEdge(target)) weaponId = 'mortar';
@@ -2089,6 +2106,17 @@
         thetaText.textContent = `${state.thetaDeg}°`;
         v0Text.textContent = state.v0.toFixed(1);
 
+        // Hand-held tools need a trip: the worm has to walk to the enemy
+        // first. Hunt now, strike when in range — the camera rides with
+        // the worm across the terrain, and the turn passes after the hunt.
+        if ((tactic === 'hunt' || tactic === 'dig') && Math.abs(target.x - aiWorm.x) > 50) {
+          state.aiMoveDir = Math.sign(target.x - aiWorm.x);
+          state.aiMoveUntil = state.simTime + 2.2;
+          aiWorm.facing = state.aiMoveDir;
+          logLedger('HUNT', `${aiWorm.name} hunts ${target.name} across the dunes — ${weap.name} in hand, closing in!`, 'gold');
+          setTimeout(() => { if (state.phase === 'AIM' && getActiveWorm() === aiWorm) advanceTurn(); }, 2400);
+          return;
+        }
         // Retreat ground: where does the worm want to be when the dust settles?
         // High ground wins (sample the dunes 90px either side); the edges and
         // the hazard are death. Finish/press close in; survive falls back.
@@ -2181,10 +2209,11 @@
             if (aw) {
               tx = aw.x; ty = aw.y - 24;
               tzoom = state.phase === 'AIM' ? 2.4 : 1.6;
-              // New worm on turn: snap straight to them, no cross-map drift.
+              // New worm on turn: hard cut — center AND zoom jump to the
+              // worm at once, so the close-up is there the moment AIM opens.
               if (cam.focusId !== aw.id) {
                 cam.focusId = aw.id;
-                cam.x = tx; cam.y = ty;
+                cam.x = tx; cam.y = ty; cam.zoom = tzoom;
               }
             }
           }
@@ -2198,6 +2227,13 @@
         cam.x += (tx - cam.x) * k;
         cam.y += (ty - cam.y) * k;
         cam.zoom += (tzoom - cam.zoom) * Math.min(1, dt * 6);
+        // Camera readout: what the camera is doing, live — so a check can
+        // read the truth instead of guessing from a screenshot.
+        const dbg = document.getElementById('camDebug');
+        if (dbg) {
+          const aw = getActiveWorm();
+          dbg.textContent = `CAM z=${cam.zoom.toFixed(2)} c=(${Math.round(cam.x)},${Math.round(cam.y)}) ph=${state.phase} worm=${aw ? aw.name : '-'} focus=${cam.focusId || '-'}`;
+        }
       }
 
       function update(dt) {
@@ -2501,18 +2537,23 @@
         const squashing = (w.squashTimer || 0) > 0;
         const stretchY = airborne ? 0.78 : squashing ? 1.28 : 1;
         const stretchX = airborne ? 1.22 : squashing ? 0.82 : 1;
-        const bodyW = 20 * stretchX;
-        const bodyH = 22 * stretchY;
+        // Slim worms, not bubbles: a tall narrow body, and the skin's
+        // picture IS the body — no round bubble fill behind it. The eye
+        // blinks on the slim frame, same as before.
+        const bodyW = 14 * stretchX;
+        const bodyH = 30 * stretchY;
         ctx.save();
         ctx.translate(w.x, w.y);
         if (w.backflipSpin > 0) ctx.rotate(w.backflipSpin);
-        ctx.fillStyle = w.color || (w.team === 'A' ? '#00f0ff' : '#ffb700');
-        ctx.beginPath();
-        if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 6);
-        else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
-        ctx.fill();
         // New worm image: the skin's picture, cropped into the worm's body.
         const skinImg = skinImage(w);
+        if (!skinImg) {
+          ctx.fillStyle = w.color || (w.team === 'A' ? '#00f0ff' : '#ffb700');
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 7);
+          else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
+          ctx.fill();
+        }
         if (skinImg) {
           ctx.save();
           ctx.beginPath();
@@ -2611,10 +2652,18 @@
     }
 
     let _lastTs = 0;
+    // Fixed timestep: the sim steps in exact 1/60s increments no matter
+    // what the screen refreshes at, so game speed is the same on every
+    // device. Render still runs every frame.
+    let _acc = 0;
     function gameLoop(ts) {
-      const dt = Math.min(0.05, ((ts - _lastTs) / 1000) || 0.016);
+      const frameDt = Math.min(0.1, ((ts - _lastTs) / 1000) || 0.016);
       _lastTs = ts;
-      update(dt);
+      _acc += frameDt;
+      const STEP = 1 / 60;
+      let steps = 0;
+      while (_acc >= STEP && steps < 5) { update(STEP); _acc -= STEP; steps++; }
+      if (steps === 5) _acc = 0;
       render();
       requestAnimationFrame(gameLoop);
     }
