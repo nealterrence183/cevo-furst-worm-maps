@@ -2375,10 +2375,10 @@
             const aw = getActiveWorm();
             if (aw) {
               tx = aw.x; ty = aw.y - 24;
-              // AIM is a real close-up on the worm (10x — the worm fills a
-              // big part of the frame); RETREAT pulls back to show the
-              // ground it covers.
-              tzoom = state.phase === 'AIM' ? 10 : 1.6;
+              // All the way in: the camera stays in a real close-up on the
+              // worm (20x — the worm fills half the frame) while it decides
+              // AND while it moves. No pull-back on the retreat.
+              tzoom = 20;
               // New worm on turn: hard cut — center AND zoom jump to the
               // worm at once, so the close-up is there the moment AIM opens.
               if (cam.focusId !== aw.id) {
