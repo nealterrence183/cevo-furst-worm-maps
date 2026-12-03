@@ -57,6 +57,15 @@
       cursor: crosshair;
     }
 
+    /* Full screen: the game field takes the whole screen. */
+    .canvas-shell:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: none;
+    }
+
     .scroll-thin::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -206,7 +215,7 @@
       </div>
 
       <!-- 16:9 RESPONSIVE 1920x1080 CANVAS VIEWPORT -->
-      <div class="canvas-shell rounded-2xl">
+      <div id="canvasShell" class="canvas-shell rounded-2xl">
         <canvas id="gameCanvas"></canvas>
 
         <!-- Minimal Top HUD Overlays — one bar, left and right groups wrap
@@ -307,6 +316,9 @@
             </button>
             <button id="nextTurnBtn" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer">
               SKIP TURN
+            </button>
+            <button id="fullscreenBtn" type="button" class="btn-vt rounded-lg border border-cyan-400/35 bg-[#08090d] hover:bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 cursor-pointer">
+              ⛶ FULLSCREEN
             </button>
           </div>
         </div>
@@ -684,6 +696,8 @@
         squelch: 'worm-squelch.mp3',
         jump: 'worm-jump.mp3',
         teleport: 'teleport.mp3',
+        'soldier-march': 'soldier-march.mp3',
+        'soldier-hup': 'soldier-hup.mp3',
         'bore-grind': 'worm-bore-grind.mp3',
         blink: 'worm-blink.mp3',
         'fire-whoosh': 'worm-fire-whoosh.mp3',
@@ -745,7 +759,10 @@
         // More repo faces: the Raiden Prime portrait + two more BlahWanda lace-fronts.
         'raiden-prime': { name: 'Raiden Prime', special: 'Thunder Jah', aggression: 0.9, accuracy: 0.75, power: 1.3, speed: 1.0, defenseTaken: 0.9, turnSound: null, specialChance: 0.35 },
         'blahwanda-bob': { name: 'BlahWanda Bob', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 },
-        'blahwanda-long': { name: 'BlahWanda Long', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 }
+        'blahwanda-long': { name: 'BlahWanda Long', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 },
+        // Scooching soldier: marches fast, hups on its turn, march beat
+        // under every scooch. Team-coloured image (teal A / amber B).
+        soldier: { name: 'Soldier', special: 'March', aggression: 0.7, accuracy: 0.7, power: 1.0, speed: 1.2, defenseTaken: 0.9, turnSound: 'soldier-hup', specialChance: 0 }
       };
       function skinProfile(worm) {
         return SKIN_PROFILES[(worm && worm.skin) || 'regular'] || SKIN_PROFILES.regular;
@@ -809,7 +826,11 @@
       }
       const SKIN_IMAGE_CACHE = {};
       function skinImage(worm) {
-        const file = SKIN_IMAGES[(worm && worm.skin) || 'regular'];
+        const skin = (worm && worm.skin) || 'regular';
+        // The Soldier wears its team's colours.
+        const file = skin === 'soldier'
+          ? (worm.team === 'B' ? 'soldier-worm-team-b.webp' : 'soldier-worm-team-a.webp')
+          : SKIN_IMAGES[skin];
         if (!file) return null;
         if (!SKIN_IMAGE_CACHE[file]) {
           const img = new Image();
@@ -1571,22 +1592,28 @@
           (mapJson.spawns && Array.isArray(mapJson.spawns.teamA) && mapJson.spawns.teamA.length > 0
             ? mapJson.spawns.teamA
             : [
-                { x: 320, y: 120 },
-                { x: 560, y: 120 }
+                { x: 140, y: 120 },
+                { x: 330, y: 120 },
+                { x: 520, y: 120 },
+                { x: 710, y: 120 },
+                { x: 860, y: 120 }
               ]);
         const spawnsB =
           (mapJson.spawns && Array.isArray(mapJson.spawns.teamB) && mapJson.spawns.teamB.length > 0
             ? mapJson.spawns.teamB
             : [
-                { x: 1360, y: 120 },
-                { x: 1600, y: 120 }
+                { x: 1780, y: 120 },
+                { x: 1590, y: 120 },
+                { x: 1400, y: 120 },
+                { x: 1210, y: 120 },
+                { x: 1050, y: 120 }
               ]);
 
-        const namesA = ['Lawanda', 'Marvin', 'Karen'];
-        const namesB = ['Swain-Bot', 'Zathras-X', 'Scrouge-Unit'];
+        const namesA = ['Lawanda', 'Marvin', 'Karen', 'Marcus', 'Miguel'];
+        const namesB = ['Swain-Bot', 'Zathras-X', 'Scrouge-Unit', 'Rommie', 'Quorum'];
 
         state.worms = [];
-        spawnsA.slice(0, 3).forEach((sp, i) => {
+        spawnsA.slice(0, 5).forEach((sp, i) => {
           const sx = typeof sp.x === 'number' ? sp.x : 300 + i * 180;
           const sy = raycastSnapDown(sx, typeof sp.y === 'number' ? sp.y : 80);
           state.worms.push({
@@ -1611,7 +1638,7 @@
           });
         });
 
-        spawnsB.slice(0, 3).forEach((sp, i) => {
+        spawnsB.slice(0, 5).forEach((sp, i) => {
           const sx = typeof sp.x === 'number' ? sp.x : 1380 + i * 180;
           const sy = raycastSnapDown(sx, typeof sp.y === 'number' ? sp.y : 80);
           state.worms.push({
@@ -1637,8 +1664,9 @@
         });
 
         // Skin packages, assigned by spawn order (see SKIN_PACKAGES.md).
-        const SKIN_ROTATION_A = ['raiden', 'blahwanda', 'slim'];
-        const SKIN_ROTATION_B = ['i2-d2', 'max-painery', 'moadib-mouse'];
+        // 5v5: the 4th worm on each side is a Soldier (team-coloured).
+        const SKIN_ROTATION_A = ['raiden', 'blahwanda', 'slim', 'soldier', 'raiden-prime'];
+        const SKIN_ROTATION_B = ['i2-d2', 'max-painery', 'moadib-mouse', 'soldier', 'blahwanda-bob'];
         state.worms.forEach((w) => {
           const rot = w.team === 'A' ? SKIN_ROTATION_A : SKIN_ROTATION_B;
           const idx = Number(String(w.id).slice(1)) || 0;
@@ -1731,8 +1759,9 @@
         worm.vy = -2.6;
         worm.vx = dir * 2.0;
         worm.onGround = false;
-        // Soft noise per scooch — a quiet shuffle, not a stomp.
-        playGameAudio(worm.skin === 'moadib-mouse' ? 'mouse-scurry' : 'scooch', 0.3);
+        // Soft noise per scooch — a quiet shuffle, not a stomp. A Soldier
+        // marches: the march beat under every step instead.
+        playGameAudio(worm.skin === 'soldier' ? 'soldier-march' : worm.skin === 'moadib-mouse' ? 'mouse-scurry' : 'scooch', worm.skin === 'soldier' ? 0.4 : 0.3);
       }
 
       // Teleport: blink the worm to a vantage point — the navigation tool
@@ -2948,6 +2977,19 @@
         state.gravityMode = state.gravityMode === '0.25' ? '9.8' : state.gravityMode === '9.8' ? 'map' : '0.25';
         gravityValText.textContent = getEffectiveGravity().toFixed(2);
       });
+      // Full screen: the game field takes the whole screen.
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      if (fullscreenBtn) {
+        fullscreenBtn.addEventListener('click', () => {
+          const shell = document.getElementById('canvasShell');
+          if (!shell) return;
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+          else shell.requestFullscreen().catch(() => {});
+        });
+        document.addEventListener('fullscreenchange', () => {
+          fullscreenBtn.textContent = document.fullscreenElement ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
+        });
+      }
       modeToggleBtn.addEventListener('click', () => {
         state.mode = state.mode === 'AI' ? '2P' : state.mode === '2P' ? 'OBSERVER' : 'AI';
         modeText.textContent = state.mode === 'AI' ? 'VS AI' : state.mode === '2P' ? '2P LOCAL' : 'OBSERVER';
