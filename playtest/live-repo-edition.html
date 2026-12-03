@@ -723,6 +723,30 @@
         return SKIN_PROFILES[(worm && worm.skin) || 'regular'] || SKIN_PROFILES.regular;
       }
 
+      // Skin images: the new worm images, drawn as the worm's body texture.
+      // They are full scenes, so the body shows a crop of the skin's picture.
+      const SKIN_IMAGES = {
+        slim: 'media-generation-slim-worm-idle-0-8e2d2d36-3993-4ff1-a172-4aeb456655de.webp',
+        raiden: 'media-generation-raiden-worm-0-461bd920-4c11-4131-8989-a43df512464a.webp',
+        'i2-d2': 'media-generation-i2-d2-skin-0-9fba3843-1e9b-4d29-9a86-17dbbc857b0c.webp',
+        'moadib-mouse': 'media-generation-moadib-mouse-0-ea0dccdb-12c7-4bac-be00-4de6c7582a0c.webp',
+        blahwanda: 'media-generation-blahwanda-lacefront-black-long-0-d3eae7d3-21d9-4919-96f1-b99ca325b662.webp',
+        'max-painery': 'media-generation-max-painery-worm-0-4f1a81bf-3cea-440c-b5e7-e4b533eb8e71.webp'
+      };
+      const SKIN_IMAGE_CACHE = {};
+      function skinImage(worm) {
+        const file = SKIN_IMAGES[(worm && worm.skin) || 'regular'];
+        if (!file) return null;
+        if (!SKIN_IMAGE_CACHE[file]) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.src = GAME_AUDIO_BASE + file;
+          SKIN_IMAGE_CACHE[file] = img;
+        }
+        const img = SKIN_IMAGE_CACHE[file];
+        return img.complete && img.naturalWidth ? img : null;
+      }
+
       // =========================================================================
       // 6. LIABLETRUTH LEDGER & ERROR REPORTING
       // =========================================================================
@@ -852,9 +876,9 @@
           populateMapSelector(manifest.maps);
           logLedger('MANIFEST_OK', `Loaded ${manifest.maps.length} maps from ${manifestUrl}`, 'emerald');
 
-          // Default boot map: "obsidian-ridge"
+          // Default boot map: "sands-of-moadib" — the realistic desert, not a placeholder map.
           const defaultEntry =
-            manifest.maps.find((m) => m.id === 'obsidian-ridge') || manifest.maps[0];
+            manifest.maps.find((m) => m.id === 'sands-of-moadib') || manifest.maps[0];
           mapSelect.value = defaultEntry.id;
           await loadMapById(defaultEntry.id);
         } catch (err) {
@@ -900,43 +924,42 @@
         const layers = mapJson.layers || {};
         const assets = mapJson.assets || {};
 
-        // Terrain
+        // Terrain — the studio maps keep it in files.terrain and assets.terrain.file.
+        const files = mapJson.files || {};
+        const pickSrc = (v) => (typeof v === 'string' ? v : (v && (v.src || v.file || v.path)) || null);
         let terrainSrc = null;
         if (layers.terrain) {
-          terrainSrc = typeof layers.terrain === 'string' ? layers.terrain : layers.terrain.src;
+          terrainSrc = pickSrc(layers.terrain);
         } else if (mapJson.terrain) {
-          terrainSrc = typeof mapJson.terrain === 'string' ? mapJson.terrain : mapJson.terrain.src;
+          terrainSrc = pickSrc(mapJson.terrain);
         } else if (assets.terrain) {
-          terrainSrc = typeof assets.terrain === 'string' ? assets.terrain : assets.terrain.src;
+          terrainSrc = pickSrc(assets.terrain);
+        } else if (files.terrain) {
+          terrainSrc = pickSrc(files.terrain);
         }
 
         // Bedrock (optional)
         let bedrockSrc = null;
         if (layers.bedrock) {
-          bedrockSrc = typeof layers.bedrock === 'string' ? layers.bedrock : layers.bedrock.src;
+          bedrockSrc = pickSrc(layers.bedrock);
         } else if (mapJson.bedrock) {
-          bedrockSrc = typeof mapJson.bedrock === 'string' ? mapJson.bedrock : mapJson.bedrock.src;
+          bedrockSrc = pickSrc(mapJson.bedrock);
         } else if (assets.bedrock) {
-          bedrockSrc = typeof assets.bedrock === 'string' ? assets.bedrock : assets.bedrock.src;
+          bedrockSrc = pickSrc(assets.bedrock);
+        } else if (files.bedrock) {
+          bedrockSrc = pickSrc(files.bedrock);
         }
 
         // Foreground overlay (optional)
         let fgSrc = null;
         if (layers.foregroundOverlay) {
-          fgSrc =
-            typeof layers.foregroundOverlay === 'string'
-              ? layers.foregroundOverlay
-              : layers.foregroundOverlay.src;
+          fgSrc = pickSrc(layers.foregroundOverlay);
         } else if (mapJson.foregroundOverlay) {
-          fgSrc =
-            typeof mapJson.foregroundOverlay === 'string'
-              ? mapJson.foregroundOverlay
-              : mapJson.foregroundOverlay.src;
+          fgSrc = pickSrc(mapJson.foregroundOverlay);
         } else if (assets.foregroundOverlay) {
-          fgSrc =
-            typeof assets.foregroundOverlay === 'string'
-              ? assets.foregroundOverlay
-              : assets.foregroundOverlay.src;
+          fgSrc = pickSrc(assets.foregroundOverlay);
+        } else if (files.foregroundOverlay) {
+          fgSrc = pickSrc(files.foregroundOverlay);
         }
 
         // Backgrounds array (Schema A layers.backgrounds[] or Schema B bgSky/bgMid/background/backgrounds)
@@ -970,9 +993,16 @@
             }
           });
         } else {
-          // Flat Schema B fields
-          const sky = mapJson.bgSky || assets.bgSky || mapJson.background || assets.background;
-          const mid = mapJson.bgMid || assets.bgMid;
+          // Flat Schema B fields — a studio map's studioArt IS its realistic
+          // default background, so it wins over the placeholder bg-sky/bg-mid.
+          const studioSky = mapJson.studioArt && mapJson.studioArt.sky;
+          const studioMid = mapJson.studioArt && mapJson.studioArt.mid;
+          const sky = studioSky
+            ? 'bridge/backups/game-assets/' + studioSky
+            : (mapJson.bgSky || assets.bgSky || files.bgSky || pickSrc(assets.sky) || mapJson.background || assets.background);
+          const mid = studioMid
+            ? 'bridge/backups/game-assets/' + studioMid
+            : (mapJson.bgMid || assets.bgMid || files.bgMid || pickSrc(assets.mid));
           if (sky) {
             bgSpecs.push({
               label: 'bgSky / background',
@@ -994,7 +1024,21 @@
         }
 
         // Background Options (Studio backdrops in bridge/backups/game-assets/ etc.)
+        // The options live under backgroundOptions.options — read that array only,
+        // never the whole object (its "note" and "swapPath" keys are not images).
         const bgOptions = [];
+        const bgOptObj = mapJson.backgroundOptions;
+        if (bgOptObj && !Array.isArray(bgOptObj) && Array.isArray(bgOptObj.options)) {
+          bgOptObj.options.forEach((opt, i) => {
+            if (typeof opt === 'string') {
+              bgOptions.push({
+                id: `opt-${i}`,
+                label: opt.split('/').pop() || `Option ${i + 1}`,
+                url: resolveAssetUrl('bridge/backups/game-assets/' + opt, mapFolderUrl, BASE_URL)
+              });
+            }
+          });
+        }
         if (Array.isArray(mapJson.backgroundOptions)) {
           mapJson.backgroundOptions.forEach((opt, i) => {
             if (typeof opt === 'string') {
@@ -2231,6 +2275,22 @@
         if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 6);
         else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
         ctx.fill();
+        // New worm image: the skin's picture, cropped into the worm's body.
+        const skinImg = skinImage(w);
+        if (skinImg) {
+          ctx.save();
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 6);
+          else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
+          ctx.clip();
+          const iw = skinImg.naturalWidth;
+          const ih = skinImg.naturalHeight;
+          const scale = Math.max(bodyW / iw, bodyH / ih);
+          const dw = iw * scale;
+          const dh = ih * scale;
+          ctx.drawImage(skinImg, -bodyW / 2 + (bodyW - dw) / 2, -bodyH + (bodyH - dh) / 2, dw, dh);
+          ctx.restore();
+        }
         // Eye — open, or a shut line while blinking.
         const eyeX = (w.facing >= 0 ? 1 : -1) * bodyW * 0.22;
         const eyeY = -bodyH + 7;
