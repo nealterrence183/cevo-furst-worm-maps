@@ -1682,9 +1682,14 @@
       }
 
       function jumpWorm(worm, isBackflip) {
-        if (!worm || worm.hp <= 0 || !worm.onGround) return;
+        if (!worm || worm.hp <= 0) return;
+        // Grounded means on the ground, or solid just below — a worm
+        // mid-scooch-hop is still allowed to jump, it isn't stuck in the air.
+        const grounded = worm.onGround || isSolidPixel(worm.x, worm.y + 6);
+        if (!grounded) return;
         playGameAudio('jump');
         if (gameAudio['jump:missing']) playSfx('jump'); // file absent: synth fallback
+        logLedger('JUMP', `${worm.name} jumps${isBackflip ? ' — backflip!' : '!'}`, 'cyan');
         worm.onGround = false;
         if (isBackflip) {
           worm.vy = -12.5;
@@ -2043,22 +2048,24 @@
         } else if (grouped && Math.random() < 0.8 && !nearEdge(nearest)) {
           tactic = 'split'; target = nearest; weaponId = 'cluster_duck';
           tacticLine = `${aiWorm.name} splits the pair with a Cluster Duck-Shell!`;
-        } else if (target.y > aiWorm.y + 60) {
-          tactic = 'dropIn'; target = nearest; weaponId = 'mortar';
-          tacticLine = `${aiWorm.name} drops one in on ${target.name}, dug in below.`;
+        } else if (nearDist <= 50 && (profile.aggression ?? 0.5) >= 0.45) {
+          tactic = 'bonk'; target = nearest; weaponId = 'mallet';
+          tacticLine = `${aiWorm.name} is right on ${target.name} — mallet time!`;
         } else if (aiWorm.hp <= 35) {
           tactic = 'survive'; target = foes.slice().sort((a, b) => Math.abs(b.x - aiWorm.x) - Math.abs(a.x - aiWorm.x))[0];
           weaponId = nearEdge(target) ? 'mortar' : 'bacon_bomb';
           tacticLine = `${aiWorm.name} is hurt (${Math.ceil(aiWorm.hp)} HP) — fighting safe and falling back.`;
-        } else if (nearDist <= 50 && (profile.aggression ?? 0.5) >= 0.45) {
-          tactic = 'bonk'; target = nearest; weaponId = 'mallet';
-          tacticLine = `${aiWorm.name} is right on ${target.name} — mallet time!`;
-        } else if (nearDist < 260 && (profile.aggression ?? 0.5) >= 0.55) {
+        } else if (nearDist < 400 && (profile.aggression ?? 0.5) >= 0.55 && Math.random() < 0.5) {
+          // Hand-held hunts come before the long-range mortar: a worm in
+          // range walks to the enemy and uses the mallet up close.
           tactic = 'hunt'; target = nearest; weaponId = 'mallet';
           tacticLine = `${aiWorm.name} hunts ${target.name} across the dunes, mallet in hand.`;
         } else if (aiWorm.hp <= 50 && nearDist < 260) {
           tactic = 'dig'; target = nearest; weaponId = 'bore';
           tacticLine = `${aiWorm.name} tunnels down to hide — the Champion plays sneaky.`;
+        } else if (target.y > aiWorm.y + 60) {
+          tactic = 'dropIn'; target = nearest; weaponId = 'mortar';
+          tacticLine = `${aiWorm.name} drops one in on ${target.name}, dug in below.`;
         } else if ((profile.aggression ?? 0.5) >= 0.6) {
           tactic = 'press'; target = nearest; weaponId = Math.random() < 0.5 ? 'mortar' : 'cluster_duck';
           if (nearEdge(target)) weaponId = 'mortar';
@@ -2208,7 +2215,9 @@
             const aw = getActiveWorm();
             if (aw) {
               tx = aw.x; ty = aw.y - 24;
-              tzoom = state.phase === 'AIM' ? 2.4 : 1.6;
+              // AIM is a real close-up on the worm (6x — the worm fills the
+              // frame); RETREAT pulls back to show the ground it covers.
+              tzoom = state.phase === 'AIM' ? 6 : 1.6;
               // New worm on turn: hard cut — center AND zoom jump to the
               // worm at once, so the close-up is there the moment AIM opens.
               if (cam.focusId !== aw.id) {
