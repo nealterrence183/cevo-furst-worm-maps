@@ -564,7 +564,7 @@
         mapGravity: 0.25,
         weaponId: 'mortar',
         volatility: 1.0,
-        mode: 'AI', // 'AI' | '2P'
+        mode: 'AI', // 'AI' | '2P' | 'OBSERVER' (both teams AI — the worms fight for the Living Index)
         sfxEnabled: true,
         beigeBagGhost: true,
 
@@ -678,6 +678,7 @@
       const GAME_AUDIO_FILES = {
         scooch: 'worm-scooch.mp3',
         squelch: 'worm-squelch.mp3',
+        jump: 'worm-jump.mp3',
         'bore-grind': 'worm-bore-grind.mp3',
         blink: 'worm-blink.mp3',
         'fire-whoosh': 'worm-fire-whoosh.mp3',
@@ -1603,6 +1604,29 @@
         return teamWorms[idx];
       }
 
+      // Which teams does the AI drive? VS AI: Team B only. OBSERVER: both
+      // teams — the worms play each other and the user watches the war.
+      function isAiTeam(team) {
+        return (state.mode === 'AI' && team === 'B') || state.mode === 'OBSERVER';
+      }
+
+      // The AI Champion — Living Index style: sneaky, funny, and it knows
+      // the dunes remember every match. Rotating quips, observer mode only.
+      const CHAMPION_QUIPS = [
+        'The Champion grins. The dune remembers.',
+        'Sneaky wins wars. Loud wins funerals.',
+        'The wind owes the Champion one — it will collect.',
+        'A worm that plants a bomb and stays to watch it is a firework.',
+        'High ground is just a cliff with better manners.',
+        'The Champion never misses twice — the second shot is the apology.'
+      ];
+      let championQuipIdx = 0;
+      function championQuip() {
+        if (state.mode !== 'OBSERVER') return;
+        logLedger('CHAMPION', CHAMPION_QUIPS[championQuipIdx % CHAMPION_QUIPS.length], 'magenta');
+        championQuipIdx++;
+      }
+
       function updateAliveCounters() {
         const a = state.worms.filter((w) => w.team === 'A' && w.hp > 0).length;
         const b = state.worms.filter((w) => w.team === 'B' && w.hp > 0).length;
@@ -1652,7 +1676,8 @@
 
       function jumpWorm(worm, isBackflip) {
         if (!worm || worm.hp <= 0 || !worm.onGround) return;
-        playSfx('jump');
+        playGameAudio('jump');
+        if (gameAudio['jump:missing']) playSfx('jump'); // file absent: synth fallback
         worm.onGround = false;
         if (isBackflip) {
           worm.vy = -12.5;
@@ -1676,10 +1701,13 @@
         return WEAPONS.find((w) => w.id === state.weaponId) || WEAPONS[0];
       }
 
-      function fireActiveWeapon() {
+      function fireActiveWeapon(isAi) {
         if (!state.repoReady || state.phase !== 'AIM') return;
+        // In observer mode (or VS AI, Team B) only the AI itself may fire.
+        if (isAiTeam(state.currentTeam) && !isAi) return;
         const worm = getActiveWorm();
         if (!worm) return;
+        state.lastShotOwnerId = worm.id;
 
         const weap = getActiveWeapon();
         let thetaDeg = state.thetaDeg;
@@ -1766,6 +1794,12 @@
           isClusterChild: false,
           trail: []
         });
+
+        // Recoil: the shot kicks the shooter back — a hop that can slide a
+        // worm off a ridge or into the hazard. Self-sabotage is real.
+        worm.vx -= dirX * 2.2 * ((weap.baseDmg || 28) / 28);
+        worm.vy -= 1.2;
+        worm.onGround = false;
 
         logLedger(
           'LAUNCH_VECTOR',
@@ -1885,6 +1919,9 @@
               w.vy += Math.sin(ang) * 9 * falloff - 4;
               w.onGround = false;
               logLedger('IMPACT_DMG', `${w.name} took ${dmg} DMG (${w.hp} HP left).`, 'gold');
+              if (w.id === state.lastShotOwnerId) {
+                logLedger('SELF_SABOTAGE', `${w.name} caught their own blast — planted it and couldn't clear the zone!`, 'red');
+              }
             }
           }
         });
@@ -1958,8 +1995,8 @@
           }
         }
 
-        // Trigger AI turn if VS AI and Team B
-        if (state.mode === 'AI' && state.currentTeam === 'B') {
+        // Trigger AI turn whenever the current team is AI-driven
+        if (isAiTeam(state.currentTeam)) {
           state.aiThinking = true;
           const nextWorm = getActiveWorm();
           const thinkMs = nextWorm && nextWorm.skin === 'max-painery' ? 1800 : 900;
@@ -1978,44 +2015,49 @@
       }
 
       function runAiTurn() {
-        if (!state.repoReady || state.phase !== 'AIM' || state.currentTeam !== 'B') return;
+        if (!state.repoReady || state.phase !== 'AIM' || !isAiTeam(state.currentTeam)) return;
         const aiWorm = getActiveWorm();
-        const foes = state.worms.filter((w) => w.team === 'A' && w.hp > 0);
+        const foes = state.worms.filter((w) => w.team !== aiWorm.team && w.hp > 0);
         if (!aiWorm || foes.length === 0) return;
 
         const profile = skinProfile(aiWorm);
         const weakest = foes.slice().sort((a, b) => a.hp - b.hp)[0];
         const nearest = foes.slice().sort((a, b) => Math.abs(a.x - aiWorm.x) - Math.abs(b.x - aiWorm.x))[0];
         const grouped = foes.length >= 2 && Math.abs(foes[0].x - foes[1].x) < 140;
+        // A payload planted near a cliff edge slides off — no cluster, no bomb there.
+        const nearEdge = (w) => w.x < 130 || w.x > WORLD_W - 130;
 
         // Pick the tactic from the state of the war, not a coin flip.
         let tactic = 'duel', target = nearest, weaponId = 'mortar', tacticLine = '';
         if (weakest.hp <= 30) {
           tactic = 'finish'; target = weakest; weaponId = 'rail_lance';
           tacticLine = `${aiWorm.name} goes for the kill — ${target.name} is at ${Math.ceil(target.hp)} HP!`;
-        } else if (grouped && Math.random() < 0.8) {
+        } else if (grouped && Math.random() < 0.8 && !nearEdge(nearest)) {
           tactic = 'split'; target = nearest; weaponId = 'cluster_duck';
           tacticLine = `${aiWorm.name} splits the pair with a Cluster Duck-Shell!`;
         } else if (target.y > aiWorm.y + 60) {
           tactic = 'dropIn'; target = nearest; weaponId = 'mortar';
           tacticLine = `${aiWorm.name} drops one in on ${target.name}, dug in below.`;
         } else if (aiWorm.hp <= 35) {
-          tactic = 'survive'; target = foes.slice().sort((a, b) => Math.abs(b.x - aiWorm.x) - Math.abs(a.x - aiWorm.x))[0]; weaponId = 'bacon_bomb';
+          tactic = 'survive'; target = foes.slice().sort((a, b) => Math.abs(b.x - aiWorm.x) - Math.abs(a.x - aiWorm.x))[0];
+          weaponId = nearEdge(target) ? 'mortar' : 'bacon_bomb';
           tacticLine = `${aiWorm.name} is hurt (${Math.ceil(aiWorm.hp)} HP) — fighting safe and falling back.`;
         } else if ((profile.aggression ?? 0.5) >= 0.6) {
           tactic = 'press'; target = nearest; weaponId = Math.random() < 0.5 ? 'mortar' : 'cluster_duck';
+          if (nearEdge(target)) weaponId = 'mortar';
           tacticLine = `${aiWorm.name} presses the attack on ${target.name}.`;
         } else {
           tacticLine = `${aiWorm.name} duels ${target.name} across the dunes.`;
         }
         logLedger('TACTIC', tacticLine, 'gold');
+        championQuip();
 
         const dx = target.x - aiWorm.x;
         aiWorm.facing = dx >= 0 ? 1 : -1;
 
         // The weapon follows the TACTIC, not a made-up distance. Only the
         // survive fall-back wants the longest window — the 5s Bacon Bomb.
-        const weap = WEAPONS.find((w) => w.id === weaponId) || WEAPONS[0];
+        let weap = WEAPONS.find((w) => w.id === weaponId) || WEAPONS[0];
 
         // Aim: distance-based, with the skin's accuracy error. High-angle
         // drop-in shots arc over the ridge instead of into it. A Bacon Bomb
@@ -2030,6 +2072,17 @@
         if (weaponId === 'bacon_bomb') {
           state.v0 = Math.min(state.v0, 16);
           state.thetaDeg = Math.max(40, Math.min(55, state.thetaDeg));
+        }
+        // Fight the wind: it pushes every shot sideways (vx += wx per frame),
+        // so over the flight the shell drifts ~0.5 * wx * T^2. Aim upwind by
+        // that drift — and when the wind is strong, say so in the ledger.
+        const flightG = getEffectiveGravity();
+        const flightT = (2 * state.v0 * Math.sin((state.thetaDeg * Math.PI) / 180)) / flightG;
+        const windDrift = 0.5 * state.wx * flightT * flightT;
+        if (Math.abs(windDrift) > 20) {
+          const dxWind = (target.x - windDrift) - aiWorm.x;
+          state.v0 = Math.max(10, Math.min(30, Number((Math.abs(dxWind) / 42 + 6).toFixed(1))));
+          logLedger('WIND_HOLD', `${aiWorm.name} holds ${windDrift > 0 ? 'left' : 'right'} into the wind (drift ~${Math.round(Math.abs(windDrift))}px).`, 'cyan');
         }
         thetaSlider.value = String(state.thetaDeg);
         v0Slider.value = String(state.v0);
@@ -2052,6 +2105,24 @@
         if (tactic === 'survive') {
           logLedger('TACTIC', `${aiWorm.name} falls back ${reachPx}px to the ridge on the ${weap.retreatSec}s window.`, 'cyan');
         }
+        // Planting a payload means evacuating its danger zone: the bomb blows
+        // 5s after it lands with an 88px blast. If the retreat window can't
+        // carry the worm clear, don't plant it — unless it's the kill shot,
+        // and then the gamble gets called out loud.
+        if (weaponId === 'bacon_bomb') {
+          const d0 = Math.abs(aiWorm.x - target.x);
+          const away = Math.sign(retreatDir) !== Math.sign(target.x - aiWorm.x);
+          const evacDist = d0 + (away ? reachPx : -reachPx);
+          if (evacDist < 100) {
+            if (tactic === 'finish') {
+              logLedger('GAMBLE', `${aiWorm.name} plants it close and bets the retreat — the blast will catch the edge!`, 'gold');
+            } else {
+              weaponId = 'mortar';
+              weap = WEAPONS.find((w) => w.id === weaponId) || WEAPONS[0];
+              logLedger('TACTIC', `${aiWorm.name} can't clear the blast in the retreat window — switches to the mortar.`, 'cyan');
+            }
+          }
+        }
 
         // Spend the retreat window getting there — not 0.6s of it.
         if (aiWorm.skin !== 'max-painery') {
@@ -2065,7 +2136,7 @@
         state.weaponId = weaponId;
         renderWeaponButtons();
 
-        fireActiveWeapon();
+        fireActiveWeapon(true);
       }
 
       function spawnParticles(x, y, color, count) {
@@ -2137,13 +2208,13 @@
         if (!state.repoReady) return;
 
         const activeWorm = getActiveWorm();
-        if (activeWorm && (state.phase === 'AIM' || state.phase === 'RETREAT')) {
+        if (activeWorm && !isAiTeam(state.currentTeam) && (state.phase === 'AIM' || state.phase === 'RETREAT')) {
           if (state.keys.left) walkWorm(activeWorm, -1);
           if (state.keys.right) walkWorm(activeWorm, 1);
         }
 
         // AI skin movement window: the AI worm scooches on its retreat.
-        if (state.mode === 'AI' && state.currentTeam === 'B' && state.aiMoveDir && state.simTime < (state.aiMoveUntil || 0)) {
+        if (isAiTeam(state.currentTeam) && state.aiMoveDir && state.simTime < (state.aiMoveUntil || 0)) {
           if (activeWorm) walkWorm(activeWorm, state.aiMoveDir);
         } else {
           state.aiMoveDir = 0;
@@ -2289,6 +2360,11 @@
           }
 
           if (p.x < -80 || p.x > WORLD_W + 80 || p.y > WORLD_H + 80) {
+            // A payload that flies off the map slid off a cliff — call it out.
+            if ((p.weapon.type === 'timed' || p.weapon.type === 'cluster') && p.ownerId) {
+              const owner = state.worms.find((w) => w.id === p.ownerId);
+              if (owner) logLedger('PAYLOAD_LOST', `${owner.name}'s ${p.weapon.name} slid off the cliff — payload lost!`, 'gold');
+            }
             state.projectiles.splice(i, 1);
           }
         }
@@ -2662,8 +2738,19 @@
         gravityValText.textContent = getEffectiveGravity().toFixed(2);
       });
       modeToggleBtn.addEventListener('click', () => {
-        state.mode = state.mode === 'AI' ? '2P' : 'AI';
-        modeText.textContent = state.mode === 'AI' ? 'VS AI' : '2P LOCAL';
+        state.mode = state.mode === 'AI' ? '2P' : state.mode === '2P' ? 'OBSERVER' : 'AI';
+        modeText.textContent = state.mode === 'AI' ? 'VS AI' : state.mode === '2P' ? '2P LOCAL' : 'OBSERVER';
+        if (state.mode === 'OBSERVER') {
+          logLedger('OBSERVER', 'OBSERVER MODE — the worms play each other now. The Living Index watches.', 'magenta');
+          championQuip();
+          // Hand the current turn to the Champion at once if a human held it.
+          if (state.repoReady && state.phase === 'AIM' && !state.aiThinking) {
+            state.aiThinking = true;
+            const nextWorm = getActiveWorm();
+            const thinkMs = nextWorm && nextWorm.skin === 'max-painery' ? 1800 : 900;
+            setTimeout(runAiTurn, thinkMs);
+          }
+        }
       });
       shieldBtn.addEventListener('click', () => {
         const w = getActiveWorm();
@@ -2704,7 +2791,7 @@
 
       // Drag-aim on the canvas: drag sets theta/v0, release fires.
       canvas.addEventListener('pointerdown', (e) => {
-        if (state.phase !== 'AIM') return;
+        if (state.phase !== 'AIM' || isAiTeam(state.currentTeam)) return;
         state.dragAim.active = true;
         updateAimFromPointer(e);
       });
