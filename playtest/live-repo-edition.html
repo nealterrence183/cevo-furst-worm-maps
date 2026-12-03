@@ -2118,10 +2118,10 @@
         // the worm across the terrain, and the turn passes after the hunt.
         if ((tactic === 'hunt' || tactic === 'dig') && Math.abs(target.x - aiWorm.x) > 50) {
           state.aiMoveDir = Math.sign(target.x - aiWorm.x);
-          state.aiMoveUntil = state.simTime + 2.2;
+          state.aiMoveUntil = state.simTime + 3.0;
           aiWorm.facing = state.aiMoveDir;
           logLedger('HUNT', `${aiWorm.name} hunts ${target.name} across the dunes — ${weap.name} in hand, closing in!`, 'gold');
-          setTimeout(() => { if (state.phase === 'AIM' && getActiveWorm() === aiWorm) advanceTurn(); }, 2400);
+          setTimeout(() => { if (state.phase === 'AIM' && getActiveWorm() === aiWorm) advanceTurn(); }, 3200);
           return;
         }
         // Retreat ground: where does the worm want to be when the dust settles?
@@ -2215,9 +2215,10 @@
             const aw = getActiveWorm();
             if (aw) {
               tx = aw.x; ty = aw.y - 24;
-              // AIM is a real close-up on the worm (6x — the worm fills the
-              // frame); RETREAT pulls back to show the ground it covers.
-              tzoom = state.phase === 'AIM' ? 6 : 1.6;
+              // AIM is a real close-up on the worm (10x — the worm fills a
+              // big part of the frame); RETREAT pulls back to show the
+              // ground it covers.
+              tzoom = state.phase === 'AIM' ? 10 : 1.6;
               // New worm on turn: hard cut — center AND zoom jump to the
               // worm at once, so the close-up is there the moment AIM opens.
               if (cam.focusId !== aw.id) {
