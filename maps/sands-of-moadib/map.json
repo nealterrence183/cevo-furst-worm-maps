@@ -1,6 +1,6 @@
 {
   "id": "sands-of-moadib",
-  "name": "Sands of Moadib \u2014 BlacKHawk Crashed Dunes",
+  "name": "Sands of Moadib — BlacKHawk Crashed Dunes",
   "version": "1.0.0",
   "files": {
     "terrain": "terrain.png",
@@ -24,23 +24,35 @@
     "waterY": 1020
   },
   "openCeiling": true,
-  "spawns": [
-    {
-      "x": 200,
-      "y": 200
-    },
-    {
-      "x": 1720,
-      "y": 200
-    }
-  ],
+  "spawns": {
+    "teamA": [
+      {
+        "x": 750,
+        "y": 452
+      },
+      {
+        "x": 950,
+        "y": 368
+      }
+    ],
+    "teamB": [
+      {
+        "x": 1250,
+        "y": 449
+      },
+      {
+        "x": 1450,
+        "y": 503
+      }
+    ]
+  },
   "audioTheme": "desert_wind",
   "studioArt": {
     "sky": "blackhawk_desert_dunes_map_backdrop.png",
     "mid": "blackhawk_crashed_heat_dunes_map.png",
     "source": "NotebookLM { }ooo Studio, ported 2026-11-30"
   },
-  "terrainNote": "PLACEHOLDER destructible terrain bitmap \u2014 studio backdrops are RGB with no alpha, so real destructible terrain still needs to be built over them.",
+  "terrainNote": "SHIP TERRAIN — the crashed Blackhawk hull itself is the destructible terrain: worms spawn inside the hollow, navigate over the hull, fight for it, and bore/tunnel through it. Sand kept only below the hull so nothing pokes into the hollow. Built 2026-12-03 from the generated hull image, magenta keyed to transparent.",
   "backgroundOptions": {
     "note": "Swap-in backgrounds from Terrence's studio images. Defaults (bg-sky/bg-mid) stay as-is unless he says swap.",
     "swapPath": "../bridge/backups/game-assets/",
