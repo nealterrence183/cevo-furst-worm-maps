@@ -645,6 +645,48 @@
       }
 
       // =========================================================================
+      // 5b. GAME AUDIBLES (repo MP3s — worm noises + i2-D2 beeps)
+      // Files live in bridge/backups/game-assets/ on the live Pages site.
+      // bore-grind + i2-d2-beep are preloaded here; their hooks land with the
+      // boring mechanic and the skin system, which do not exist in this build yet.
+      // =========================================================================
+      const GAME_AUDIO_BASE = 'https://nealterrence183.github.io/cevo-furst-worm-maps/bridge/backups/game-assets/';
+      const GAME_AUDIO_FILES = {
+        scooch: 'worm-scooch.mp3',
+        squelch: 'worm-squelch.mp3',
+        'bore-grind': 'worm-bore-grind.mp3',
+        blink: 'worm-blink.mp3',
+        'fire-whoosh': 'worm-fire-whoosh.mp3',
+        'i2-d2-beep': 'i2-d2-beep-backwards.mp3'
+      };
+      const gameAudio = {};
+      let gameAudioReady = false;
+      function initGameAudio() {
+        if (gameAudioReady) return;
+        gameAudioReady = true;
+        try {
+          for (const [name, file] of Object.entries(GAME_AUDIO_FILES)) {
+            const a = new Audio(GAME_AUDIO_BASE + file);
+            a.preload = 'auto';
+            a.addEventListener('error', () => { gameAudio[name + ':missing'] = true; });
+            gameAudio[name] = a;
+          }
+        } catch (_) {}
+      }
+      function playGameAudio(name) {
+        if (!state.sfxEnabled) return;
+        try {
+          initGameAudio();
+          if (gameAudio[name + ':missing']) return;
+          const a = gameAudio[name];
+          if (!a) return;
+          a.currentTime = 0;
+          const p = a.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+
+      // =========================================================================
       // 6. LIABLETRUTH LEDGER & ERROR REPORTING
       // =========================================================================
       function escapeHtml(str) {
@@ -1388,6 +1430,10 @@
             onGround: true,
             shieldSec: 0,
             backflipSpin: 0,
+            scoochTimer: 0,
+            squashTimer: 0,
+            blinkTimer: 1.5 + Math.random() * 2,
+            blinking: 0,
             color: '#00f0ff'
           });
         });
@@ -1409,6 +1455,10 @@
             onGround: true,
             shieldSec: 0,
             backflipSpin: 0,
+            scoochTimer: 0,
+            squashTimer: 0,
+            blinkTimer: 1.5 + Math.random() * 2,
+            blinking: 0,
             color: '#ffb700'
           });
         });
@@ -1462,30 +1512,19 @@
       // =========================================================================
       // 11. WORM LOCOMOTION (SLOPE CLIMB <= 10PX, JUMP, BACKFLIP)
       // =========================================================================
+      // Scooch: the worm does NOT slide. Holding A/D hops it forward in small
+      // arcs (one hop per scooch step, ~0.18s apart), stretching mid-hop.
+      // The hop arc clears the same <=10px slopes the old slide climbed.
       function walkWorm(worm, dir) {
         if (!worm || worm.hp <= 0) return;
         worm.facing = dir >= 0 ? 1 : -1;
-        const stepX = 4.2;
-        const targetX = Math.max(24, Math.min(WORLD_W - 24, worm.x + dir * stepX));
-
-        // Slope climb check up to 10px
-        for (let climb = 0; climb <= 10; climb++) {
-          const testY = worm.y - climb;
-          if (!isSolidPixel(targetX, testY) && !isSolidPixel(targetX, testY - 14)) {
-            worm.x = targetX;
-            worm.y = testY;
-            // Snap down gently if walking downhill
-            if (worm.onGround) {
-              for (let drop = 1; drop <= 8; drop++) {
-                if (isSolidPixel(worm.x, worm.y + drop)) {
-                  worm.y = worm.y + drop - 1;
-                  break;
-                }
-              }
-            }
-            return;
-          }
-        }
+        if (!worm.onGround) return;
+        if ((worm.scoochTimer || 0) < 0.18) return;
+        worm.scoochTimer = 0;
+        worm.vy = -2.6;
+        worm.vx = dir * 2.0;
+        worm.onGround = false;
+        playGameAudio('scooch');
       }
 
       function jumpWorm(worm, isBackflip) {
@@ -1608,6 +1647,7 @@
 
       function detonateAt(x, y, weap) {
         playSfx('boom');
+        playGameAudio('fire-whoosh');
         const radius = weap.blastR * (1 + (state.volatility - 1) * 0.35);
         const maxDmg = Math.round(weap.baseDmg * state.volatility);
 
@@ -1760,6 +1800,20 @@
           if (w.hp <= 0) return;
           if (w.shieldSec > 0) w.shieldSec = Math.max(0, w.shieldSec - dt);
 
+          // Scooch clock + blink clock (flip-book timing).
+          w.scoochTimer = (w.scoochTimer || 0) + dt;
+          if (w.squashTimer > 0) w.squashTimer = Math.max(0, w.squashTimer - dt);
+          if (w.blinking > 0) {
+            w.blinking = Math.max(0, w.blinking - dt);
+          } else {
+            w.blinkTimer = (w.blinkTimer ?? 2) - dt;
+            if (w.blinkTimer <= 0) {
+              w.blinking = 0.06;
+              w.blinkTimer = 2.2 + Math.random() * 1.8;
+              if (w === activeWorm) playGameAudio('blink');
+            }
+          }
+
           // Special zones (conveyor)
           for (const z of state.specialZones) {
             if (z.type === 'conveyor' && w.x >= z.x && w.x <= z.x + z.w && w.y >= z.y && w.y <= z.y + z.h) {
@@ -1780,11 +1834,16 @@
             }
 
             if (w.vy >= 0 && isSolidPixel(w.x, nextY)) {
+              const impactVy = w.vy;
               w.y = raycastSnapDown(w.x, Math.max(10, w.y - 16));
               w.vx = 0;
               w.vy = 0;
               w.onGround = true;
               w.backflipSpin = 0;
+              if (impactVy > 1.5) {
+                w.squashTimer = 0.12;
+                playGameAudio('squelch');
+              }
             } else {
               w.y = nextY;
             }
@@ -1958,19 +2017,47 @@
         ctx.restore();
       }
 
-      // Worms.
+      // Worms — flip-book poses: stretch mid-scooch, squash on landing, eye blinks.
       for (const w of state.worms) {
         if (w.hp <= 0) continue;
+        const airborne = !w.onGround;
+        const squashing = (w.squashTimer || 0) > 0;
+        const stretchY = airborne ? 0.78 : squashing ? 1.28 : 1;
+        const stretchX = airborne ? 1.22 : squashing ? 0.82 : 1;
+        const bodyW = 20 * stretchX;
+        const bodyH = 22 * stretchY;
         ctx.save();
+        ctx.translate(w.x, w.y);
+        if (w.backflipSpin > 0) ctx.rotate(w.backflipSpin);
         ctx.fillStyle = w.color || (w.team === 'A' ? '#00f0ff' : '#ffb700');
         ctx.beginPath();
-        if (typeof ctx.roundRect === 'function') ctx.roundRect(w.x - 10, w.y - 22, 20, 22, 6);
-        else ctx.rect(w.x - 10, w.y - 22, 20, 22);
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 6);
+        else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
         ctx.fill();
+        // Eye — open, or a shut line while blinking.
+        const eyeX = (w.facing >= 0 ? 1 : -1) * bodyW * 0.22;
+        const eyeY = -bodyH + 7;
+        if ((w.blinking || 0) > 0) {
+          ctx.strokeStyle = '#08090d';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(eyeX - 3, eyeY);
+          ctx.lineTo(eyeX + 3, eyeY);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#08090d';
+          ctx.beginPath();
+          ctx.arc(eyeX + (w.facing >= 0 ? 1 : -1) * 1.2, eyeY, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`${w.name || w.team} ${Math.max(0, Math.ceil(w.hp))}`, w.x, w.y - 28);
+        ctx.fillText(`${w.name || w.team} ${Math.max(0, Math.ceil(w.hp))}`, 0, -bodyH - 6);
         ctx.restore();
       }
 
