@@ -256,6 +256,15 @@
             </div>
           </div>
 
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[11px] uppercase tracking-widest text-slate-400 font-bold mono">
+              Skin Picker — pick each worm's skin
+            </span>
+            <div id="skinPickerGroup" class="flex flex-wrap gap-1.5">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
           <div class="flex flex-wrap items-center gap-2">
             <button id="shieldBtn" type="button" class="btn-vt rounded-xl border border-cyan-400/40 bg-cyan-400/10 hover:bg-cyan-400/20 px-3 py-2 text-xs font-bold text-[#00f0ff] mono cursor-pointer">
               🛡 BABYLON4 SHIELD
@@ -417,7 +426,8 @@
         { id: 'vudoo_emp', name: 'Vudoo EMP', icon: '⚡', retreatSec: 3.0, baseDmg: 22, blastR: 72, fuseSec: 0, color: '#38bdf8', type: 'emp' },
         { id: 'mallet', name: '🔨 PennywisER Mallet', icon: '🔨', retreatSec: 5.0, baseDmg: 38, blastR: 54, fuseSec: 0, color: '#f43f5e', type: 'melee' },
         { id: 'cluster_duck', name: 'Cluster Duck-Shell', icon: '🦆', retreatSec: 3.0, baseDmg: 20, blastR: 46, fuseSec: 0, color: '#facc15', type: 'cluster' },
-        { id: 'rail_lance', name: 'Rail Lance', icon: '━', retreatSec: 3.0, baseDmg: 32, blastR: 38, fuseSec: 0, color: '#a855f7', type: 'rail' }
+        { id: 'rail_lance', name: 'Rail Lance', icon: '━', retreatSec: 3.0, baseDmg: 32, blastR: 38, fuseSec: 0, color: '#a855f7', type: 'rail' },
+        { id: 'bore', name: 'Bore Grinder', icon: '⛏', retreatSec: 3.0, baseDmg: 0, blastR: 0, fuseSec: 0, color: '#fb923c', type: 'bore' }
       ];
 
       // =========================================================================
@@ -568,6 +578,7 @@
         projectiles: [],
         explosions: [],
         particles: [],
+        burnPoints: [],
         duck: {
           x: WORLD_W * 0.5,
           baseY: 260,
@@ -1497,6 +1508,7 @@
           const idx = Number(String(w.id).slice(1)) || 0;
           w.skin = rot[idx] || 'regular';
         });
+        renderSkinPicker();
 
         state.duck.x = WORLD_W * 0.5;
         state.duck.baseY = 240;
@@ -1622,6 +1634,13 @@
 
         playSfx('launch');
 
+        if (weap.type === 'bore') {
+          boreDown(worm);
+          beginRetreat(weap.retreatSec);
+          logLedger('BORE_GRINDER', `${worm.name} fired the Bore Grinder (${weap.retreatSec}s Retreat).`, 'gold');
+          return;
+        }
+
         if (weap.type === 'melee') {
           // Close-range PennywisER Mallet shockwave
           const hitX = worm.x + worm.facing * 46;
@@ -1700,6 +1719,59 @@
           `Scrouge Inflation Duck struck! Market Volatility surged to ${state.volatility.toFixed(2)}x.`,
           'gold'
         );
+      }
+
+      // Bore carve: cuts through EVERYTHING, including bedrock and the
+      // Stealth Hull — no bedrock restore, no scorch rim. The burn points
+      // left behind are the fire trail.
+      function carveBore(bx, by, r) {
+        if (!state.solidMask) return;
+        terrainCtx.save();
+        terrainCtx.globalCompositeOperation = 'destination-out';
+        terrainCtx.beginPath();
+        terrainCtx.arc(bx, by, r, 0, Math.PI * 2);
+        terrainCtx.fill();
+        terrainCtx.restore();
+
+        const minX = Math.max(0, Math.floor(bx - r - 4));
+        const minY = Math.max(0, Math.floor(by - r - 4));
+        const maxX = Math.min(WORLD_W - 1, Math.ceil(bx + r + 4));
+        const maxY = Math.min(WORLD_H - 1, Math.ceil(by + r + 4));
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+        if (bw > 0 && bh > 0) {
+          const patch = terrainCtx.getImageData(minX, minY, bw, bh).data;
+          for (let py = 0; py < bh; py++) {
+            const worldRow = (minY + py) * WORLD_W;
+            const patchRow = py * bw;
+            for (let px = 0; px < bw; px++) {
+              const alpha = patch[(patchRow + px) * 4 + 3];
+              state.solidMask[worldRow + minX + px] = alpha >= state.alphaThreshold ? 1 : 0;
+            }
+          }
+        }
+      }
+
+      // Bore: the worm grinds straight down through anything — terrain,
+      // bedrock, Stealth Hull — leaving burning hole points that glow and pulse.
+      function boreDown(worm) {
+        if (!worm || worm.hp <= 0) return;
+        const startX = worm.x;
+        let y = worm.y - 6;
+        const depth = 90;
+        const endY = Math.min(WORLD_H - 30, y + depth);
+        playGameAudio('bore-grind');
+        for (let step = 0; step * 8 < depth && y < endY; step++) {
+          y += 8;
+          carveBore(startX, y, 14);
+          state.burnPoints.push({ x: startX + (Math.random() * 10 - 5), y, life: 1 });
+        }
+        worm.x = startX;
+        worm.y = endY;
+        worm.vy = 0;
+        worm.onGround = false;
+        spawnParticles(startX, endY, '#fb923c', 16);
+        logLedger('BORE', `${worm.name} bored down through the ground — burning hole points left glowing.`, 'gold');
       }
 
       function detonateAt(x, y, weap) {
@@ -2053,6 +2125,12 @@
         }
       }
 
+        // Burning hole points fade over ~8 seconds.
+        for (let i = state.burnPoints.length - 1; i >= 0; i--) {
+          state.burnPoints[i].life -= dt / 8;
+          if (state.burnPoints[i].life <= 0) state.burnPoints.splice(i, 1);
+        }
+
       // Retreat countdown: RETREAT -> RESOLVING -> advanceTurn()
       if (state.phase === 'RETREAT') {
         state.retreatTimer = Math.max(0, state.retreatTimer - dt);
@@ -2100,6 +2178,22 @@
       // Destructible bitmap terrain (terrain.png drawn onto terrainCanvas).
       if (terrainCanvas) {
         ctx.drawImage(terrainCanvas, 0, 0, W, H);
+      }
+
+      // Burning hole points: glow and pulse like a flame, then fade.
+      for (const bp of state.burnPoints) {
+        const pulse = 0.6 + 0.4 * Math.sin(state.simTime * 6 + bp.x * 0.13);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, bp.life) * pulse;
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, 4 + pulse * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, 2 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
       // Scrouge Inflation Duck (RÆdon pulse oscillator).
@@ -2233,6 +2327,34 @@
       const s = (state.wx >= 0 ? '+' : '') + state.wx.toFixed(3);
       wxText.textContent = s;
       windHudBadge.textContent = 'WIND: ' + s;
+    }
+
+    function renderSkinPicker() {
+      const group = document.getElementById('skinPickerGroup');
+      if (!group) return;
+      group.innerHTML = '';
+      state.worms.forEach((w) => {
+        const row = document.createElement('label');
+        row.className = 'flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#08090d] px-2 py-1.5 text-[11px] font-bold mono text-slate-200';
+        const tag = document.createElement('span');
+        tag.textContent = `${w.name || w.id} (${w.team})`;
+        const sel = document.createElement('select');
+        sel.className = 'bg-slate-800 text-slate-100 rounded px-1 py-0.5 text-[11px] mono cursor-pointer';
+        Object.entries(SKIN_PROFILES).forEach(([id, p]) => {
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = `${p.name}${p.special ? ' — ' + p.special : ''}`;
+          if (w.skin === id) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', () => {
+          w.skin = sel.value;
+          logLedger('SKIN_PICK', `${w.name || w.id} is now ${SKIN_PROFILES[sel.value].name} (${SKIN_PROFILES[sel.value].special || 'no special'}).`, 'cyan');
+        });
+        row.appendChild(tag);
+        row.appendChild(sel);
+        group.appendChild(row);
+      });
     }
 
     function renderWeaponButtons() {
