@@ -2206,15 +2206,21 @@
       const la = state.loadedAssets;
 
       // Repo background layers: studio override wins, else the map's own layers.
-      if (la.bgOverride && la.bgOverride.img && la.bgOverride.img.complete && la.bgOverride.img.naturalWidth) {
-        ctx.drawImage(la.bgOverride.img, 0, 0, W, H);
-      } else if (Array.isArray(la.backgrounds)) {
-        for (const bg of la.backgrounds) {
-          if (bg.img && bg.img.complete && bg.img.naturalWidth) {
-            ctx.save();
-            ctx.globalAlpha = bg.opacity ?? 1;
-            ctx.drawImage(bg.img, 0, 0, W, H);
-            ctx.restore();
+      // A map with noBackground: true IS the battlefield — no backdrop image
+      // is drawn over or behind it (Sands of Moadib: the ship hull is the
+      // terrain, and the hollow must show plain dark, not another ship).
+      const noBackground = state.activeMapJson && state.activeMapJson.noBackground === true;
+      if (!noBackground) {
+        if (la.bgOverride && la.bgOverride.img && la.bgOverride.img.complete && la.bgOverride.img.naturalWidth) {
+          ctx.drawImage(la.bgOverride.img, 0, 0, W, H);
+        } else if (Array.isArray(la.backgrounds)) {
+          for (const bg of la.backgrounds) {
+            if (bg.img && bg.img.complete && bg.img.naturalWidth) {
+              ctx.save();
+              ctx.globalAlpha = bg.opacity ?? 1;
+              ctx.drawImage(bg.img, 0, 0, W, H);
+              ctx.restore();
+            }
           }
         }
       }
