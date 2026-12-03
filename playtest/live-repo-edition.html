@@ -2310,7 +2310,15 @@
             if (!isSolidPixel(nextX, w.y - 10)) {
               w.x = nextX;
             } else {
-              w.vx *= -0.3;
+              // Step up: a dune slope ahead — climb it (up to 26px) instead
+              // of bouncing off it, so a scooching worm can cross the dunes.
+              const gy = groundYAt(nextX);
+              if (gy < w.y && w.y - gy <= 26) {
+                w.y = gy;
+                w.x = nextX;
+              } else {
+                w.vx *= -0.3;
+              }
             }
 
             if (w.vy >= 0 && isSolidPixel(w.x, nextY)) {
