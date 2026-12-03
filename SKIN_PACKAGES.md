@@ -178,6 +178,23 @@ the AI plays by the skin's numbers, and the skin's sounds fire on its moves.
   (crashed Blackhawk in the dunes, worms and mice, watermark cleaned) is a
   Background Override option on Sands of Moadib. The un-cleaned
   desert-play-perfected is the watermarked draft and stays unwired.
+- Soldier (Dec 3, 2026, 5v5): the scooching soldier — March special
+  (speed 1.2, march beat under every scooch, hup on its turn). Team-coloured
+  image: soldier-worm-team-a (teal helmet + scarf) for Team A,
+  soldier-worm-team-b (amber helmet + scarf) for Team B. The 4th worm on
+  each side is a Soldier: Marcus (A) and Rommie (B).
+- 5v5 (Dec 3, 2026): five worms a side — Team A: Lawanda, Marvin, Karen,
+  Marcus, Miguel; Team B: Swain-Bot, Zathras-X, Scrouge-Unit, Rommie,
+  Quorum. Rotations: A raiden/blahwanda/slim/soldier/raiden-prime,
+  B i2-d2/max-painery/moadib-mouse/soldier/blahwanda-bob.
+- Harder Sands terrain (Dec 3, 2026): steeper dune faces (bigger, shorter
+  waves) and a deep central gully (no-man's-land pit, floor clamped above
+  the heat hazard) — a worm in the pit must climb or jump out. Spawn spread
+  keeps both teams on their ridges, the 5th worm of each side at the gully's
+  edge.
+- Fullscreen (Dec 3, 2026): ⛶ FULLSCREEN button makes the game field take
+  the whole screen (the canvas shell goes fullscreen, HUD overlays ride
+  along).
 
 ## Still to come
 - Real destructible terrain built over the realistic backdrops (the
