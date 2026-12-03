@@ -2093,6 +2093,7 @@
           const nextWorm = getActiveWorm();
           const thinkMs = nextWorm && nextWorm.skin === 'max-painery' ? 1800 : 900;
           if (nextWorm && nextWorm.skin === 'max-painery') logLedger('SLOW_SMOKE', `${nextWorm.name} takes its time — Slow Smoke, can't be rushed.`, 'cyan');
+          state.lastAiAt = state.simTime;
           setTimeout(runAiTurn, thinkMs);
         }
       }
@@ -2153,7 +2154,7 @@
             tactic = 'dropIn'; target = nearest; weaponId = 'mortar';
             tacticLine = `${aiWorm.name} drops one in on ${target.name}, dug in below.`;
           }
-        } else if (target.y < aiWorm.y - 120 && nearDist < 500 && Math.random() < 0.6) {
+        } else if (target.y < aiWorm.y - 60 && nearDist < 600 && Math.random() < 0.75) {
           // Foe on high ground the worm can't climb to: teleport to the
           // ridge near them and take the vantage point for target lock.
           tactic = 'vantage'; target = nearest; weaponId = 'mortar';
@@ -2379,6 +2380,16 @@
           state.aiMoveDir = 0;
         }
 
+        // Watchdog: if an AI turn stalls (the trigger never reached the worm
+        // — e.g. after a map reload), nudge it after 6s of silence. Never
+        // while the AI is mid-move or a shot is in the air.
+        if (state.repoReady && state.phase === 'AIM' && isAiTeam(state.currentTeam)
+          && state.aiMoveDir === 0 && state.projectiles.length === 0
+          && (state.simTime - (state.lastAiAt || 0)) > 6) {
+          state.lastAiAt = state.simTime;
+          runAiTurn();
+        }
+
         // Scrouge Inflation Duck sub-hertz RÆdon oscillation
         state.duck.phase += dt * 1.9;
         state.duck.y = state.duck.baseY + Math.sin(state.duck.phase) * 34;
@@ -2429,8 +2440,14 @@
               if (gy < w.y && w.y - gy <= 26) {
                 w.y = gy;
                 w.x = nextX;
+              } else if (w.vy < 0) {
+                // Still rising: hold the climb, don't bounce back mid-jump.
               } else {
-                w.vx *= -0.3;
+                // Sheer face: a worm that is TRYING to move jumps up and
+                // over it instead of bouncing back and stalling on the slope.
+                const trying = (w === getActiveWorm() && (state.aiMoveDir !== 0 || state.keys.left || state.keys.right));
+                if (trying) w.vy = -5.5;
+                else w.vx *= -0.3;
               }
             }
 
@@ -2942,6 +2959,7 @@
             state.aiThinking = true;
             const nextWorm = getActiveWorm();
             const thinkMs = nextWorm && nextWorm.skin === 'max-painery' ? 1800 : 900;
+            state.lastAiAt = state.simTime;
             setTimeout(runAiTurn, thinkMs);
           }
         }
