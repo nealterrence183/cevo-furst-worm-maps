@@ -90,8 +90,29 @@ the AI plays by the skin's numbers, and the skin's sounds fire on its moves.
   Ledger with its name (THUNDER JAH, BACKWARDS BEEP, MIRACLE SCATTER,
   CORNY RELIEF, SLOW SMOKE).
 
+## Bore Grinder (new weapon)
+- **Bore Grinder** (⛏) — a weapon in the Weapon / Payload Switcher. Firing it
+  bores the active worm straight down ~90px through ANYTHING — terrain,
+  bedrock, the Stealth Hull — carving a tunnel and leaving a trail of
+  burning hole points that glow and pulse like a flame for ~8 seconds.
+  The bore-grind sound (worm-bore-grind.mp3, 1.2s) plays while it grinds.
+  The worm ends at the bottom of the tunnel. No damage — it digs, it doesn't
+  shoot. Any worm of any skin can bore.
+
+## Skin picker
+- A Skin Picker sits under the Weapon / Payload Switcher: one row per worm
+  (name + team), each with a dropdown of all seven skins and their special.
+  Picking a skin changes that worm's package immediately — its special, its
+  sounds, its AI numbers — and the worm's label shows the new skin.
+  Spawn rotation (Team A Raiden/BlahWanda/Slim, Team B i2-D2/Max Painery/
+  Mouse) is now just the default; the picker overrides it.
+
+## Corny Relief tool image
+- `media-generation-corny-relief-tool-0-51d4441b-902c-4a5a-8b3c-6ff3b3157442.webp`
+  — the round sandpaper file circle with a short handle, the toenail-scraper
+  tool from Shanane's shop, for BlahWanda's Corny Relief special.
+
 ## Still to come
-- Boring mechanic (worm-bore-grind is preloaded; the bore itself isn't built).
-- A skin picker so the player chooses the skin per worm instead of the
-  spawn rotation.
-- BlahWanda's Corny Relief tool image (the sandpaper-file circle scraper).
+- Background swap decision — his call, still unanswered (defaults stay
+  unless he says swap; the menu fix reads backgroundOptions.options only).
+- NotebookLM side: code-only Studio note, no playable artifact yet.
