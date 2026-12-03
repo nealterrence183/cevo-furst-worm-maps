@@ -18,6 +18,18 @@ the AI plays by the skin's numbers, and the skin's sounds fire on its moves.
 - **Plays like:** the standard. The control everything else is measured against.
 
 ## Slim worm
+
+## Slim Wig (wig swap)
+- **Special:** Scooch — same as Slim.
+- **Image:** slim-worm-blonde-wig (Slim in the blonde wig).
+- **AI model:** same numbers as Slim. Aggression 0.55, accuracy 0.60, power 0.90, speed 1.40, defense taken 0.90.
+- **Wig rule (his words):** i2-D2 and Lawanda can wear each other's wigs when they're not in their own.
+
+## Dome (wig swap)
+- **Special:** Backwards Beep — same as i2-D2.
+- **Image:** i2-d2-dome-worm (i2-D2 in the dome worm).
+- **AI model:** same numbers as i2-D2. Aggression 0.35, accuracy 0.90, power 0.95, speed 0.90, defense taken 0.85.
+- **Plays like:** i2-D2, in the dome.
 - **Special:** Scooch — the fast waddle. Hops come quicker than a regular worm.
 - **Sound pack:** the five worm noises.
 - **AI model:** quick. Aggression 0.55, accuracy 0.60, power 0.90,
@@ -112,7 +124,20 @@ the AI plays by the skin's numbers, and the skin's sounds fire on its moves.
   — the round sandpaper file circle with a short handle, the toenail-scraper
   tool from Shanane's shop, for BlahWanda's Corny Relief special.
 
-## Studio-map schema fix (Dec 3, found by testing Sands of Moadib)
+## Ship terrain — Sands of Moadib (Dec 3, his vision: the ship IS the terrain)
+- New terrain.png built from a generated crashed-hull image (dark gunmetal,
+  blue neon trim, scorch marks), magenta keyed to transparent, painted worms
+  removed, sand kept only below the hull so nothing pokes into the hollow.
+- Worms spawn INSIDE the hollow on the hull's inner floor: teamA (750,452)
+  (950,368), teamB (1250,449) (1450,503); floors 606/663/699/737, all above
+  the heat hazard (waterY 1020). Bore tunnels through the hull; scooch
+  moves the worms over it. Old placeholder terrain backed up as
+  sands-terrain-placeholder-backup.png. Build script build_ship_terrain.py.
+- Honest note: the realistic backdrops already contain their own
+  photographic crashed ship (and pink worms) — the sky backdrop shows
+  through the hollow, so the scene reads as a ship inside a ship. If he
+  wants plain dunes behind the hull instead, that is a backdrop swap, not
+  a terrain change.
 - The 8 studio maps keep their files in `files: {terrain, bgSky, bgMid}`
   and `assets: {terrain: {file}, sky: {file}, mid: {file}}` — a different
   layout than the original 6 spec maps (`layers.*` / `.src`). The loader
@@ -136,9 +161,23 @@ the AI plays by the skin's numbers, and the skin's sounds fire on its moves.
   with the eye drawn on top): Slim → slim-worm-idle, Raiden → raiden-worm,
   i2-D2 → i2-d2-skin (droid cover), Mouse → moadib-mouse, BlahWanda →
   blahwanda-lacefront-black-long (v3), Max Painery → max-painery-worm.
-  Regular worms keep the plain colored body. The wig-swap images
-  (slim-worm-blonde-wig, i2-d2-dome-worm) are alternate looks in the repo,
-  not wired as separate skins yet.
+  Regular worms keep the plain colored body.
+- Flip-book frames (Dec 3, 2026): while a worm moves it flips to its crawl
+  panel — Slim → slim-worm-crawl Fig II (Scooching Forward), Mouse →
+  moadib-mouse-crawl right panel (leaping, cheese below). Both crawl sheets
+  are two-panel; the centre crop keeps the revolver out of frame. While
+  still, the worm shows its idle picture.
+- Corny Relief tool (Dec 3, 2026): the wooden mallet from
+  corny-relief-tool (black background cut out to corny-relief-tool-cutout)
+  is drawn in the active worm's hand while the mallet is the selected weapon.
+- More repo faces (Dec 3, 2026) — now 12 skins in the picker:
+  - Raiden Prime → raiden-skin (the full portrait, Thunder Jah, same numbers as Raiden).
+  - BlahWanda Bob → blahwanda-lacefront-bob (Corny Relief, same numbers as BlahWanda).
+  - BlahWanda Long → blahwanda-lacefront-long (Corny Relief, same numbers as BlahWanda).
+- Desert Play-Perfected (Dec 3, 2026): media-generation-desert-play-perfected-clean
+  (crashed Blackhawk in the dunes, worms and mice, watermark cleaned) is a
+  Background Override option on Sands of Moadib. The un-cleaned
+  desert-play-perfected is the watermarked draft and stays unwired.
 
 ## Still to come
 - Real destructible terrain built over the realistic backdrops (the
