@@ -57,14 +57,24 @@
       cursor: crosshair;
     }
 
-    /* Full screen: the game field takes the whole screen. */
+    /* Full screen: the game field takes the whole screen, keeping its
+       16:9 shape — never stretched. In portrait it fills the width and
+       centres vertically; in landscape it fills the screen. */
     .canvas-shell:fullscreen {
-      width: 100vw;
-      height: 100vh;
-      aspect-ratio: auto;
+      width: min(100vw, 177.78vh);
+      height: auto;
+      aspect-ratio: 16 / 9;
       border-radius: 0;
       border: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
     }
+
+    /* Portrait hint: only visible when the shell is in portrait. */
+    .portrait-hint { display: none; }
+    .canvas-shell[data-orientation="portrait"] .portrait-hint { display: block; }
 
     .scroll-thin::-webkit-scrollbar {
       width: 6px;
@@ -218,6 +228,12 @@
       <div id="canvasShell" class="canvas-shell rounded-2xl">
         <canvas id="gameCanvas"></canvas>
 
+        <!-- Portrait hint: the field is letterboxed in portrait — rotate
+             the phone for a bigger field. Shown only in portrait. -->
+        <div class="portrait-hint pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 rounded-lg bg-[#08090d]/85 border border-emerald-400/35 px-2 py-1 text-[10px] sm:text-[11px] mono text-emerald-300 whitespace-nowrap">
+          PORTRAIT — ROTATE YOUR PHONE FOR A BIGGER FIELD
+        </div>
+
         <!-- Minimal Top HUD Overlays — one bar, left and right groups wrap
              instead of overlapping: on a narrow phone screen the TEAM pills
              used to sit on top of the WIND pill. -->
@@ -231,6 +247,9 @@
             </span>
             <span id="ceilingHudBadge" class="rounded-lg bg-[#08090d]/85 border border-slate-700 px-2 py-1 text-slate-300">
               CEILING: OPEN
+            </span>
+            <span id="orientationPill" class="rounded-lg bg-[#08090d]/85 border border-emerald-400/35 px-2 py-1 text-emerald-300">
+              LANDSCAPE
             </span>
           </div>
           <div class="flex gap-1.5">
@@ -2990,6 +3009,20 @@
           fullscreenBtn.textContent = document.fullscreenElement ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
         });
       }
+      // Orientation: detect landscape vs portrait, keep the pill and the
+      // shell in sync, and re-check on every resize / rotation so the
+      // field scales for full screen and the browser generally.
+      function updateOrientation() {
+        const portrait = window.innerWidth < window.innerHeight;
+        const shell = document.getElementById('canvasShell');
+        if (shell) shell.setAttribute('data-orientation', portrait ? 'portrait' : 'landscape');
+        const pill = document.getElementById('orientationPill');
+        if (pill) pill.textContent = portrait ? 'PORTRAIT' : 'LANDSCAPE';
+        state.orientation = portrait ? 'portrait' : 'landscape';
+      }
+      window.addEventListener('resize', updateOrientation);
+      window.addEventListener('orientationchange', updateOrientation);
+      updateOrientation();
       modeToggleBtn.addEventListener('click', () => {
         state.mode = state.mode === 'AI' ? '2P' : state.mode === '2P' ? 'OBSERVER' : 'AI';
         modeText.textContent = state.mode === 'AI' ? 'VS AI' : state.mode === '2P' ? '2P LOCAL' : 'OBSERVER';
