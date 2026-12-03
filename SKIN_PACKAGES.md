@@ -206,3 +206,6 @@ the AI plays by the skin's numbers, and the skin's sounds fire on its moves.
 - Real destructible terrain built over the realistic backdrops (the
   terrain bitmaps are still placeholders).
 - NotebookLM side: code-only Studio note, no playable artifact yet.
+
+## Animated crawl (always on)
+Every worm is animated at all times from a 4-panel crawl sheet — a filmstrip of the same worm in four crawl poses (stretch, arch, compress, stretch). The game cycles the panels by the motion clock: fast while scooching (~9 fps), slow while idle (~1.6 fps), so the worm never shows a frozen picture. Sheets are stored in `bridge/backups/game-assets/`; the generator's filmstrip borders, dividers and pose labels are stripped out in `clean_crawl_sheets.py` (the `-clean.webp` files are what the game loads). Variants share their base skin's sheet: Raiden Prime → Raiden, BlahWanda Bob/Long → BlahWanda, Slim Wig → Slim, Dome → i2-D2, Regular → Slim. Moadib Mouse keeps its original 2-panel crawl sheet (panels: 2). Soldier Team B cycles the amber sheet (`crawl-soldier-b-clean.webp`), Team A the teal sheet. Sheets: crawl-slim, crawl-raiden, crawl-blahwanda, crawl-max-painery, crawl-i2-d2, crawl-soldier-a, crawl-soldier-b.
