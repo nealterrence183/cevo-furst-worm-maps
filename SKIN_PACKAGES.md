@@ -112,7 +112,35 @@ the AI plays by the skin's numbers, and the skin's sounds fire on its moves.
   — the round sandpaper file circle with a short handle, the toenail-scraper
   tool from Shanane's shop, for BlahWanda's Corny Relief special.
 
+## Studio-map schema fix (Dec 3, found by testing Sands of Moadib)
+- The 8 studio maps keep their files in `files: {terrain, bgSky, bgMid}`
+  and `assets: {terrain: {file}, sky: {file}, mid: {file}}` — a different
+  layout than the original 6 spec maps (`layers.*` / `.src`). The loader
+  only read the spec layout, so Sands of Moadib errored with "No terrain
+  image path defined" and refused to render. Fixed: the loader now reads
+  `files.*` and `.file` alongside `layers.*` and `.src` for terrain,
+  bedrock, foreground, and backgrounds.
+- Every studio map's `studioArt` (sky + mid, named in its own map.json) is
+  now the DEFAULT background in the repo playtest edition — the placeholder
+  bg-sky/bg-mid files are no longer used for the 8 studio maps. The
+  background menu now reads `backgroundOptions.options` only, so it lists
+  the 14 studio images instead of the "note"/"swapPath" fake entries.
+  The playtest edition boots on Sands of Moadib now, not Obsidian Ridge.
+- Honest limit: the realistic art is the scene BEHIND the ground. Every
+  studio map's terrain is still a placeholder bitmap — real destructible
+  terrain still has to be built over the backdrops.
+
+## New worm images (drawn on the worms)
+- Each skin's new image is drawn as the worm's body texture (the image is
+  a full scene, so the body shows a center crop of the skin's picture,
+  with the eye drawn on top): Slim → slim-worm-idle, Raiden → raiden-worm,
+  i2-D2 → i2-d2-skin (droid cover), Mouse → moadib-mouse, BlahWanda →
+  blahwanda-lacefront-black-long (v3), Max Painery → max-painery-worm.
+  Regular worms keep the plain colored body. The wig-swap images
+  (slim-worm-blonde-wig, i2-d2-dome-worm) are alternate looks in the repo,
+  not wired as separate skins yet.
+
 ## Still to come
-- Background swap decision — his call, still unanswered (defaults stay
-  unless he says swap; the menu fix reads backgroundOptions.options only).
+- Real destructible terrain built over the realistic backdrops (the
+  terrain bitmaps are still placeholders).
 - NotebookLM side: code-only Studio note, no playable artifact yet.
