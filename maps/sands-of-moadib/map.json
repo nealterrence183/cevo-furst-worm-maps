@@ -40,7 +40,7 @@
     "mid": "blackhawk_crashed_heat_dunes_map.png",
     "source": "NotebookLM { }ooo Studio, ported 2026-11-30"
   },
-  "terrainNote": "PLACEHOLDER destructible terrain bitmap \u2014 studio backdrops are RGB with no alpha, so real destructible terrain still needs to be built over them.",
+  "terrainNote": "Real textured dunes terrain — layered wind-ripple sand with dune shading and a sunlit crest, built Dec 3, 2026 to replace the speckled placeholder bitmap. Solid below the dune crest (y ~790-917), transparent above.",
   "backgroundOptions": {
     "note": "Swap-in backgrounds from Terrence's studio images. Defaults (bg-sky/bg-mid) stay as-is unless he says swap.",
     "swapPath": "../bridge/backups/game-assets/",
