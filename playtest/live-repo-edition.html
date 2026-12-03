@@ -2036,7 +2036,11 @@
             // Track the live shot from the attacker toward the impact point.
             const p = state.projectiles[0];
             tx = p.x; ty = p.y; tzoom = 1.6;
-          } else if ((state.phase === 'AIM' || state.phase === 'RETREAT')) {
+          } else if (state.phase === 'AIM') {
+            // Close-up on the active worm: it thickens up on its own turn.
+            const aw = getActiveWorm();
+            if (aw) { tx = aw.x; ty = aw.y - 24; tzoom = 2.4; }
+          } else if (state.phase === 'RETREAT') {
             const aw = getActiveWorm();
             if (aw) { tx = aw.x; ty = aw.y - 24; tzoom = 1.6; }
           }
