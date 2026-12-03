@@ -52,7 +52,7 @@
     "mid": "blackhawk_crashed_heat_dunes_map.png",
     "source": "NotebookLM { }ooo Studio, ported 2026-11-30"
   },
-  "terrainNote": "SHIP TERRAIN — the crashed Blackhawk hull itself is the destructible terrain: worms spawn inside the hollow, navigate over the hull, fight for it, and bore/tunnel through it. Sand kept only below the hull so nothing pokes into the hollow. Built 2026-12-03 from the generated hull image, magenta keyed to transparent.",
+  "terrainNote": "SHIP TERRAIN — the crashed Blackhawk hull itself is the destructible terrain: worms spawn inside the hollow, navigate over the hull, fight for it, and bore/tunnel through it. Sand kept only below the hull so nothing pokes into the hollow. noBackground: the map IS the battlefield — no backdrop image is drawn over or behind it; the hollow shows plain dark. Built 2026-12-03.",
   "backgroundOptions": {
     "note": "Swap-in backgrounds from Terrence's studio images. Defaults (bg-sky/bg-mid) stay as-is unless he says swap.",
     "swapPath": "../bridge/backups/game-assets/",
@@ -72,5 +72,6 @@
       "standpipe_reservoir_map_backdrop.png",
       "starport_dawn_dusk_map_backdrop.png"
     ]
-  }
+  },
+  "noBackground": true
 }
