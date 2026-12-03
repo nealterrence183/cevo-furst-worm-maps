@@ -24,16 +24,22 @@
     "waterY": 1020
   },
   "openCeiling": true,
-  "spawns": [
-    {
-      "x": 200,
-      "y": 200
-    },
-    {
-      "x": 1720,
-      "y": 200
-    }
-  ],
+  "spawns": {
+    "teamA": [
+      { "x": 140, "y": 120 },
+      { "x": 330, "y": 120 },
+      { "x": 520, "y": 120 },
+      { "x": 710, "y": 120 },
+      { "x": 860, "y": 120 }
+    ],
+    "teamB": [
+      { "x": 1780, "y": 120 },
+      { "x": 1590, "y": 120 },
+      { "x": 1400, "y": 120 },
+      { "x": 1210, "y": 120 },
+      { "x": 1050, "y": 120 }
+    ]
+  },
   "audioTheme": "desert_wind",
   "studioArt": {
     "sky": "blackhawk_desert_dunes_map_backdrop.png",
