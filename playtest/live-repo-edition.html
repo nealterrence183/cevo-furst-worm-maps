@@ -1782,6 +1782,7 @@
         worm.vy = -2.6;
         worm.vx = dir * 2.0;
         worm.onGround = false;
+        worm.lastHopAt = state.simTime;
         // Soft noise per scooch — a quiet shuffle, not a stomp. A Soldier
         // marches: the march beat under every step instead.
         playGameAudio(worm.skin === 'soldier' ? 'soldier-march' : worm.skin === 'moadib-mouse' ? 'mouse-scurry' : 'scooch', worm.skin === 'soldier' ? 0.4 : 0.3);
@@ -2458,6 +2459,12 @@
 
           // Scooch clock + blink clock (flip-book timing).
           w.scoochTimer = (w.scoochTimer || 0) + dt;
+          // Motion clock: runs fast while the worm is scooching (a hop
+          // within the last 0.4s), slow while idle — drives the wiggle
+          // and the breathing, so the body is never a rigid picture.
+          const moving = (state.simTime - (w.lastHopAt || -99)) < 0.4 || !w.onGround || Math.abs(w.vx) > 0.5;
+          w.animPhase = (w.animPhase || 0) + dt * (moving ? 9 : 1.6);
+          w.animMoving = moving;
           if (w.squashTimer > 0) w.squashTimer = Math.max(0, w.squashTimer - dt);
           if (w.blinking > 0) {
             w.blinking = Math.max(0, w.blinking - dt);
@@ -2735,16 +2742,28 @@
         if (w.hp <= 0) continue;
         const airborne = !w.onGround;
         const squashing = (w.squashTimer || 0) > 0;
-        const stretchY = airborne ? 0.78 : squashing ? 1.28 : 1;
-        const stretchX = airborne ? 1.22 : squashing ? 0.82 : 1;
+        // Squash & stretch, the right way round: a hopping worm stretches
+        // tall and thin; a landing worm squashes short and wide. (It was
+        // inverted before, which is part of why the motion read as stiff.)
+        const stretchY = airborne ? 1.22 : squashing ? 0.78 : 1;
+        const stretchX = airborne ? 0.82 : squashing ? 1.22 : 1;
+        // Motion: a scooching worm undulates (rock + peristaltic pulse)
+        // and leans into the move; an idle worm breathes and sways gently.
+        const ph = w.animPhase || 0;
+        const moving = !!w.animMoving;
+        const wiggle = moving ? Math.sin(ph) * 0.10 : Math.sin(ph * 0.6) * 0.035;
+        const lean = moving ? w.facing * 0.06 : 0;
+        const breatheY = moving ? Math.sin(ph * 2) * 0.05 : Math.sin(ph) * 0.03;
+        const breatheX = moving ? -Math.sin(ph * 2) * 0.04 : -Math.sin(ph) * 0.02;
         // Slim worms, not bubbles: a tall narrow body, and the skin's
         // picture IS the body — no round bubble fill behind it. The eye
         // blinks on the slim frame, same as before.
-        const bodyW = 14 * stretchX;
-        const bodyH = 30 * stretchY;
+        const bodyW = 14 * stretchX * (1 + breatheX);
+        const bodyH = 30 * stretchY * (1 + breatheY);
         ctx.save();
         ctx.translate(w.x, w.y);
         if (w.backflipSpin > 0) ctx.rotate(w.backflipSpin);
+        ctx.rotate(wiggle + lean);
         // Worm look: the skin's picture, cropped into the worm's slim body.
         // While the worm moves it flips to its crawl frame (flip-book).
         const fr = skinFrame(w);
