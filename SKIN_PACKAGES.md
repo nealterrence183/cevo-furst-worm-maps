@@ -195,6 +195,12 @@ the AI plays by the skin's numbers, and the skin's sounds fire on its moves.
 - Fullscreen (Dec 3, 2026): ⛶ FULLSCREEN button makes the game field take
   the whole screen (the canvas shell goes fullscreen, HUD overlays ride
   along).
+- Fluid motion (Dec 3, 2026): the worms are no longer stiff pictures.
+  Squash & stretch runs the right way round (a hopping worm stretches tall
+  and thin, a landing worm squashes short and wide — it was inverted). A
+  scooching worm undulates (rock ±0.10 rad + peristaltic pulse) and leans
+  into the move; an idle worm breathes (±3%) and sways gently. The motion
+  clock runs fast while scooching and slow while idle, stamped per hop.
 
 ## Still to come
 - Real destructible terrain built over the realistic backdrops (the
