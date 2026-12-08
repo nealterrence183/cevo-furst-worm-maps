@@ -814,13 +814,13 @@
       // so the worm is animated at all times, never a frozen picture.
       // Variants share their base skin's sheet (same body, different gear).
       const SKIN_FRAMES = {
-        slim: { crawl: 'crawl-slim-clean.webp', panels: 4 },
-        raiden: { crawl: 'crawl-raiden-clean.webp', panels: 4 },
-        blahwanda: { crawl: 'crawl-blahwanda-clean.webp', panels: 4 },
-        'max-painery': { crawl: 'crawl-max-painery-clean.webp', panels: 4 },
-        'i2-d2': { crawl: 'crawl-i2-d2-clean.webp', panels: 4 },
-        soldier: { crawl: 'crawl-soldier-a-clean.webp', panels: 4 },
-        'moadib-mouse': { crawl: 'media-generation-moadib-mouse-crawl-0-78770cf3-9286-4bb7-ab7c-a8da0d67014b.webp', panels: 2 }
+        slim: { crawl: 'crawl-slim-cutout.webp', panels: 4 },
+        raiden: { crawl: 'crawl-raiden-cutout.webp', panels: 4 },
+        blahwanda: { crawl: 'crawl-blahwanda-cutout.webp', panels: 4 },
+        'max-painery': { crawl: 'crawl-max-painery-cutout.webp', panels: 4 },
+        'i2-d2': { crawl: 'crawl-i2-d2-cutout.webp', panels: 4 },
+        soldier: { crawl: 'crawl-soldier-a-cutout.webp', panels: 4 },
+        'moadib-mouse': { crawl: 'crawl-mouse-cutout.webp', panels: 2 }
       };
       const SKIN_CRAWL_FALLBACK = {
         'raiden-prime': 'raiden',
@@ -850,7 +850,7 @@
         const skin = (worm && worm.skin) || 'regular';
         const fr = SKIN_FRAMES[skin] || SKIN_FRAMES[SKIN_CRAWL_FALLBACK[skin]] || null;
         // The Soldier wears its team's colours: Team B cycles the amber sheet.
-        const crawlFile = (skin === 'soldier' && worm.team === 'B') ? 'crawl-soldier-b-clean.webp' : (fr && fr.crawl);
+        const crawlFile = (skin === 'soldier' && worm.team === 'B') ? 'crawl-soldier-b-cutout.webp' : (fr && fr.crawl);
         const panels = fr ? (fr.panels || 2) : 2;
         if (crawlFile) {
           if (!SKIN_IMAGE_CACHE[crawlFile]) {
@@ -2789,23 +2789,23 @@
         // Worm look: the skin's picture, cropped into the worm's slim body.
         // While the worm moves it flips to its crawl frame (flip-book).
         const fr = skinFrame(w);
+        let spriteH = bodyH;
         if (!fr) {
+          // Fallback body: a plain slim worm shape, no bubble/capsule.
           ctx.fillStyle = w.color || (w.team === 'A' ? '#00f0ff' : '#ffb700');
           ctx.beginPath();
-          if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 7);
-          else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
+          ctx.ellipse(0, -bodyH / 2, bodyW / 2, bodyH / 2, 0, 0, Math.PI * 2);
           ctx.fill();
         }
         if (fr) {
+          // Transparent cutout sprite, drawn whole — no clip, no capsule,
+          // no bubble around the worm. Panels face right; flip by facing.
+          const dw = 78 * stretchX * (1 + breatheX);
+          const dh = Math.min(46, dw * fr.sh / fr.sw) * stretchY * (1 + breatheY);
+          spriteH = dh;
           ctx.save();
-          ctx.beginPath();
-          if (typeof ctx.roundRect === 'function') ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 6);
-          else ctx.rect(-bodyW / 2, -bodyH, bodyW, bodyH);
-          ctx.clip();
-          const scale = Math.max(bodyW / fr.sw, bodyH / fr.sh);
-          const dw = fr.sw * scale;
-          const dh = fr.sh * scale;
-          ctx.drawImage(fr.img, fr.sx, fr.sy, fr.sw, fr.sh, -bodyW / 2 + (bodyW - dw) / 2, -bodyH + (bodyH - dh) / 2, dw, dh);
+          if (w.facing < 0) ctx.scale(-1, 1);
+          ctx.drawImage(fr.img, fr.sx, fr.sy, fr.sw, fr.sh, -dw / 2, -dh, dw, dh);
           ctx.restore();
         }
         // Corny Relief tool: the active worm holds the wooden mallet while
@@ -2822,7 +2822,7 @@
           }
         }
         // Eye — open, or a shut line while blinking.
-        const eyeX = (w.facing >= 0 ? 1 : -1) * bodyW * 0.22;
+        const eyeX = fr ? 9999 : (w.facing >= 0 ? 1 : -1) * bodyW * 0.22;
         const eyeY = -bodyH + 7;
         if ((w.blinking || 0) > 0) {
           ctx.strokeStyle = '#08090d';
@@ -2844,7 +2844,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`${w.name || w.team} · ${skinProfile(w).name} ${Math.max(0, Math.ceil(w.hp))}`, 0, -bodyH - 6);
+        ctx.fillText(`${w.name || w.team} · ${skinProfile(w).name} ${Math.max(0, Math.ceil(w.hp))}`, 0, -spriteH - 6);
         ctx.restore();
       }
 
