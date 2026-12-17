@@ -1,0 +1,4141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>©€vO Fürst Worm Game — Live Repo-Only Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --vt-bg: #08090d;
+      --vt-panel: #11131c;
+      --vt-cyan: #00f0ff;
+      --vt-gold: #ffb700;
+      --vt-danger: #ff3b5c;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--vt-bg);
+      color: #e6edf7;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .vt-panel {
+      background-color: var(--vt-panel);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .canvas-shell {
+      position: relative;
+      /* Fit the field to the screen, not just the width: on a short
+         landscape phone the 16:9 field at full width would be taller
+         than the viewport, so cap the width by the viewport height. */
+      width: min(100%, 177.78vh);
+      margin-inline: auto;
+      aspect-ratio: 16 / 9;
+      background-color: #05060a;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 240, 255, 0.14),
+        0 0 40px rgba(0, 240, 255, 0.08);
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Full screen: the game field takes the whole screen, keeping its
+       16:9 shape — never stretched. In portrait it fills the width and
+       centres vertically; in landscape it fills the screen. */
+    .canvas-shell:fullscreen {
+      width: min(100vw, 177.78vh);
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border-radius: 0;
+      border: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Portrait hint: only visible when the shell is in portrait. */
+    .portrait-hint { display: none; }
+    .canvas-shell[data-orientation="portrait"] .portrait-hint { display: block; }
+
+    .scroll-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scroll-thin::-webkit-scrollbar-track {
+      background: #08090d;
+    }
+    .scroll-thin::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.28);
+      border-radius: 9999px;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 183, 0, 0.35); }
+      50% { box-shadow: 0 0 14px 2px rgba(255, 183, 0, 0.22); }
+    }
+    .duck-glow {
+      animation: pulseGold 2.4s infinite;
+    }
+
+    .btn-vt {
+      transition: all 140ms ease;
+      user-select: none;
+    }
+    .btn-vt:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#08090d] text-slate-100 flex flex-col">
+
+  <!-- TOP SOVEREIGNTY & TELEMETRY HEADER -->
+  <header class="w-full border-b border-cyan-400/25 bg-[#11131c]/95 backdrop-blur-md px-3 py-2.5 sm:px-5 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <span id="headerMapBadge" class="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/45 bg-cyan-400/10 px-3 py-1 text-xs font-bold tracking-wider text-[#00f0ff] mono">
+          BOOTING REPO...
+        </span>
+        <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-white">
+          ©€vO Fürst Worm Game <span class="text-[#ffb700] font-semibold">Live Repo-Only Edition</span>
+        </h1>
+        <span id="turnTeamBadge" class="rounded-lg border border-cyan-400/30 bg-[#08090d] px-2.5 py-1 text-[11px] font-bold text-[#00f0ff] mono">
+          TEAM A TURN
+        </span>
+      </div>
+
+      <!-- Live RÆdon Clock, Phase, Volatility, Mode & Audio -->
+      <div class="flex flex-wrap items-center gap-2 text-xs mono">
+        <div class="rounded-lg border border-cyan-400/25 bg-[#08090d] px-2.5 py-1.5 text-cyan-200">
+          <span class="text-slate-400">PHASE:</span>
+          <strong id="phaseText" class="text-[#00f0ff]">BOOT</strong>
+          <span id="phaseTimerText" class="text-[#ffb700] ml-1"></span>
+        </div>
+
+        <div class="rounded-lg border border-amber-400/30 bg-[#08090d] px-2.5 py-1.5 text-amber-200">
+          <span class="text-slate-400">RÆDON:</span>
+          <strong id="raedonClock" class="text-[#ffb700]">0.750 Hz // T+0.0s</strong>
+        </div>
+
+        <div class="duck-glow rounded-lg border border-[#ffb700]/45 bg-[#ffb700]/10 px-2.5 py-1.5 text-[#ffb700]">
+          VOLATILITY: <strong id="volatilityText">1.00x</strong>
+        </div>
+
+        <button id="modeToggleBtn" type="button" class="btn-vt rounded-lg border border-cyan-400/35 bg-[#08090d] hover:bg-cyan-400/10 px-2.5 py-1.5 text-cyan-300 font-semibold cursor-pointer">
+          MODE: <span id="modeText">VS AI</span>
+        </button>
+
+        <button id="sfxToggleBtn" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400/50 px-2.5 py-1.5 text-slate-200 font-semibold cursor-pointer">
+          SFX: <span id="sfxText" class="text-[#00f0ff]">ON</span>
+        </button>
+
+        <button id="beigeBagBtn" type="button" class="btn-vt rounded-lg border border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-emerald-300 font-semibold cursor-pointer">
+          BEIGE BAG: <span id="beigeBagText">GHOST</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HIGH-CONTRAST REPO ERROR BANNER (SHOWN ONLY ON REAL FAILURE) -->
+  <div id="globalErrorBanner" class="hidden w-full bg-red-950/95 border-b-2 border-red-500 px-4 py-3 text-red-100">
+    <div class="max-w-[1600px] mx-auto flex flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-extrabold text-sm tracking-wide text-red-300 mono">
+          ⚠ LIVE REPO ASSET FAILURE — NO FAKE/PROCEDURAL TERRAIN RENDERED
+        </span>
+        <button id="retryRepoBtn" type="button" class="btn-vt rounded-lg border border-red-400 bg-red-900/70 hover:bg-red-800 px-3 py-1 text-xs font-bold text-white mono cursor-pointer">
+          RETRY LIVE FETCH
+        </button>
+      </div>
+      <div id="globalErrorDetails" class="text-xs mono text-red-200 break-all space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 w-full max-w-[1600px] mx-auto p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+    <!-- LEFT 8 COLS: SELECTORS, RETREAT BAR, 16:9 CANVAS, WEAPONS & CONTROLS -->
+    <section class="xl:col-span-8 flex flex-col gap-3">
+
+      <!-- 14-Map Selector & Background Override Bar -->
+      <div class="vt-panel rounded-2xl p-3 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-6 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="mapSelect" class="text-[11px] uppercase tracking-widest text-[#00f0ff] font-bold mono">
+              Live Repo Map Selector (<span id="mapCountBadge">0</span>)
+            </label>
+            <span id="rosterTag" class="text-[11px] text-[#ffb700] mono">loading...</span>
+          </div>
+          <select id="mapSelect" class="w-full rounded-xl border border-cyan-400/35 bg-[#08090d] px-3 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-[#00f0ff] cursor-pointer">
+            <option value="">Fetching manifest.json...</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-4 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="bgOptionSelect" class="text-[11px] uppercase tracking-widest text-[#ffb700] font-bold mono">
+              Background Override
+            </label>
+            <span class="text-[10px] text-slate-400 mono">backgroundOptions</span>
+          </div>
+          <select id="bgOptionSelect" disabled class="w-full rounded-xl border border-amber-400/35 bg-[#08090d] px-3 py-2 text-xs sm:text-sm font-medium text-amber-100 disabled:opacity-50 focus:outline-none focus:border-[#ffb700] cursor-pointer">
+            <option value="">Map Default Backgrounds</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2 flex flex-col justify-end gap-1.5">
+          <button id="reloadMapBtn" type="button" class="btn-vt w-full rounded-xl border border-amber-400/45 bg-[#08090d] hover:bg-amber-400/10 px-3 py-2 text-xs font-bold text-[#ffb700] mono cursor-pointer">
+            RELOAD MAP
+          </button>
+        </div>
+      </div>
+
+      <!-- Retreat Time Countdown Bar (Visible during RETREAT / RESOLVING) -->
+      <div id="retreatBarWrap" class="hidden vt-panel rounded-xl px-3.5 py-2.5 border-amber-400/50">
+        <div class="flex items-center justify-between text-xs mono mb-1.5">
+          <span class="font-bold text-[#ffb700]">RETREAT TIME — MOVE TO COVER! (A/D, W Jump, Shift Backflip)</span>
+          <div class="flex items-center gap-2">
+            <strong id="retreatSecondsLabel" class="text-white">3.0s</strong>
+            <button id="endRetreatEarlyBtn" type="button" class="btn-vt rounded-md border border-cyan-400/50 bg-cyan-400/10 hover:bg-cyan-400/20 px-2 py-0.5 text-[11px] text-[#00f0ff] font-bold cursor-pointer">
+              END EARLY [E]
+            </button>
+          </div>
+        </div>
+        <div class="w-full h-2 rounded-full bg-[#08090d] overflow-hidden">
+          <div id="retreatProgressFill" class="h-full bg-gradient-to-r from-[#ffb700] to-[#00f0ff] transition-all duration-75" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- 16:9 RESPONSIVE 1920x1080 CANVAS VIEWPORT -->
+      <div id="canvasShell" class="canvas-shell rounded-2xl">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Portrait hint: the field is letterboxed in portrait — rotate
+             the phone for a bigger field. Shown only in portrait. -->
+        <div class="portrait-hint pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 rounded-lg bg-[#08090d]/85 border border-emerald-400/35 px-2 py-1 text-[10px] sm:text-[11px] mono text-emerald-300 whitespace-nowrap">
+          PORTRAIT — ROTATE YOUR PHONE FOR A BIGGER FIELD
+        </div>
+
+        <!-- Minimal Top HUD Overlays — one bar, left and right groups wrap
+             instead of overlapping: on a narrow phone screen the TEAM pills
+             used to sit on top of the WIND pill. -->
+        <div class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-1.5 text-[10px] sm:text-[11px] mono">
+          <div class="flex flex-wrap gap-1.5">
+            <span class="rounded-lg bg-[#08090d]/85 border border-cyan-400/30 px-2 py-1 text-cyan-200">
+              DRAG OR TAP TO AIM &amp; FIRE
+            </span>
+            <span id="windHudBadge" class="rounded-lg bg-[#08090d]/85 border border-amber-400/35 px-2 py-1 text-[#ffb700]">
+              WIND: +0.000
+            </span>
+            <span id="ceilingHudBadge" class="rounded-lg bg-[#08090d]/85 border border-slate-700 px-2 py-1 text-slate-300">
+              CEILING: OPEN
+            </span>
+            <span id="orientationPill" class="rounded-lg bg-[#08090d]/85 border border-emerald-400/35 px-2 py-1 text-emerald-300">
+              LANDSCAPE
+            </span>
+          </div>
+          <div class="flex gap-1.5">
+            <span class="rounded-lg bg-[#08090d]/85 border border-cyan-400/35 px-2 py-1 text-[#00f0ff]">
+              TEAM A: <strong id="teamAAlive">2</strong>
+            </span>
+            <span class="rounded-lg bg-[#08090d]/85 border border-amber-400/35 px-2 py-1 text-[#ffb700]">
+              TEAM B: <strong id="teamBAlive">2</strong>
+            </span>
+          </div>
+        </div>
+
+        <!-- Victory / Match End Overlay -->
+        <div id="matchOverlay" class="hidden absolute inset-0 bg-[#08090d]/85 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+          <div class="vt-panel rounded-2xl p-6 max-w-md w-full text-center border-[#ffb700]/50">
+            <div class="text-xs mono uppercase tracking-widest text-[#00f0ff] mb-1">MATCH COMPLETE</div>
+            <h2 id="matchWinnerTitle" class="text-2xl font-extrabold text-[#ffb700] mb-2">TEAM A VICTORY</h2>
+            <p id="matchWinnerDesc" class="text-xs text-slate-300 mb-4">All opposing worms neutralized on the live repo terrain.</p>
+            <button id="playAgainBtn" type="button" class="btn-vt rounded-xl bg-gradient-to-r from-[#00f0ff] to-cyan-300 text-[#08090d] font-extrabold text-xs px-5 py-2.5 cursor-pointer">
+              RESET MATCH ON CURRENT MAP
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WEAPON PAYLOAD SWITCHER & TACTICAL BUFFS -->
+      <div class="vt-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[11px] uppercase tracking-widest text-slate-400 font-bold mono">
+              Weapon / Payload Switcher
+            </span>
+            <div id="weaponGroup" class="flex flex-wrap gap-1.5">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[11px] uppercase tracking-widest text-slate-400 font-bold mono">
+              Skin Picker — pick each worm's skin
+            </span>
+            <div id="skinPickerGroup" class="flex flex-wrap gap-1.5">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="shieldBtn" type="button" class="btn-vt rounded-xl border border-cyan-400/40 bg-cyan-400/10 hover:bg-cyan-400/20 px-3 py-2 text-xs font-bold text-[#00f0ff] mono cursor-pointer">
+              🛡 BABYLON4 SHIELD
+            </button>
+            <button id="healBtn" type="button" class="btn-vt rounded-xl border border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 mono cursor-pointer">
+              🌾 HARVEST +15 HP
+            </button>
+            <button id="fireBtn" type="button" class="btn-vt rounded-xl bg-gradient-to-r from-[#00f0ff] to-cyan-300 text-[#08090d] font-extrabold text-xs px-4 py-2 shadow-lg shadow-cyan-500/20 hover:brightness-110 cursor-pointer">
+              LAUNCH VECTOR
+            </button>
+          </div>
+        </div>
+
+        <!-- Touch D-Pad & Locomotion Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-800/80 text-xs mono">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnLeft" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-[#00f0ff] px-3 py-2 text-slate-100 cursor-pointer">
+              ◀ WALK [A]
+            </button>
+            <button id="btnRight" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-[#00f0ff] px-3 py-2 text-slate-100 cursor-pointer">
+              WALK [D] ▶
+            </button>
+            <button id="btnJump" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-[#ffb700] px-3 py-2 text-[#ffb700] cursor-pointer">
+              ▲ JUMP [W]
+            </button>
+            <button id="btnTeleport" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400 px-3 py-2 text-cyan-300 cursor-pointer">
+              ✦ TELEPORT [T]
+            </button>
+            <button id="btnBackflip" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400 px-3 py-2 text-cyan-300 cursor-pointer">
+              ↻ BACKFLIP [SHIFT]
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="gravityToggleBtn" type="button" class="btn-vt rounded-lg border border-[#ffb700]/40 bg-[#08090d] hover:bg-[#ffb700]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#ffb700] cursor-pointer">
+              g = <span id="gravityValText">0.25</span> (TOGGLE 0.25/9.8)
+            </button>
+            <button id="nextTurnBtn" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer">
+              SKIP TURN
+            </button>
+            <button id="fullscreenBtn" type="button" class="btn-vt rounded-lg border border-cyan-400/35 bg-[#08090d] hover:bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 cursor-pointer">
+              ⛶ FULLSCREEN
+            </button>
+          </div>
+        </div>
+
+        <!-- Kinematic Sliders -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between text-[11px] mono">
+              <label for="v0Slider" class="text-slate-300 font-semibold">v₀ POWER</label>
+              <strong id="v0Text" class="text-[#00f0ff]">18.0</strong>
+            </div>
+            <input id="v0Slider" type="range" min="6" max="34" step="0.5" value="18.0" class="accent-[#00f0ff] cursor-pointer" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between text-[11px] mono">
+              <label for="thetaSlider" class="text-slate-300 font-semibold">θ ANGLE</label>
+              <strong id="thetaText" class="text-[#ffb700]">45°</strong>
+            </div>
+            <input id="thetaSlider" type="range" min="-85" max="85" step="1" value="45" class="accent-[#ffb700] cursor-pointer" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between text-[11px] mono">
+              <label for="wxSlider" class="text-slate-300 font-semibold">wₓ WIND</label>
+              <strong id="wxText" class="text-cyan-300">+0.015</strong>
+            </div>
+            <input id="wxSlider" type="range" min="-0.12" max="0.12" step="0.005" value="0.015" class="accent-[#00f0ff] cursor-pointer" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT 4 COLS: LIVE REPO TELEMETRY PANEL & LIABLETRUTH LEDGER -->
+    <aside class="xl:col-span-4 flex flex-col gap-3">
+
+      <!-- LIVE REPO TELEMETRY & VERIFICATION PANEL -->
+      <div class="vt-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#00f0ff] mono">
+              LIVE REPO TELEMETRY
+            </h2>
+            <p class="text-[10px] text-slate-400 mono">Strict GitHub Pages · No Procedural Fallbacks</p>
+          </div>
+          <button id="toggleTelemetryBtn" type="button" class="btn-vt rounded-lg border border-cyan-400/35 bg-[#08090d] px-2.5 py-1 text-[10px] font-bold text-cyan-200 mono cursor-pointer">
+            HIDE
+          </button>
+        </div>
+
+        <div id="telemetryBody" class="flex flex-col gap-2 text-[11px] mono">
+          <div class="rounded-xl bg-[#08090d] border border-slate-800 p-2.5 space-y-1 break-all">
+            <div>
+              <span class="text-slate-400">MANIFEST:</span>
+              <span id="telManifestStatus" class="font-bold text-amber-300">FETCHING...</span>
+            </div>
+            <div id="telManifestUrl" class="text-[10px] text-cyan-200"></div>
+            <div class="pt-1 border-t border-slate-800/80">
+              <span class="text-slate-400">MAP.JSON:</span>
+              <span id="telMapJsonStatus" class="font-bold text-amber-300">PENDING</span>
+            </div>
+            <div id="telMapJsonUrl" class="text-[10px] text-cyan-200"></div>
+            <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between">
+              <span class="text-slate-400">CORS getImageData():</span>
+              <span id="telCorsStatus" class="font-bold text-slate-300">PENDING</span>
+            </div>
+          </div>
+
+          <!-- Loaded Asset URLs List -->
+          <div class="rounded-xl bg-[#08090d] border border-slate-800 p-2.5">
+            <div class="text-[10px] uppercase tracking-wider text-[#ffb700] font-bold mb-1.5">
+              Loaded Asset URLs &amp; Pixel Dimensions
+            </div>
+            <div id="telLoadedList" class="scroll-thin max-h-48 overflow-y-auto space-y-1.5 text-[10px] break-all">
+              <div class="text-slate-500">Waiting for map load...</div>
+            </div>
+          </div>
+
+          <!-- Failed URLs List (only visible if failures exist) -->
+          <div id="telFailedBox" class="hidden rounded-xl bg-red-950/70 border border-red-500/60 p-2.5">
+            <div class="text-[10px] uppercase tracking-wider text-red-300 font-bold mb-1">
+              Failed URLs &amp; Exact Errors
+            </div>
+            <div id="telFailedList" class="scroll-thin max-h-32 overflow-y-auto space-y-1 text-[10px] text-red-200 break-all"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE LIABLETRUTH LEDGER -->
+      <div class="vt-panel flex-1 min-h-[260px] rounded-2xl p-3.5 border-[#ffb700]/30 flex flex-col">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+          <div>
+            <h2 class="text-sm font-bold text-[#ffb700] tracking-wide">LiableTruth Ledger</h2>
+            <p class="text-[10px] text-slate-400 mono">Surgeon General's Warranty of Intent</p>
+          </div>
+          <button id="clearLedgerBtn" type="button" class="btn-vt rounded-lg border border-slate-700 bg-[#08090d] hover:border-cyan-400/50 px-2.5 py-1 text-[10px] text-slate-300 mono cursor-pointer">
+            PURGE LOG
+          </button>
+        </div>
+
+        <div id="camDebug" class="mono text-[10px] text-slate-400 px-1 pb-1">CAM —</div>
+        <div id="ledgerEntries" class="scroll-thin flex-1 max-h-[340px] xl:max-h-[420px] overflow-y-auto space-y-2 pr-1 text-[11px] mono">
+          <!-- Live entries appended here -->
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. MANDATORY LIVE REPO BASE URL & WORLD CONSTANTS
+      // =========================================================================
+      const BASE_URL = 'https://nealterrence183.github.io/cevo-furst-worm-maps/';
+      const WORLD_W = 1920;
+      const WORLD_H = 1080;
+
+      const WEAPONS = [
+        { id: 'mortar', name: '§-Mortar', icon: '§', retreatSec: 3.0, baseDmg: 28, blastR: 62, fuseSec: 0, color: '#00f0ff', type: 'ballistic' },
+        { id: 'bacon_bomb', name: '🥓 Bomb (5s)', icon: '🥓', retreatSec: 5.0, baseDmg: 42, blastR: 88, fuseSec: 5.0, color: '#ffb700', type: 'timed' },
+        { id: 'vudoo_emp', name: 'Vudoo EMP', icon: '⚡', retreatSec: 3.0, baseDmg: 22, blastR: 72, fuseSec: 0, color: '#38bdf8', type: 'emp' },
+        { id: 'mallet', name: '🔨 PennywisER Mallet', icon: '🔨', retreatSec: 5.0, baseDmg: 38, blastR: 54, fuseSec: 0, color: '#f43f5e', type: 'melee' },
+        { id: 'cluster_duck', name: 'Cluster Duck-Shell', icon: '🦆', retreatSec: 3.0, baseDmg: 20, blastR: 46, fuseSec: 0, color: '#facc15', type: 'cluster' },
+        { id: 'rail_lance', name: 'Rail Lance', icon: '━', retreatSec: 3.0, baseDmg: 32, blastR: 38, fuseSec: 0, color: '#a855f7', type: 'rail' },
+        { id: 'bore', name: 'Bore Grinder', icon: '⛏', retreatSec: 3.0, baseDmg: 0, blastR: 0, fuseSec: 0, color: '#fb923c', type: 'bore' }
+      ];
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = WORLD_W;
+      canvas.height = WORLD_H;
+
+      const headerMapBadge = document.getElementById('headerMapBadge');
+      const turnTeamBadge = document.getElementById('turnTeamBadge');
+      const phaseText = document.getElementById('phaseText');
+      const phaseTimerText = document.getElementById('phaseTimerText');
+      const raedonClock = document.getElementById('raedonClock');
+      const volatilityText = document.getElementById('volatilityText');
+      const modeToggleBtn = document.getElementById('modeToggleBtn');
+      const modeText = document.getElementById('modeText');
+      const sfxToggleBtn = document.getElementById('sfxToggleBtn');
+      const sfxText = document.getElementById('sfxText');
+      const beigeBagBtn = document.getElementById('beigeBagBtn');
+      const beigeBagText = document.getElementById('beigeBagText');
+
+      const globalErrorBanner = document.getElementById('globalErrorBanner');
+      const globalErrorDetails = document.getElementById('globalErrorDetails');
+      const retryRepoBtn = document.getElementById('retryRepoBtn');
+
+      const mapSelect = document.getElementById('mapSelect');
+      const mapCountBadge = document.getElementById('mapCountBadge');
+      const rosterTag = document.getElementById('rosterTag');
+      const bgOptionSelect = document.getElementById('bgOptionSelect');
+      const reloadMapBtn = document.getElementById('reloadMapBtn');
+
+      const retreatBarWrap = document.getElementById('retreatBarWrap');
+      const retreatSecondsLabel = document.getElementById('retreatSecondsLabel');
+      const retreatProgressFill = document.getElementById('retreatProgressFill');
+      const endRetreatEarlyBtn = document.getElementById('endRetreatEarlyBtn');
+
+      const windHudBadge = document.getElementById('windHudBadge');
+      const ceilingHudBadge = document.getElementById('ceilingHudBadge');
+      const teamAAliveEl = document.getElementById('teamAAlive');
+      const teamBAliveEl = document.getElementById('teamBAlive');
+
+      const matchOverlay = document.getElementById('matchOverlay');
+      const matchWinnerTitle = document.getElementById('matchWinnerTitle');
+      const matchWinnerDesc = document.getElementById('matchWinnerDesc');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+
+      const weaponGroup = document.getElementById('weaponGroup');
+      const shieldBtn = document.getElementById('shieldBtn');
+      const healBtn = document.getElementById('healBtn');
+      const fireBtn = document.getElementById('fireBtn');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const btnJump = document.getElementById('btnJump');
+      const btnBackflip = document.getElementById('btnBackflip');
+      const gravityToggleBtn = document.getElementById('gravityToggleBtn');
+      const gravityValText = document.getElementById('gravityValText');
+      const nextTurnBtn = document.getElementById('nextTurnBtn');
+
+      const v0Slider = document.getElementById('v0Slider');
+      const thetaSlider = document.getElementById('thetaSlider');
+      const wxSlider = document.getElementById('wxSlider');
+      const v0Text = document.getElementById('v0Text');
+      const thetaText = document.getElementById('thetaText');
+      const wxText = document.getElementById('wxText');
+
+      const toggleTelemetryBtn = document.getElementById('toggleTelemetryBtn');
+      const telemetryBody = document.getElementById('telemetryBody');
+      const telManifestStatus = document.getElementById('telManifestStatus');
+      const telManifestUrl = document.getElementById('telManifestUrl');
+      const telMapJsonStatus = document.getElementById('telMapJsonStatus');
+      const telMapJsonUrl = document.getElementById('telMapJsonUrl');
+      const telCorsStatus = document.getElementById('telCorsStatus');
+      const telLoadedList = document.getElementById('telLoadedList');
+      const telFailedBox = document.getElementById('telFailedBox');
+      const telFailedList = document.getElementById('telFailedList');
+
+      const clearLedgerBtn = document.getElementById('clearLedgerBtn');
+      const ledgerEntries = document.getElementById('ledgerEntries');
+
+      // =========================================================================
+      // 3. OFF-SCREEN TERRAIN & BEDROCK CANVASES
+      // =========================================================================
+      const terrainCanvas = document.createElement('canvas');
+      terrainCanvas.width = WORLD_W;
+      terrainCanvas.height = WORLD_H;
+      const terrainCtx = terrainCanvas.getContext('2d', { willReadFrequently: true });
+
+      const bedrockCanvas = document.createElement('canvas');
+      bedrockCanvas.width = WORLD_W;
+      bedrockCanvas.height = WORLD_H;
+      const bedrockCtx = bedrockCanvas.getContext('2d', { willReadFrequently: true });
+
+      // =========================================================================
+      // 4. APPLICATION & GAME STATE
+      // =========================================================================
+      const state = {
+        manifest: null,
+        maps: [],
+        activeMapEntry: null,
+        activeMapJson: null,
+        activeMapFolderUrl: BASE_URL,
+
+        // Live repo asset status (strictly no procedural fallback)
+        repoReady: false,
+        fatalErrors: [],
+        loadedAssets: {
+          terrain: null,
+          bedrock: null,
+          backgrounds: [], // [{ img, url, parallaxX, parallaxY, opacity, label }]
+          foregroundOverlay: null,
+          bgOverride: null // { img, url, label }
+        },
+        backgroundOptions: [],
+        alphaThreshold: 128,
+        solidMask: null, // Uint8Array(WORLD_W * WORLD_H)
+        bedrockMask: null, // Uint8Array(WORLD_W * WORLD_H)
+        scorchColor: '#1a0f0a',
+        rimGlowColor: '#ffb700',
+        openCeiling: true,
+        waterY: WORLD_H + 120,
+        specialZones: [],
+
+        // Physics & gameplay
+        simTime: 0,
+        v0: 18.0,
+        thetaDeg: 45,
+        wx: 0.015,
+        gravityMode: '0.25', // '0.25' | '9.8' | 'map'
+        mapGravity: 0.25,
+        weaponId: 'mortar',
+        volatility: 1.0,
+        mode: 'AI', // 'AI' | '2P' | 'OBSERVER' (both teams AI — the worms fight for the Living Index)
+        sfxEnabled: true,
+        beigeBagGhost: true,
+
+        // Turn / Retreat Time machine: AIM -> RETREAT -> RESOLVING -> NEXT TURN
+        phase: 'BOOT',
+        retreatTimer: 0,
+        retreatDuration: 3.0,
+        resolvingTimer: 0,
+        currentTeam: 'A',
+        teamCursor: { A: 0, B: 0 },
+        aiThinking: false,
+
+        // Camera lock-on: from the attacker to the affected terrain.
+        // AIM/RETREAT: zoom in on the active worm. A live shot: track the
+        // projectile. After a blast: hold on the impact site (the terrain
+        // it affected) for a beat, then ease back. BOOT/otherwise: full view.
+        cam: {
+          x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1,
+          tx: WORLD_W / 2, ty: WORLD_H / 2, tzoom: 1,
+          impactX: 0, impactY: 0, impactUntil: 0
+        },
+
+        worms: [],
+        projectiles: [],
+        explosions: [],
+        particles: [],
+        burnPoints: [],
+        duck: {
+          x: WORLD_W * 0.5,
+          baseY: 260,
+          y: 260,
+          r: 36,
+          active: true,
+          respawnTimer: 0,
+          phase: 0
+        },
+        keys: { left: false, right: false },
+        dragAim: { active: false }
+      };
+
+      // =========================================================================
+      // 5. WEB AUDIO PROCEDURAL SFX
+      // =========================================================================
+      let audioCtx = null;
+      function playSfx(type) {
+        if (!state.sfxEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextCls) return;
+            audioCtx = new AudioContextCls();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'launch') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+          } else if (type === 'boom') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+            osc.start(now);
+            osc.stop(now + 0.36);
+          } else if (type === 'duck') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.setValueAtTime(780, now + 0.08);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.22);
+          } else if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(480, now + 0.12);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          } else if (type === 'buff') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.start(now);
+            osc.stop(now + 0.24);
+          }
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 5b. GAME AUDIBLES (repo MP3s — worm noises + i2-D2 beeps)
+      // Files live in bridge/backups/game-assets/ on the live Pages site.
+      // bore-grind + i2-d2-beep are preloaded here; their hooks land with the
+      // boring mechanic and the skin system, which do not exist in this build yet.
+      // =========================================================================
+      const GAME_AUDIO_BASE = 'https://nealterrence183.github.io/cevo-furst-worm-maps/bridge/backups/game-assets/';
+      const GAME_AUDIO_FILES = {
+        scooch: 'worm-scooch.mp3',
+        squelch: 'worm-squelch.mp3',
+        jump: 'worm-jump.mp3',
+        teleport: 'teleport.mp3',
+        'soldier-march': 'soldier-march.mp3',
+        'soldier-hup': 'soldier-hup.mp3',
+        'bore-grind': 'worm-bore-grind.mp3',
+        blink: 'worm-blink.mp3',
+        'fire-whoosh': 'worm-fire-whoosh.mp3',
+        'i2-d2-beep': 'i2-d2-beep-backwards.mp3',
+        'mouse-squeak': 'mouse-squeak.mp3',
+        'mouse-scurry': 'mouse-scurry.mp3',
+        'thunder-rumble': 'thunder-rumble.mp3',
+        'thunder-crack': 'thunder-crack.mp3',
+        'smoke-exhale': 'smoke-exhale.mp3',
+        snap: 'snap.mp3',
+        pop: 'pop.mp3'
+      };
+      const gameAudio = {};
+      let gameAudioReady = false;
+      function initGameAudio() {
+        if (gameAudioReady) return;
+        gameAudioReady = true;
+        try {
+          for (const [name, file] of Object.entries(GAME_AUDIO_FILES)) {
+            const a = new Audio(GAME_AUDIO_BASE + file);
+            a.preload = 'auto';
+            a.addEventListener('error', () => { gameAudio[name + ':missing'] = true; });
+            gameAudio[name] = a;
+          }
+        } catch (_) {}
+      }
+      function playGameAudio(name, vol) {
+        if (!state.sfxEnabled) return;
+        try {
+          initGameAudio();
+          if (gameAudio[name + ':missing']) return;
+          const a = gameAudio[name];
+          if (!a) return;
+          a.volume = vol ?? 1;
+          a.currentTime = 0;
+          const p = a.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 5c. SKIN SPECIAL PACKAGES (full spec: SKIN_PACKAGES.md)
+      // Each skin: special move, sound pack, AI numbers. Assigned at spawn.
+      // accuracy -> AI aim error; aggression -> weapon pick + closing in;
+      // speed -> scooch step; power -> shot damage; defenseTaken -> damage taken.
+      // =========================================================================
+      const SKIN_PROFILES = {
+        regular: { name: 'Regular', special: null, aggression: 0.5, accuracy: 0.55, power: 1.0, speed: 1.0, defenseTaken: 1.0, turnSound: null, specialChance: 0 },
+        slim: { name: 'Slim', special: 'Scooch', aggression: 0.55, accuracy: 0.6, power: 0.9, speed: 1.4, defenseTaken: 0.9, turnSound: null, specialChance: 0 },
+        'i2-d2': { name: 'i2-D2', special: 'Backwards Beep', aggression: 0.35, accuracy: 0.9, power: 0.95, speed: 0.9, defenseTaken: 0.85, turnSound: 'i2-d2-beep', specialChance: 1 },
+        'moadib-mouse': { name: 'Moadib Mouse', special: 'Miracle Scatter', aggression: 0.4, accuracy: 0.5, power: 0.8, speed: 1.6, defenseTaken: 0.7, turnSound: 'mouse-squeak', specialChance: 1 },
+        raiden: { name: 'Raiden', special: 'Thunder Jah', aggression: 0.9, accuracy: 0.75, power: 1.3, speed: 1.0, defenseTaken: 0.9, turnSound: null, specialChance: 0.35 },
+        blahwanda: { name: 'BlahWanda', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 },
+        'max-painery': { name: 'Max Painery', special: 'Slow Smoke', aggression: 0.3, accuracy: 0.7, power: 1.2, speed: 0.5, defenseTaken: 0.75, turnSound: 'smoke-exhale', specialChance: 1 },
+        // Wig swaps: Lawanda and i2-D2 wear each other's wigs when they're
+        // not in their own. Same specials as their base skin.
+        'slim-wig': { name: 'Slim Wig', special: 'Scooch', aggression: 0.55, accuracy: 0.6, power: 0.9, speed: 1.4, defenseTaken: 0.9, turnSound: null, specialChance: 0 },
+        dome: { name: 'Dome', special: 'Backwards Beep', aggression: 0.35, accuracy: 0.9, power: 0.95, speed: 0.9, defenseTaken: 0.85, turnSound: 'i2-d2-beep', specialChance: 1 },
+        // More repo faces: the Raiden Prime portrait + two more BlahWanda lace-fronts.
+        'raiden-prime': { name: 'Raiden Prime', special: 'Thunder Jah', aggression: 0.9, accuracy: 0.75, power: 1.3, speed: 1.0, defenseTaken: 0.9, turnSound: null, specialChance: 0.35 },
+        'blahwanda-bob': { name: 'BlahWanda Bob', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 },
+        'blahwanda-long': { name: 'BlahWanda Long', special: 'Corny Relief', aggression: 0.6, accuracy: 0.65, power: 1.1, speed: 1.1, defenseTaken: 1.0, turnSound: 'pop', specialChance: 0.3 },
+        // Scooching soldier: marches fast, hups on its turn, march beat
+        // under every scooch. Team-coloured image (teal A / amber B).
+        soldier: { name: 'Soldier', special: 'March', aggression: 0.7, accuracy: 0.7, power: 1.0, speed: 1.2, defenseTaken: 0.9, turnSound: 'soldier-hup', specialChance: 0 }
+      };
+      function skinProfile(worm) {
+        return SKIN_PROFILES[(worm && worm.skin) || 'regular'] || SKIN_PROFILES.regular;
+      }
+
+      // Skin images: the new worm images, drawn as the worm's body texture.
+      // They are full scenes, so the body shows a crop of the skin's picture.
+      const SKIN_IMAGES = {
+        slim: 'media-generation-slim-worm-idle-0-8e2d2d36-3993-4ff1-a172-4aeb456655de.webp',
+        raiden: 'media-generation-raiden-worm-0-461bd920-4c11-4131-8989-a43df512464a.webp',
+        'i2-d2': 'media-generation-i2-d2-skin-0-9fba3843-1e9b-4d29-9a86-17dbbc857b0c.webp',
+        'moadib-mouse': 'media-generation-moadib-mouse-0-ea0dccdb-12c7-4bac-be00-4de6c7582a0c.webp',
+        blahwanda: 'media-generation-blahwanda-lacefront-black-long-0-d3eae7d3-21d9-4919-96f1-b99ca325b662.webp',
+        'max-painery': 'media-generation-max-painery-worm-0-4f1a81bf-3cea-440c-b5e7-e4b533eb8e71.webp',
+        'slim-wig': 'media-generation-slim-worm-blonde-wig-0-0704f447-54d0-4df1-8388-293a36a2bf5c.webp',
+        dome: 'media-generation-i2-d2-dome-worm-0-bd16461e-4d67-4984-a791-130dc897fe5f.webp',
+        'raiden-prime': 'media-generation-raiden-skin-0-9e6da5eb-d291-4d6d-82a1-aa4dbe575d5f.webp',
+        'blahwanda-bob': 'media-generation-blahwanda-lacefront-bob-0-28babe2e-b956-4f59-96f5-8e3b69262844.webp',
+        'blahwanda-long': 'media-generation-blahwanda-lacefront-long-0-9cc71ba7-b90d-4b2c-bd8f-4f7d33b5010d.webp'
+      };
+      // Flip-book frames: each crawl image is a two-panel sheet (Fig I idle,
+      // Fig II scooching). While the worm moves, show the right panel — the
+      // centre crop keeps the revolver out of frame in both panels.
+      // Crawl sheets: 4-panel filmstrips (a crawl cycle) per skin, cycled
+      // continuously — fast while the worm scooches, slow while it idles —
+      // so the worm is animated at all times, never a frozen picture.
+      // Variants share their base skin's sheet (same body, different gear).
+      const SKIN_FRAMES = {
+        slim: { crawl: 'crawl-slim-cutout.webp', panels: 4 },
+        raiden: { crawl: 'crawl-raiden-cutout.webp', panels: 4 },
+        blahwanda: { crawl: 'crawl-blahwanda-cutout.webp', panels: 4 },
+        'max-painery': { crawl: 'crawl-max-painery-cutout.webp', panels: 4 },
+        'i2-d2': { crawl: 'crawl-i2-d2-cutout.webp', panels: 4 },
+        soldier: { crawl: 'crawl-soldier-a-cutout.webp', panels: 4 },
+        'moadib-mouse': { crawl: 'crawl-mouse-cutout.webp', panels: 2 }
+      };
+      const SKIN_CRAWL_FALLBACK = {
+        'raiden-prime': 'raiden',
+        'blahwanda-bob': 'blahwanda',
+        'blahwanda-long': 'blahwanda',
+        'slim-wig': 'slim',
+        dome: 'i2-d2',
+        regular: 'slim'
+      };
+      const CORNY_TOOL_FILE = 'corny-relief-tool-cutout.webp';
+      let cornyToolImg = null;
+      function toolImage() {
+        if (!cornyToolImg) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.src = GAME_AUDIO_BASE + CORNY_TOOL_FILE;
+          cornyToolImg = img;
+        }
+        return cornyToolImg.complete && cornyToolImg.naturalWidth ? cornyToolImg : null;
+      }
+      // The frame a worm shows right now: its crawl sheet, cycled by the
+      // motion clock — fast while scooching, slow while idle — so the worm
+      // is animated at all times. Returns a source rect + image.
+      function skinFrame(worm) {
+        const img = skinImage(worm);
+        if (!img) return null;
+        const skin = (worm && worm.skin) || 'regular';
+        const fr = SKIN_FRAMES[skin] || SKIN_FRAMES[SKIN_CRAWL_FALLBACK[skin]] || null;
+        // The Soldier wears its team's colours: Team B cycles the amber sheet.
+        const crawlFile = (skin === 'soldier' && worm.team === 'B') ? 'crawl-soldier-b-cutout.webp' : (fr && fr.crawl);
+        const panels = fr ? (fr.panels || 2) : 2;
+        if (crawlFile) {
+          if (!SKIN_IMAGE_CACHE[crawlFile]) {
+            const cimg = new Image();
+            cimg.crossOrigin = 'anonymous';
+            cimg.src = GAME_AUDIO_BASE + crawlFile;
+            SKIN_IMAGE_CACHE[crawlFile] = cimg;
+          }
+          const cimg = SKIN_IMAGE_CACHE[crawlFile];
+          if (cimg.complete && cimg.naturalWidth) {
+            const iw = cimg.naturalWidth, ih = cimg.naturalHeight;
+            const pw = iw / panels;
+            const idx = Math.floor(worm.animPhase || 0) % panels;
+            return { img: cimg, sx: idx * pw, sy: 0, sw: pw, sh: ih };
+          }
+        }
+        return { img, sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight };
+      }
+      const SKIN_IMAGE_CACHE = {};
+      function skinImage(worm) {
+        const skin = (worm && worm.skin) || 'regular';
+        // The Soldier wears its team's colours.
+        const file = skin === 'soldier'
+          ? (worm.team === 'B' ? 'soldier-worm-team-b.webp' : 'soldier-worm-team-a.webp')
+          : SKIN_IMAGES[skin];
+        if (!file) return null;
+        if (!SKIN_IMAGE_CACHE[file]) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.src = GAME_AUDIO_BASE + file;
+          SKIN_IMAGE_CACHE[file] = img;
+        }
+        const img = SKIN_IMAGE_CACHE[file];
+        return img.complete && img.naturalWidth ? img : null;
+      }
+
+      // =========================================================================
+      // 6. LIABLETRUTH LEDGER & ERROR REPORTING
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function logLedger(tag, msg, tone = 'cyan') {
+        const stamp = new Date().toTimeString().split(' ')[0];
+        const toneClasses =
+          tone === 'gold'
+            ? 'border-[#ffb700]/45 bg-[#ffb700]/5 text-amber-100'
+            : tone === 'red'
+            ? 'border-red-500/60 bg-red-950/60 text-red-100'
+            : tone === 'emerald'
+            ? 'border-emerald-400/40 bg-emerald-500/5 text-emerald-100'
+            : 'border-cyan-400/30 bg-[#08090d] text-cyan-100';
+        const tagColor =
+          tone === 'gold'
+            ? 'text-[#ffb700]'
+            : tone === 'red'
+            ? 'text-red-300'
+            : tone === 'emerald'
+            ? 'text-emerald-300'
+            : 'text-[#00f0ff]';
+
+        const div = document.createElement('div');
+        div.className = `rounded-xl border p-2 leading-snug ${toneClasses}`;
+        div.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] opacity-80 mb-0.5">
+            <span class="font-bold ${tagColor}">[${escapeHtml(tag)}]</span>
+            <span>${stamp} // SG-WARRANTY</span>
+          </div>
+          <div class="break-words">${escapeHtml(msg)}</div>
+        `;
+        ledgerEntries.prepend(div);
+        while (ledgerEntries.children.length > 60) {
+          ledgerEntries.removeChild(ledgerEntries.lastChild);
+        }
+      }
+
+      function showFatalRepoErrors(errors) {
+        state.repoReady = false;
+        state.fatalErrors = errors.slice();
+        globalErrorBanner.classList.remove('hidden');
+        globalErrorDetails.innerHTML = errors
+          .map((e) => `<div>• ${escapeHtml(e)}</div>`)
+          .join('');
+
+        telFailedBox.classList.remove('hidden');
+        telFailedList.innerHTML = errors
+          .map((e) => `<div>• ${escapeHtml(e)}</div>`)
+          .join('');
+
+        headerMapBadge.textContent = 'REPO LOAD ERROR';
+        setPhase('ERROR');
+        errors.forEach((e) => logLedger('REPO_ERROR', e, 'red'));
+      }
+
+      function clearFatalRepoErrors() {
+        state.fatalErrors = [];
+        globalErrorBanner.classList.add('hidden');
+        globalErrorDetails.innerHTML = '';
+        telFailedBox.classList.add('hidden');
+        telFailedList.innerHTML = '';
+      }
+
+      // =========================================================================
+      // 7. STRICT PATH RESOLUTION & CORS-FIRST IMAGE LOADER
+      // =========================================================================
+      function resolveAssetUrl(src, mapFolderUrl, baseUrl = BASE_URL) {
+        if (!src || typeof src !== 'string') return '';
+        const trimmed = src.trim();
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (trimmed.startsWith('/')) {
+          return new URL(trimmed.replace(/^\/+/, ''), baseUrl).href;
+        }
+        if (/^(bridge|maps|shared|assets)\//i.test(trimmed)) {
+          return new URL(trimmed, baseUrl).href;
+        }
+        return new URL(trimmed, mapFolderUrl).href;
+      }
+
+      function loadCorsImage(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous'; // MUST be set BEFORE img.src
+          img.onload = () => {
+            // BAN: an image that has not rendered to completion must never
+            // enter the game as a placeholder — not as terrain, background,
+            // foreground, or override. A 0-size load or a truncated/corrupt
+            // decode is rejected here, so the map fails loudly instead of
+            // playing with a missing or half-drawn layer.
+            if (!img.complete || !img.naturalWidth || !img.naturalHeight) {
+              reject(new Error('IMAGE_INCOMPLETE: ' + url));
+              return;
+            }
+            if (typeof img.decode === 'function') {
+              img.decode().then(
+                () => resolve({ img, url }),
+                () => reject(new Error('IMAGE_DECODE_FAILED: ' + url))
+              );
+            } else {
+              resolve({ img, url });
+            }
+          };
+          img.onerror = () => reject(new Error('IMAGE_LOAD_FAILED: ' + url));
+          img.src = url;
+        });
+      }
+
+      // =========================================================================
+      // 8. MANIFEST.JSON & DUAL-SCHEMA MAP.JSON LOADER
+      // =========================================================================
+      async function bootFromLiveRepo() {
+        clearFatalRepoErrors();
+        state.repoReady = false;
+        setPhase('BOOT');
+
+        const manifestUrl = new URL('manifest.json', BASE_URL).href;
+        telManifestUrl.textContent = manifestUrl;
+        telManifestStatus.textContent = 'FETCHING...';
+        telManifestStatus.className = 'font-bold text-amber-300';
+
+        try {
+          const resp = await fetch(manifestUrl, { mode: 'cors', cache: 'no-cache' });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status} ${resp.statusText} fetching ${manifestUrl}`);
+          }
+          const manifest = await resp.json();
+          if (!manifest || !Array.isArray(manifest.maps) || manifest.maps.length === 0) {
+            throw new Error(`INVALID_MANIFEST: maps[] missing or empty at ${manifestUrl}`);
+          }
+
+          state.manifest = manifest;
+          state.maps = manifest.maps;
+          telManifestStatus.textContent = `OK (${manifest.maps.length} maps)`;
+          telManifestStatus.className = 'font-bold text-emerald-300';
+          mapCountBadge.textContent = String(manifest.maps.length);
+
+          populateMapSelector(manifest.maps);
+          logLedger('MANIFEST_OK', `Loaded ${manifest.maps.length} maps from ${manifestUrl}`, 'emerald');
+
+          // Default boot map: "sands-of-moadib" — the realistic desert, not a placeholder map.
+          const defaultEntry =
+            manifest.maps.find((m) => m.id === 'sands-of-moadib') || manifest.maps[0];
+          mapSelect.value = defaultEntry.id;
+          await loadMapById(defaultEntry.id);
+        } catch (err) {
+          telManifestStatus.textContent = `FAILED: ${err.message}`;
+          telManifestStatus.className = 'font-bold text-red-400';
+          showFatalRepoErrors([`Manifest fetch failed (${manifestUrl}): ${err.message}`]);
+        }
+      }
+
+      function populateMapSelector(maps) {
+        mapSelect.innerHTML = '';
+        const specIds = new Set([
+          'obsidian-ridge',
+          'crystal-cavern-yosemiti',
+          'tostoffice-sorting-bay',
+          'osgood-49th-canyon',
+          'knossos-rift',
+          'classic-ossett-ridge'
+        ]);
+
+        const grpSpec = document.createElement('optgroup');
+        grpSpec.label = 'Original 6 Spec';
+        const grpStudio = document.createElement('optgroup');
+        grpStudio.label = 'Studio 8 Stages';
+
+        maps.forEach((m, idx) => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = `${idx + 1}. ${m.name || m.id}`;
+          const isSpec =
+            (m.roster && /spec|original/i.test(m.roster)) ||
+            (!m.roster && specIds.has(m.id));
+          if (isSpec) grpSpec.appendChild(opt);
+          else grpStudio.appendChild(opt);
+        });
+
+        if (grpSpec.children.length > 0) mapSelect.appendChild(grpSpec);
+        if (grpStudio.children.length > 0) mapSelect.appendChild(grpStudio);
+      }
+
+      // Normalize both Schema A (layers.*) and Schema B (flat / assets.*)
+      function extractSchemaAssetSpecs(mapJson, mapFolderUrl) {
+        const layers = mapJson.layers || {};
+        const assets = mapJson.assets || {};
+
+        // Terrain — the studio maps keep it in files.terrain and assets.terrain.file.
+        const files = mapJson.files || {};
+        const pickSrc = (v) => (typeof v === 'string' ? v : (v && (v.src || v.file || v.path)) || null);
+        let terrainSrc = null;
+        if (layers.terrain) {
+          terrainSrc = pickSrc(layers.terrain);
+        } else if (mapJson.terrain) {
+          terrainSrc = pickSrc(mapJson.terrain);
+        } else if (assets.terrain) {
+          terrainSrc = pickSrc(assets.terrain);
+        } else if (files.terrain) {
+          terrainSrc = pickSrc(files.terrain);
+        }
+
+        // Bedrock (optional)
+        let bedrockSrc = null;
+        if (layers.bedrock) {
+          bedrockSrc = pickSrc(layers.bedrock);
+        } else if (mapJson.bedrock) {
+          bedrockSrc = pickSrc(mapJson.bedrock);
+        } else if (assets.bedrock) {
+          bedrockSrc = pickSrc(assets.bedrock);
+        } else if (files.bedrock) {
+          bedrockSrc = pickSrc(files.bedrock);
+        }
+
+        // Foreground overlay (optional)
+        let fgSrc = null;
+        if (layers.foregroundOverlay) {
+          fgSrc = pickSrc(layers.foregroundOverlay);
+        } else if (mapJson.foregroundOverlay) {
+          fgSrc = pickSrc(mapJson.foregroundOverlay);
+        } else if (assets.foregroundOverlay) {
+          fgSrc = pickSrc(assets.foregroundOverlay);
+        } else if (files.foregroundOverlay) {
+          fgSrc = pickSrc(files.foregroundOverlay);
+        }
+
+        // Backgrounds array (Schema A layers.backgrounds[] or Schema B bgSky/bgMid/background/backgrounds)
+        const bgSpecs = [];
+        const rawBgArr = Array.isArray(layers.backgrounds)
+          ? layers.backgrounds
+          : Array.isArray(mapJson.backgrounds)
+          ? mapJson.backgrounds
+          : Array.isArray(assets.backgrounds)
+          ? assets.backgrounds
+          : null;
+
+        if (rawBgArr && rawBgArr.length > 0) {
+          rawBgArr.forEach((item, i) => {
+            if (typeof item === 'string') {
+              bgSpecs.push({
+                label: `Background #${i + 1}`,
+                url: resolveAssetUrl(item, mapFolderUrl, BASE_URL),
+                parallaxX: 0,
+                parallaxY: 0,
+                opacity: 1
+              });
+            } else if (item && (item.src || item.url || item.path)) {
+              bgSpecs.push({
+                label: item.label || item.name || item.id || `Background #${i + 1}`,
+                url: resolveAssetUrl(item.src || item.url || item.path, mapFolderUrl, BASE_URL),
+                parallaxX: typeof item.parallaxX === 'number' ? item.parallaxX : 0,
+                parallaxY: typeof item.parallaxY === 'number' ? item.parallaxY : 0,
+                opacity: typeof item.opacity === 'number' ? item.opacity : 1
+              });
+            }
+          });
+        } else {
+          // Flat Schema B fields — a studio map's studioArt IS its realistic
+          // default background, so it wins over the placeholder bg-sky/bg-mid.
+          const studioSky = mapJson.studioArt && mapJson.studioArt.sky;
+          const studioMid = mapJson.studioArt && mapJson.studioArt.mid;
+          const sky = studioSky
+            ? 'bridge/backups/game-assets/' + studioSky
+            : (mapJson.bgSky || assets.bgSky || files.bgSky || pickSrc(assets.sky) || mapJson.background || assets.background);
+          const mid = studioMid
+            ? 'bridge/backups/game-assets/' + studioMid
+            : (mapJson.bgMid || assets.bgMid || files.bgMid || pickSrc(assets.mid));
+          if (sky) {
+            bgSpecs.push({
+              label: 'bgSky / background',
+              url: resolveAssetUrl(typeof sky === 'string' ? sky : sky.src, mapFolderUrl, BASE_URL),
+              parallaxX: 0,
+              parallaxY: 0,
+              opacity: 1
+            });
+          }
+          if (mid) {
+            bgSpecs.push({
+              label: 'bgMid',
+              url: resolveAssetUrl(typeof mid === 'string' ? mid : mid.src, mapFolderUrl, BASE_URL),
+              parallaxX: 0.15,
+              parallaxY: 0.05,
+              opacity: 0.9
+            });
+          }
+        }
+
+        // Background Options (Studio backdrops in bridge/backups/game-assets/ etc.)
+        // The options live under backgroundOptions.options — read that array only,
+        // never the whole object (its "note" and "swapPath" keys are not images).
+        const bgOptions = [];
+        const bgOptObj = mapJson.backgroundOptions;
+        if (bgOptObj && !Array.isArray(bgOptObj) && Array.isArray(bgOptObj.options)) {
+          bgOptObj.options.forEach((opt, i) => {
+            if (typeof opt === 'string') {
+              bgOptions.push({
+                id: `opt-${i}`,
+                label: opt.split('/').pop() || `Option ${i + 1}`,
+                url: resolveAssetUrl('bridge/backups/game-assets/' + opt, mapFolderUrl, BASE_URL)
+              });
+            }
+          });
+        }
+        if (Array.isArray(mapJson.backgroundOptions)) {
+          mapJson.backgroundOptions.forEach((opt, i) => {
+            if (typeof opt === 'string') {
+              bgOptions.push({
+                id: `opt-${i}`,
+                label: opt.split('/').pop() || `Option ${i + 1}`,
+                url: resolveAssetUrl(opt, mapFolderUrl, BASE_URL)
+              });
+            } else if (opt && (opt.src || opt.path || opt.url || opt.file)) {
+              bgOptions.push({
+                id: opt.id || `opt-${i}`,
+                label: opt.name || opt.label || opt.id || `Option ${i + 1}`,
+                url: resolveAssetUrl(opt.src || opt.path || opt.url || opt.file, mapFolderUrl, BASE_URL)
+              });
+            }
+          });
+        }
+
+        return {
+          terrainUrl: terrainSrc ? resolveAssetUrl(terrainSrc, mapFolderUrl, BASE_URL) : '',
+          bedrockUrl: bedrockSrc ? resolveAssetUrl(bedrockSrc, mapFolderUrl, BASE_URL) : '',
+          fgUrl: fgSrc ? resolveAssetUrl(fgSrc, mapFolderUrl, BASE_URL) : '',
+          bgSpecs,
+          bgOptions
+        };
+      }
+
+      async function loadMapById(mapId) {
+        clearFatalRepoErrors();
+        state.repoReady = false;
+        state.loadedAssets.bgOverride = null;
+        setPhase('LOADING');
+
+        const entry = state.maps.find((m) => m.id === mapId);
+        if (!entry) {
+          showFatalRepoErrors([`Map ID "${mapId}" not found in manifest.json.`]);
+          return;
+        }
+        state.activeMapEntry = entry;
+        headerMapBadge.textContent = (entry.name || entry.id).toUpperCase();
+        rosterTag.textContent = entry.roster || 'manifest-entry';
+
+        const configPath = entry.path || entry.config || `maps/${entry.id}/map.json`;
+        const mapJsonUrl = resolveAssetUrl(configPath, BASE_URL, BASE_URL);
+        const mapFolderUrl = mapJsonUrl.substring(0, mapJsonUrl.lastIndexOf('/') + 1);
+        state.activeMapFolderUrl = mapFolderUrl;
+
+        telMapJsonUrl.textContent = mapJsonUrl;
+        telMapJsonStatus.textContent = 'FETCHING...';
+        telMapJsonStatus.className = 'font-bold text-amber-300';
+        telCorsStatus.textContent = 'PENDING';
+        telCorsStatus.className = 'font-bold text-slate-300';
+        telLoadedList.innerHTML = '<div class="text-slate-400">Loading repo imagery...</div>';
+
+        let mapJson;
+        try {
+          const resp = await fetch(mapJsonUrl, { mode: 'cors', cache: 'no-cache' });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status} ${resp.statusText} fetching ${mapJsonUrl}`);
+          }
+          mapJson = await resp.json();
+          state.activeMapJson = mapJson;
+          telMapJsonStatus.textContent = 'OK';
+          telMapJsonStatus.className = 'font-bold text-emerald-300';
+        } catch (err) {
+          telMapJsonStatus.textContent = `FAILED: ${err.message}`;
+          telMapJsonStatus.className = 'font-bold text-red-400';
+          showFatalRepoErrors([`map.json fetch failed (${mapJsonUrl}): ${err.message}`]);
+          return;
+        }
+
+        const specs = extractSchemaAssetSpecs(mapJson, mapFolderUrl);
+        const failures = [];
+        const loadedLog = [];
+
+        if (!specs.terrainUrl) {
+          failures.push(`No terrain image path defined in ${mapJsonUrl}`);
+        }
+
+        // Load Terrain (mandatory)
+        let terrainLoaded = null;
+        if (specs.terrainUrl) {
+          try {
+            terrainLoaded = await loadCorsImage(specs.terrainUrl);
+            loadedLog.push({
+              role: 'Terrain',
+              url: terrainLoaded.url,
+              dims: `${terrainLoaded.img.naturalWidth}x${terrainLoaded.img.naturalHeight}`
+            });
+          } catch (err) {
+            failures.push(err.message);
+          }
+        }
+
+        // Load Bedrock (optional)
+        let bedrockLoaded = null;
+        if (specs.bedrockUrl) {
+          try {
+            bedrockLoaded = await loadCorsImage(specs.bedrockUrl);
+            loadedLog.push({
+              role: 'Bedrock',
+              url: bedrockLoaded.url,
+              dims: `${bedrockLoaded.img.naturalWidth}x${bedrockLoaded.img.naturalHeight}`
+            });
+          } catch (err) {
+            failures.push(err.message);
+          }
+        }
+
+        // Load Foreground Overlay (optional)
+        let fgLoaded = null;
+        if (specs.fgUrl) {
+          try {
+            fgLoaded = await loadCorsImage(specs.fgUrl);
+            loadedLog.push({
+              role: 'Foreground Overlay',
+              url: fgLoaded.url,
+              dims: `${fgLoaded.img.naturalWidth}x${fgLoaded.img.naturalHeight}`
+            });
+          } catch (err) {
+            failures.push(err.message);
+          }
+        }
+
+        // Load all Background layers
+        const loadedBgs = [];
+        for (const bgSpec of specs.bgSpecs) {
+          try {
+            const res = await loadCorsImage(bgSpec.url);
+            loadedBgs.push({
+              img: res.img,
+              url: res.url,
+              label: bgSpec.label,
+              parallaxX: bgSpec.parallaxX,
+              parallaxY: bgSpec.parallaxY,
+              opacity: bgSpec.opacity
+            });
+            loadedLog.push({
+              role: `BG (${bgSpec.label})`,
+              url: res.url,
+              dims: `${res.img.naturalWidth}x${res.img.naturalHeight}`
+            });
+          } catch (err) {
+            failures.push(err.message);
+          }
+        }
+
+        // Populate Background Override dropdown
+        state.backgroundOptions = specs.bgOptions;
+        populateBackgroundOverrideSelect(specs.bgOptions);
+
+        // If any required/listed repo image failed, report exact URLs and stop
+        if (failures.length > 0 || !terrainLoaded) {
+          updateLoadedTelemetryList(loadedLog);
+          showFatalRepoErrors(failures);
+          return;
+        }
+
+        // Draw Terrain onto 1920x1080 offscreen canvas & verify CORS getImageData()
+        state.alphaThreshold =
+          typeof mapJson.alphaThreshold === 'number'
+            ? mapJson.alphaThreshold
+            : mapJson.layers && mapJson.layers.terrain && typeof mapJson.layers.terrain.alphaThreshold === 'number'
+            ? mapJson.layers.terrain.alphaThreshold
+            : 128;
+
+        terrainCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+        terrainCtx.drawImage(terrainLoaded.img, 0, 0, WORLD_W, WORLD_H);
+
+        try {
+          const imgData = terrainCtx.getImageData(0, 0, WORLD_W, WORLD_H);
+          const data = imgData.data;
+          const mask = new Uint8Array(WORLD_W * WORLD_H);
+          for (let i = 0, p = 3; i < mask.length; i++, p += 4) {
+            mask[i] = data[p] >= state.alphaThreshold ? 1 : 0;
+          }
+          state.solidMask = mask;
+          telCorsStatus.textContent = `CLEAN (α ≥ ${state.alphaThreshold})`;
+          telCorsStatus.className = 'font-bold text-emerald-300';
+        } catch (corsErr) {
+          telCorsStatus.textContent = `TAINTED: ${corsErr.name}: ${corsErr.message}`;
+          telCorsStatus.className = 'font-bold text-red-400';
+          updateLoadedTelemetryList(loadedLog);
+          showFatalRepoErrors([
+            `CORS getImageData() failed on ${terrainLoaded.url}: ${corsErr.name}: ${corsErr.message}`
+          ]);
+          return;
+        }
+
+        // Optional Bedrock mask
+        bedrockCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+        if (bedrockLoaded) {
+          bedrockCtx.drawImage(bedrockLoaded.img, 0, 0, WORLD_W, WORLD_H);
+          try {
+            const bData = bedrockCtx.getImageData(0, 0, WORLD_W, WORLD_H).data;
+            const bMask = new Uint8Array(WORLD_W * WORLD_H);
+            for (let i = 0, p = 3; i < bMask.length; i++, p += 4) {
+              bMask[i] = bData[p] >= 128 ? 1 : 0;
+            }
+            state.bedrockMask = bMask;
+          } catch (bErr) {
+            showFatalRepoErrors([`Bedrock CORS getImageData() failed on ${bedrockLoaded.url}: ${bErr.message}`]);
+            return;
+          }
+        } else {
+          state.bedrockMask = null;
+        }
+
+        // Store loaded assets
+        state.loadedAssets.terrain = terrainLoaded;
+        state.loadedAssets.bedrock = bedrockLoaded;
+        state.loadedAssets.backgrounds = loadedBgs;
+        state.loadedAssets.foregroundOverlay = fgLoaded;
+        updateLoadedTelemetryList(loadedLog);
+
+        // Apply map.json physics, scorch colors, ceiling, hazard, specialZones
+        const phys = mapJson.physics || {};
+        state.mapGravity = typeof phys.gravity === 'number' ? phys.gravity : 0.25;
+        state.wx = typeof phys.wind === 'number' ? phys.wind : 0.015;
+        wxSlider.value = String(state.wx);
+        updateWindUI();
+
+        state.scorchColor = mapJson.scorchColor || (mapJson.destruction && mapJson.destruction.scorchColor) || '#1a0f0a';
+        state.rimGlowColor = mapJson.rimGlowColor || (mapJson.destruction && mapJson.destruction.rimGlowColor) || '#ffb700';
+        state.openCeiling = mapJson.openCeiling !== false;
+        ceilingHudBadge.textContent = state.openCeiling ? 'CEILING: OPEN' : 'CEILING: CLOSED';
+
+        state.waterY =
+          mapJson.hazard && typeof mapJson.hazard.waterY === 'number'
+            ? mapJson.hazard.waterY
+            : WORLD_H + 120;
+
+        state.specialZones = Array.isArray(mapJson.specialZones) ? mapJson.specialZones : [];
+
+        // Initialize match & snap-down worms onto real terrain pixels
+        state.repoReady = true;
+        initMatchEntities(mapJson);
+        logLedger(
+          'MAP_READY',
+          `${entry.name || entry.id} loaded cleanly (${loadedLog.length} repo assets, CORS CLEAN).`,
+          'emerald'
+        );
+      }
+
+      function populateBackgroundOverrideSelect(bgOptions) {
+        bgOptionSelect.innerHTML = '';
+        const defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = 'Map Default Backgrounds';
+        bgOptionSelect.appendChild(defOpt);
+
+        if (bgOptions && bgOptions.length > 0) {
+          bgOptions.forEach((opt, i) => {
+            const el = document.createElement('option');
+            el.value = String(i);
+            el.textContent = opt.label;
+            bgOptionSelect.appendChild(el);
+          });
+          bgOptionSelect.disabled = false;
+        } else {
+          bgOptionSelect.disabled = true;
+        }
+      }
+
+      async function applyBackgroundOverride(indexStr) {
+        if (!indexStr) {
+          state.loadedAssets.bgOverride = null;
+          rebuildTelemetryFromState();
+          logLedger('BG_OVERRIDE', 'Restored map default background layers.', 'cyan');
+          return;
+        }
+        const opt = state.backgroundOptions[parseInt(indexStr, 10)];
+        if (!opt) return;
+        try {
+          const loaded = await loadCorsImage(opt.url);
+          state.loadedAssets.bgOverride = {
+            img: loaded.img,
+            url: loaded.url,
+            label: opt.label
+          };
+          rebuildTelemetryFromState();
+          logLedger('BG_OVERRIDE', `Swapped studio backdrop -> ${loaded.url}`, 'gold');
+        } catch (err) {
+          showFatalRepoErrors([`Background override failed: ${err.message}`]);
+        }
+      }
+
+      function rebuildTelemetryFromState() {
+        const list = [];
+        if (state.loadedAssets.terrain) {
+          const t = state.loadedAssets.terrain;
+          list.push({ role: 'Terrain', url: t.url, dims: `${t.img.naturalWidth}x${t.img.naturalHeight}` });
+        }
+        if (state.loadedAssets.bedrock) {
+          const b = state.loadedAssets.bedrock;
+          list.push({ role: 'Bedrock', url: b.url, dims: `${b.img.naturalWidth}x${b.img.naturalHeight}` });
+        }
+        state.loadedAssets.backgrounds.forEach((bg) => {
+          list.push({ role: `BG (${bg.label})`, url: bg.url, dims: `${bg.img.naturalWidth}x${bg.img.naturalHeight}` });
+        });
+        if (state.loadedAssets.foregroundOverlay) {
+          const f = state.loadedAssets.foregroundOverlay;
+          list.push({ role: 'Foreground Overlay', url: f.url, dims: `${f.img.naturalWidth}x${f.img.naturalHeight}` });
+        }
+        if (state.loadedAssets.bgOverride) {
+          const o = state.loadedAssets.bgOverride;
+          list.push({ role: `Active BG Option (${o.label})`, url: o.url, dims: `${o.img.naturalWidth}x${o.img.naturalHeight}` });
+        }
+        updateLoadedTelemetryList(list);
+      }
+
+      function updateLoadedTelemetryList(items) {
+        if (!items || items.length === 0) {
+          telLoadedList.innerHTML = '<div class="text-slate-500">No assets loaded.</div>';
+          return;
+        }
+        telLoadedList.innerHTML = items
+          .map(
+            (it) => `
+            <div class="rounded-lg bg-[#11131c] border border-slate-800/90 p-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[#00f0ff] font-bold">${escapeHtml(it.role)}</span>
+                <span class="text-emerald-300 font-semibold">${escapeHtml(it.dims)}</span>
+              </div>
+              <div class="text-slate-300 mt-0.5">${escapeHtml(it.url)}</div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // =========================================================================
+      // 9. PIXEL-ALPHA COLLISION & CRATER CARVING
+      // =========================================================================
+      function isSolidPixel(x, y) {
+        if (!state.solidMask) return false;
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        if (ix < 0 || ix >= WORLD_W) return true;
+        if (iy < 0) return !state.openCeiling;
+        if (iy >= WORLD_H) return false;
+        return state.solidMask[iy * WORLD_W + ix] === 1;
+      }
+
+      function raycastSnapDown(x, startY) {
+        const ix = Math.max(24, Math.min(WORLD_W - 24, Math.floor(x)));
+        const y0 = Math.max(10, Math.floor(startY));
+        for (let y = y0; y < WORLD_H - 10; y++) {
+          if (isSolidPixel(ix, y)) {
+            return y - 1; // Worm feet 1 px above first solid pixel
+          }
+        }
+        // Fallback scan from top if startY was below terrain
+        for (let y = 10; y < y0; y++) {
+          if (isSolidPixel(ix, y)) {
+            return y - 1;
+          }
+        }
+        return Math.min(WORLD_H - 60, state.waterY - 40);
+      }
+
+      function carveCrater(ex, ey, radius) {
+        if (!state.solidMask) return;
+        const r = Math.max(10, Math.round(radius));
+        const scorchR = r + 10;
+
+        // 1. Carve destination-out on terrainCanvas
+        terrainCtx.save();
+        terrainCtx.globalCompositeOperation = 'destination-out';
+        terrainCtx.beginPath();
+        terrainCtx.arc(ex, ey, r, 0, Math.PI * 2);
+        terrainCtx.fill();
+        terrainCtx.restore();
+
+        // 2. Restore any overlapping bedrock pixels so bedrock blocks carving
+        if (state.loadedAssets.bedrock && state.bedrockMask) {
+          terrainCtx.save();
+          terrainCtx.beginPath();
+          terrainCtx.arc(ex, ey, r + 2, 0, Math.PI * 2);
+          terrainCtx.clip();
+          terrainCtx.drawImage(bedrockCanvas, 0, 0);
+          terrainCtx.restore();
+        }
+
+        // 3. Draw scorch rim via source-atop
+        terrainCtx.save();
+        terrainCtx.globalCompositeOperation = 'source-atop';
+        terrainCtx.strokeStyle = state.scorchColor;
+        terrainCtx.lineWidth = 10;
+        terrainCtx.beginPath();
+        terrainCtx.arc(ex, ey, r + 3, 0, Math.PI * 2);
+        terrainCtx.stroke();
+
+        terrainCtx.strokeStyle = state.rimGlowColor;
+        terrainCtx.globalAlpha = 0.45;
+        terrainCtx.lineWidth = 3;
+        terrainCtx.beginPath();
+        terrainCtx.arc(ex, ey, r + 1, 0, Math.PI * 2);
+        terrainCtx.stroke();
+        terrainCtx.restore();
+
+        // 4. Refresh cached Uint8Array alpha collision buffer for affected bounding box
+        const minX = Math.max(0, Math.floor(ex - scorchR - 4));
+        const minY = Math.max(0, Math.floor(ey - scorchR - 4));
+        const maxX = Math.min(WORLD_W - 1, Math.ceil(ex + scorchR + 4));
+        const maxY = Math.min(WORLD_H - 1, Math.ceil(ey + scorchR + 4));
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+
+        if (bw > 0 && bh > 0) {
+          const patch = terrainCtx.getImageData(minX, minY, bw, bh).data;
+          for (let py = 0; py < bh; py++) {
+            const worldRow = (minY + py) * WORLD_W;
+            const patchRow = py * bw;
+            for (let px = 0; px < bw; px++) {
+              const alpha = patch[(patchRow + px) * 4 + 3];
+              state.solidMask[worldRow + minX + px] = alpha >= state.alphaThreshold ? 1 : 0;
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 10. MATCH & ENTITY INITIALIZATION
+      // =========================================================================
+      function initMatchEntities(mapJson) {
+        matchOverlay.classList.add('hidden');
+        state.projectiles = [];
+        state.explosions = [];
+        state.particles = [];
+        state.volatility = 1.0;
+        volatilityText.textContent = '1.00x';
+        state.currentTeam = 'A';
+        state.teamCursor = { A: 0, B: 0 };
+        state.aiThinking = false;
+
+        const spawnsA =
+          (mapJson.spawns && Array.isArray(mapJson.spawns.teamA) && mapJson.spawns.teamA.length > 0
+            ? mapJson.spawns.teamA
+            : [
+                { x: 140, y: 120 },
+                { x: 330, y: 120 },
+                { x: 520, y: 120 },
+                { x: 710, y: 120 },
+                { x: 860, y: 120 }
+              ]);
+        const spawnsB =
+          (mapJson.spawns && Array.isArray(mapJson.spawns.teamB) && mapJson.spawns.teamB.length > 0
+            ? mapJson.spawns.teamB
+            : [
+                { x: 1780, y: 120 },
+                { x: 1590, y: 120 },
+                { x: 1400, y: 120 },
+                { x: 1210, y: 120 },
+                { x: 1050, y: 120 }
+              ]);
+
+        const namesA = ['Lawanda', 'Marvin', 'Karen', 'Marcus', 'Miguel'];
+        const namesB = ['Swain-Bot', 'Zathras-X', 'Scrouge-Unit', 'Rommie', 'Quorum'];
+
+        state.worms = [];
+        spawnsA.slice(0, 5).forEach((sp, i) => {
+          const sx = typeof sp.x === 'number' ? sp.x : 300 + i * 180;
+          const sy = raycastSnapDown(sx, typeof sp.y === 'number' ? sp.y : 80);
+          state.worms.push({
+            id: `A${i}`,
+            name: namesA[i] || `TeamA-${i + 1}`,
+            team: 'A',
+            x: sx,
+            y: sy,
+            vx: 0,
+            vy: 0,
+            hp: 100,
+            maxHp: 100,
+            facing: 1,
+            onGround: true,
+            shieldSec: 0,
+            backflipSpin: 0,
+            scoochTimer: 0,
+            squashTimer: 0,
+            blinkTimer: 1.5 + Math.random() * 2,
+            blinking: 0,
+            color: '#00f0ff'
+          });
+        });
+
+        spawnsB.slice(0, 5).forEach((sp, i) => {
+          const sx = typeof sp.x === 'number' ? sp.x : 1380 + i * 180;
+          const sy = raycastSnapDown(sx, typeof sp.y === 'number' ? sp.y : 80);
+          state.worms.push({
+            id: `B${i}`,
+            name: namesB[i] || `TeamB-${i + 1}`,
+            team: 'B',
+            x: sx,
+            y: sy,
+            vx: 0,
+            vy: 0,
+            hp: 100,
+            maxHp: 100,
+            facing: -1,
+            onGround: true,
+            shieldSec: 0,
+            backflipSpin: 0,
+            scoochTimer: 0,
+            squashTimer: 0,
+            blinkTimer: 1.5 + Math.random() * 2,
+            blinking: 0,
+            color: '#ffb700'
+          });
+        });
+
+        // Skin packages, assigned by spawn order (see SKIN_PACKAGES.md).
+        // 5v5: the 4th worm on each side is a Soldier (team-coloured).
+        const SKIN_ROTATION_A = ['raiden', 'blahwanda', 'slim', 'soldier', 'raiden-prime'];
+        const SKIN_ROTATION_B = ['i2-d2', 'max-painery', 'moadib-mouse', 'soldier', 'blahwanda-bob'];
+        state.worms.forEach((w) => {
+          const rot = w.team === 'A' ? SKIN_ROTATION_A : SKIN_ROTATION_B;
+          const idx = Number(String(w.id).slice(1)) || 0;
+          w.skin = rot[idx] || 'regular';
+        });
+        renderSkinPicker();
+
+        state.duck.x = WORLD_W * 0.5;
+        state.duck.baseY = 240;
+        state.duck.y = 240;
+        state.duck.active = true;
+        state.duck.respawnTimer = 0;
+
+        updateAliveCounters();
+        setPhase('AIM');
+        updateTurnHeader();
+      }
+
+      function getActiveWorm() {
+        const teamWorms = state.worms.filter((w) => w.team === state.currentTeam && w.hp > 0);
+        if (teamWorms.length === 0) return null;
+        const idx = state.teamCursor[state.currentTeam] % teamWorms.length;
+        return teamWorms[idx];
+      }
+
+      // Which teams does the AI drive? VS AI: Team B only. OBSERVER: both
+      // teams — the worms play each other and the user watches the war.
+      function isAiTeam(team) {
+        return (state.mode === 'AI' && team === 'B') || state.mode === 'OBSERVER';
+      }
+
+      // The AI Champion — Living Index style: sneaky, funny, and it knows
+      // the dunes remember every match. Rotating quips, observer mode only.
+      const CHAMPION_QUIPS = [
+        'The Champion grins. The dune remembers.',
+        'Sneaky wins wars. Loud wins funerals.',
+        'The wind owes the Champion one — it will collect.',
+        'A worm that plants a bomb and stays to watch it is a firework.',
+        'High ground is just a cliff with better manners.',
+        'The Champion never misses twice — the second shot is the apology.'
+      ];
+      let championQuipIdx = 0;
+      function championQuip() {
+        if (state.mode !== 'OBSERVER') return;
+        logLedger('CHAMPION', CHAMPION_QUIPS[championQuipIdx % CHAMPION_QUIPS.length], 'magenta');
+        championQuipIdx++;
+      }
+
+      function updateAliveCounters() {
+        const a = state.worms.filter((w) => w.team === 'A' && w.hp > 0).length;
+        const b = state.worms.filter((w) => w.team === 'B' && w.hp > 0).length;
+        teamAAliveEl.textContent = String(a);
+        teamBAliveEl.textContent = String(b);
+      }
+
+      function updateTurnHeader() {
+        const w = getActiveWorm();
+        const label = w ? `${w.name} (TEAM ${w.team})` : `TEAM ${state.currentTeam}`;
+        turnTeamBadge.textContent = label.toUpperCase();
+        turnTeamBadge.className =
+          state.currentTeam === 'A'
+            ? 'rounded-lg border border-cyan-400/40 bg-[#08090d] px-2.5 py-1 text-[11px] font-bold text-[#00f0ff] mono'
+            : 'rounded-lg border border-amber-400/40 bg-[#08090d] px-2.5 py-1 text-[11px] font-bold text-[#ffb700] mono';
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        phaseText.textContent = nextPhase;
+        if (nextPhase !== 'RETREAT') {
+          retreatBarWrap.classList.add('hidden');
+          phaseTimerText.textContent = '';
+        } else {
+          retreatBarWrap.classList.remove('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 11. WORM LOCOMOTION (SLOPE CLIMB <= 10PX, JUMP, BACKFLIP)
+      // =========================================================================
+      // Scooch: the worm does NOT slide. Holding A/D hops it forward in small
+      // arcs (one hop per scooch step, ~0.18s apart), stretching mid-hop.
+      // The hop arc clears the same <=10px slopes the old slide climbed.
+      function walkWorm(worm, dir) {
+        if (!worm || worm.hp <= 0) return;
+        worm.facing = dir >= 0 ? 1 : -1;
+        if (!worm.onGround) return;
+        const profile = skinProfile(worm);
+        if ((worm.scoochTimer || 0) < 0.18 / (profile.speed || 1)) return;
+        worm.scoochTimer = 0;
+        worm.vy = -2.6;
+        worm.vx = dir * 2.0;
+        worm.onGround = false;
+        worm.lastHopAt = state.simTime;
+        // Soft noise per scooch — a quiet shuffle, not a stomp. A Soldier
+        // marches: the march beat under every step instead.
+        playGameAudio(worm.skin === 'soldier' ? 'soldier-march' : worm.skin === 'moadib-mouse' ? 'mouse-scurry' : 'scooch', worm.skin === 'soldier' ? 0.4 : 0.3);
+      }
+
+      // Teleport: blink the worm to a vantage point — the navigation tool
+      // for angles a walk can't reach. Snaps to the ground at the target x.
+      function teleportWorm(worm, tx) {
+        if (!worm || worm.hp <= 0) return false;
+        const gx = Math.max(30, Math.min(WORLD_W - 30, tx));
+        const gy = groundYAt(gx);
+        if (gy >= WORLD_H - 10) return false;
+        spawnParticles(worm.x, worm.y - 15, '#00f0ff', 16);
+        worm.x = gx; worm.y = gy; worm.vx = 0; worm.vy = 0; worm.onGround = true;
+        spawnParticles(worm.x, worm.y - 15, '#00f0ff', 16);
+        playGameAudio('teleport');
+        logLedger('TELEPORT', `${worm.name} teleports to the ridge at (${Math.round(gx)}, ${Math.round(gy)})!`, 'cyan');
+        return true;
+      }
+
+      // Teleport to the aim point: 260px along the aim direction, snapped
+      // to the ground — the hop to a vantage point a walk can't reach.
+      function teleportAim() {
+        const w = getActiveWorm();
+        if (!w || state.phase !== 'AIM' || isAiTeam(state.currentTeam)) return;
+        const rad = (state.thetaDeg * Math.PI) / 180;
+        const dirX = (w.facing >= 0 ? 1 : -1) * Math.cos(rad);
+        teleportWorm(w, w.x + dirX * 260);
+      }
+
+      function jumpWorm(worm, isBackflip) {
+        if (!worm || worm.hp <= 0) return;
+        // Grounded means on the ground, or solid just below — a worm
+        // mid-scooch-hop is still allowed to jump, it isn't stuck in the air.
+        const grounded = worm.onGround || isSolidPixel(worm.x, worm.y + 6);
+        if (!grounded) return;
+        playGameAudio('jump');
+        if (gameAudio['jump:missing']) playSfx('jump'); // file absent: synth fallback
+        logLedger('JUMP', `${worm.name} jumps${isBackflip ? ' — backflip!' : '!'}`, 'cyan');
+        worm.onGround = false;
+        if (isBackflip) {
+          worm.vy = -12.5;
+          worm.vx = -worm.facing * 4.5;
+          worm.backflipSpin = Math.PI * 2;
+        } else {
+          worm.vy = -10.2;
+          worm.vx = worm.facing * 6.4;
+        }
+      }
+
+      // =========================================================================
+      // 12. BALLISTICS, WEAPONS & RETREAT TIME TRANSITIONS
+      // =========================================================================
+      function getEffectiveGravity() {
+        if (state.gravityMode === '9.8') return 0.52; // Scaled 9.8 terrestrial feel for 1920x1080
+        return state.mapGravity || 0.25;
+      }
+
+      function getActiveWeapon() {
+        return WEAPONS.find((w) => w.id === state.weaponId) || WEAPONS[0];
+      }
+
+      function fireActiveWeapon(isAi) {
+        if (!state.repoReady || state.phase !== 'AIM') return;
+        // In observer mode (or VS AI, Team B) only the AI itself may fire.
+        if (isAiTeam(state.currentTeam) && !isAi) return;
+        const worm = getActiveWorm();
+        if (!worm) return;
+        state.lastShotOwnerId = worm.id;
+
+        const weap = getActiveWeapon();
+        let thetaDeg = state.thetaDeg;
+        if (worm.confused) {
+          thetaDeg += (Math.random() * 24 - 12);
+          worm.confused = false;
+          logLedger('CONFUSED', `${worm.name} fired confused — aim scattered by the Backwards Beep!`, 'gold');
+        }
+        const profile = skinProfile(worm);
+        state.shotPower = profile.power || 1;
+        state.shotSkin = worm.skin || 'regular';
+        state.shotRadius = 1;
+        state.shotSpecial = null;
+        if (profile.specialChance > 0 && Math.random() < profile.specialChance) {
+          state.shotSpecial = worm.skin;
+          if (worm.skin === 'raiden') {
+            state.shotPower = (profile.power || 1) * 1.3;
+            logLedger('THUNDER_JAH', `${worm.name} calls THUNDER JAH — lightning strike!`, 'gold');
+          } else if (worm.skin === 'blahwanda') {
+            state.shotRadius = 1.25;
+            logLedger('CORNY_RELIEF', `${worm.name} grinds CORNY RELIEF — wider blast!`, 'gold');
+          }
+        }
+        const rad = (thetaDeg * Math.PI) / 180;
+        const dirX = worm.facing >= 0 ? Math.cos(rad) : -Math.cos(rad);
+        const dirY = -Math.sin(rad);
+
+        playSfx('launch');
+
+        if (weap.type === 'bore') {
+          boreDown(worm);
+          beginRetreat(weap.retreatSec);
+          logLedger('BORE_GRINDER', `${worm.name} fired the Bore Grinder (${weap.retreatSec}s Retreat).`, 'gold');
+          return;
+        }
+
+        if (weap.type === 'melee') {
+          // Close-range PennywisER Mallet shockwave
+          const hitX = worm.x + worm.facing * 46;
+          const hitY = worm.y - 18;
+          detonateAt(hitX, hitY, weap);
+          beginRetreat(weap.retreatSec);
+          logLedger('MALLET_STRIKE', `${worm.name} swung ${weap.name} (${weap.retreatSec}s Retreat).`, 'gold');
+          return;
+        }
+
+        if (weap.type === 'rail') {
+          // Instant Rail Lance beam trace
+          let rx = worm.x + dirX * 26;
+          let ry = worm.y - 24 + dirY * 26;
+          for (let step = 0; step < 260; step++) {
+            rx += dirX * 8;
+            ry += dirY * 8;
+            if (state.duck.active && Math.hypot(rx - state.duck.x, ry - state.duck.y) <= state.duck.r + 12) {
+              triggerDuckShock();
+            }
+            if (isSolidPixel(rx, ry) || rx < 0 || rx > WORLD_W || ry > WORLD_H) {
+              detonateAt(rx, ry, weap);
+              break;
+            }
+            const hitW = state.worms.find((w) => w.hp > 0 && w.id !== worm.id && Math.hypot(rx - w.x, ry - (w.y - 18)) < 24);
+            if (hitW) {
+              detonateAt(rx, ry, weap);
+              break;
+            }
+          }
+          beginRetreat(weap.retreatSec);
+          logLedger('RAIL_LANCE', `${worm.name} fired Rail Lance at θ=${state.thetaDeg}°.`, 'cyan');
+          return;
+        }
+
+        // Ballistic, Timed 🥓 Bomb, EMP, or Cluster Duck-Shell
+        const speed = state.v0;
+        state.projectiles.push({
+          x: worm.x + dirX * 28,
+          y: worm.y - 24 + dirY * 28,
+          vx: dirX * speed,
+          vy: dirY * speed,
+          r: 8,
+          weapon: weap,
+          ownerId: worm.id,
+          fuseRemaining: weap.fuseSec || 0,
+          hitDuck: false,
+          isClusterChild: false,
+          trail: []
+        });
+
+        // Recoil: the shot kicks the shooter back — a hop that can slide a
+        // worm off a ridge or into the hazard. Self-sabotage is real.
+        worm.vx -= dirX * 2.2 * ((weap.baseDmg || 28) / 28);
+        worm.vy -= 1.2;
+        worm.onGround = false;
+
+        logLedger(
+          'LAUNCH_VECTOR',
+          `${worm.name} fired ${weap.name} | v₀=${state.v0.toFixed(1)}, θ=${state.thetaDeg}°, wₓ=${state.wx.toFixed(3)}`,
+          'cyan'
+        );
+
+        beginRetreat(weap.retreatSec);
+      }
+
+      function beginRetreat(seconds) {
+        state.retreatDuration = seconds;
+        state.retreatTimer = seconds;
+        setPhase('RETREAT');
+      }
+
+      function triggerDuckShock() {
+        state.duck.active = false;
+        state.duck.respawnTimer = 6.0;
+        state.volatility = Math.min(3.0, Number((state.volatility + 1.5).toFixed(2)));
+        volatilityText.textContent = `${state.volatility.toFixed(2)}x`;
+        playSfx('duck');
+        spawnParticles(state.duck.x, state.duck.y, '#ffb700', 28);
+        logLedger(
+          'SCROUGE_DUCK_SHOCK',
+          `Scrouge Inflation Duck struck! Market Volatility surged to ${state.volatility.toFixed(2)}x.`,
+          'gold'
+        );
+      }
+
+      // Bore carve: cuts through EVERYTHING, including bedrock and the
+      // Stealth Hull — no bedrock restore, no scorch rim. The burn points
+      // left behind are the fire trail.
+      function carveBore(bx, by, r) {
+        if (!state.solidMask) return;
+        terrainCtx.save();
+        terrainCtx.globalCompositeOperation = 'destination-out';
+        terrainCtx.beginPath();
+        terrainCtx.arc(bx, by, r, 0, Math.PI * 2);
+        terrainCtx.fill();
+        terrainCtx.restore();
+
+        const minX = Math.max(0, Math.floor(bx - r - 4));
+        const minY = Math.max(0, Math.floor(by - r - 4));
+        const maxX = Math.min(WORLD_W - 1, Math.ceil(bx + r + 4));
+        const maxY = Math.min(WORLD_H - 1, Math.ceil(by + r + 4));
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+        if (bw > 0 && bh > 0) {
+          const patch = terrainCtx.getImageData(minX, minY, bw, bh).data;
+          for (let py = 0; py < bh; py++) {
+            const worldRow = (minY + py) * WORLD_W;
+            const patchRow = py * bw;
+            for (let px = 0; px < bw; px++) {
+              const alpha = patch[(patchRow + px) * 4 + 3];
+              state.solidMask[worldRow + minX + px] = alpha >= state.alphaThreshold ? 1 : 0;
+            }
+          }
+        }
+      }
+
+      // Bore: the worm grinds straight down through anything — terrain,
+      // bedrock, Stealth Hull — leaving burning hole points that glow and pulse.
+      function boreDown(worm) {
+        if (!worm || worm.hp <= 0) return;
+        const startX = worm.x;
+        let y = worm.y - 6;
+        const depth = 90;
+        const endY = Math.min(WORLD_H - 30, y + depth);
+        playGameAudio('bore-grind');
+        for (let step = 0; step * 8 < depth && y < endY; step++) {
+          y += 8;
+          carveBore(startX, y, 14);
+          state.burnPoints.push({ x: startX + (Math.random() * 10 - 5), y, life: 1 });
+        }
+        worm.x = startX;
+        worm.y = endY;
+        worm.vy = 0;
+        worm.onGround = false;
+        spawnParticles(startX, endY, '#fb923c', 16);
+        logLedger('BORE', `${worm.name} bored down through the ground — burning hole points left glowing.`, 'gold');
+      }
+
+      function detonateAt(x, y, weap) {
+        playSfx('boom');
+        playGameAudio('fire-whoosh');
+        const sp = SKIN_PROFILES[state.shotSkin];
+        if (sp && sp.special === 'Thunder Jah') { playGameAudio('thunder-rumble', 0.5); playGameAudio('thunder-crack'); }
+        if (sp && sp.special === 'Corny Relief') playGameAudio('snap');
+        const radius = weap.blastR * (1 + (state.volatility - 1) * 0.35) * (state.shotRadius || 1);
+        state.shotRadius = 1;
+        const maxDmg = Math.round(weap.baseDmg * state.volatility * (state.shotPower || 1));
+        state.shotPower = 1;
+
+        carveCrater(x, y, radius);
+        // Camera lock-on: hold on the blast site — the terrain this shot affected.
+        if (state.cam) {
+          state.cam.impactX = x; state.cam.impactY = y;
+          state.cam.impactUntil = state.simTime + (state.mode === 'OBSERVER' ? 2.2 : 1.4);
+          logLedger('CAM_LOCK', `Camera locked on blast site (${Math.round(x)}, ${Math.round(y)}) — affected terrain in frame.`, 'cyan');
+        }
+        state.explosions.push({ x, y, r: 8, maxR: radius, color: weap.color, alpha: 0.95 });
+        spawnParticles(x, y, weap.color, 24);
+
+        // Apply blast damage + knockback to worms
+        state.worms.forEach((w) => {
+          if (w.hp <= 0) return;
+          const dist = Math.hypot(w.x - x, w.y - 18 - y);
+          if (dist <= radius + 24) {
+            if (w.shieldSec > 0) {
+              logLedger('BABYLON4_BLOCK', `${w.name}'s BabylonFour Shield nullified explosion damage!`, 'cyan');
+            } else {
+              const falloff = Math.max(0.25, 1 - dist / (radius + 28));
+              const dmg = Math.round(maxDmg * falloff * (skinProfile(w).defenseTaken ?? 1));
+              w.hp = Math.max(0, w.hp - dmg);
+              w.hurtUntil = state.simTime + 0.45;
+              const ang = Math.atan2(w.y - 18 - y, w.x - x);
+              w.vx += Math.cos(ang) * 9 * falloff;
+              w.vy += Math.sin(ang) * 9 * falloff - 4;
+              w.onGround = false;
+              logLedger('IMPACT_DMG', `${w.name} took ${dmg} DMG (${w.hp} HP left).`, 'gold');
+              if (w.id === state.lastShotOwnerId) {
+                logLedger('SELF_SABOTAGE', `${w.name} caught their own blast — planted it and couldn't clear the zone!`, 'red');
+              }
+            }
+          }
+        });
+
+        // Cluster Duck-Shell splits into 3 mini duck bomblets
+        if (weap.type === 'cluster') {
+          const childWeap = { ...weap, type: 'ballistic', baseDmg: 16, blastR: 38 };
+          for (let i = -1; i <= 1; i++) {
+            state.projectiles.push({
+              x,
+              y: y - 12,
+              vx: i * 5.5 + (Math.random() - 0.5) * 2,
+              vy: -9 - Math.random() * 3,
+              r: 6,
+              weapon: childWeap,
+              ownerId: null,
+              fuseRemaining: 0,
+              hitDuck: true,
+              isClusterChild: true,
+              trail: []
+            });
+          }
+        }
+
+        updateAliveCounters();
+      }
+
+      function advanceTurn() {
+        const aliveA = state.worms.filter((w) => w.team === 'A' && w.hp > 0);
+        const aliveB = state.worms.filter((w) => w.team === 'B' && w.hp > 0);
+
+        if (aliveA.length === 0 || aliveB.length === 0) {
+          setPhase('MATCH_OVER');
+          matchOverlay.classList.remove('hidden');
+          if (aliveA.length > 0) {
+            matchWinnerTitle.textContent = 'TEAM A VICTORY';
+            matchWinnerDesc.textContent = 'Team A holds the live repo arena.';
+          } else if (aliveB.length > 0) {
+            matchWinnerTitle.textContent = 'TEAM B VICTORY';
+            matchWinnerDesc.textContent = 'Team B holds the live repo arena.';
+          } else {
+            matchWinnerTitle.textContent = 'MUTUAL ANNIHILATION';
+            matchWinnerDesc.textContent = 'All worms neutralized.';
+          }
+          if (state.mode === 'OBSERVER' && state.activeMapEntry) {
+            logLedger('OBSERVER', 'Match over — director rolls the next match in 10s. The war does not stop.', 'magenta');
+            const mapId = state.activeMapEntry.id;
+            setTimeout(() => {
+              if (state.mode === 'OBSERVER' && state.phase === 'MATCH_OVER') loadMapById(mapId);
+            }, 10000);
+          }
+          return;
+        }
+
+        state.teamCursor[state.currentTeam] += 1;
+        state.currentTeam = state.currentTeam === 'A' ? 'B' : 'A';
+        state.aiThinking = false;
+        setPhase('AIM');
+        updateTurnHeader();
+
+        // Skin turn-start: sound + trigger special.
+        const turnWorm = getActiveWorm();
+        if (turnWorm) {
+          const tp = skinProfile(turnWorm);
+          if (tp.turnSound) playGameAudio(tp.turnSound);
+          if (turnWorm.skin === 'i2-d2') {
+            const foes = state.worms.filter((w) => w.team !== turnWorm.team && w.hp > 0);
+            const foe = foes[Math.floor(Math.random() * foes.length)];
+            if (foe) {
+              foe.confused = true;
+              logLedger('BACKWARDS_BEEP', `${turnWorm.name} beeps backwards — ${foe.name} is confused!`, 'cyan');
+            }
+          }
+          if (turnWorm.skin === 'moadib-mouse') {
+            turnWorm.hp = Math.min(turnWorm.maxHp, turnWorm.hp + 6);
+            logLedger('MIRACLE_SCATTER', `${turnWorm.name} eats stashed cheese — +6 HP (Miracle Scatter).`, 'cyan');
+            updateAliveCounters();
+          }
+        }
+
+        // Trigger AI turn whenever the current team is AI-driven.
+        // OBSERVER director: the turn is scripted end to end — establish
+        // two-shot, close-up on the worm art, two-shot aim, shot track,
+        // impact hold, retreat follow — so the AI waits for its beats.
+        state.director = { turnStart: state.simTime, beat: 'ESTABLISH' };
+        if (state.cam) state.cam.impactUntil = 0; // impact hold never steals the next turn's establish
+        if (isAiTeam(state.currentTeam)) {
+          state.aiThinking = true;
+          const nextWorm = getActiveWorm();
+          const thinkMs = state.mode === 'OBSERVER'
+            ? (nextWorm && nextWorm.skin === 'max-painery' ? 4200 : 3400)
+            : (nextWorm && nextWorm.skin === 'max-painery' ? 1800 : 900);
+          if (nextWorm && nextWorm.skin === 'max-painery') logLedger('SLOW_SMOKE', `${nextWorm.name} takes its time — Slow Smoke, can't be rushed.`, 'cyan');
+          state.lastAiAt = state.simTime;
+          setTimeout(runAiTurn, thinkMs);
+        }
+      }
+
+      // --- AI war tactics: the shot and the retreat are picked TOGETHER -------
+      // Retreat time is a weapon stat (3s or 5s), so the tactic chooses the
+      // weapon whose retreat window is long enough to reach the ground the
+      // worm wants — and the worm spends that window getting there.
+      function groundYAt(x) {
+        const gx = Math.max(24, Math.min(WORLD_W - 24, Math.round(x)));
+        try { return raycastSnapDown(gx, 0); } catch (e) { return WORLD_H - 60; }
+      }
+
+      function runAiTurn() {
+        if (!state.repoReady || state.phase !== 'AIM' || !isAiTeam(state.currentTeam)) return;
+        const aiWorm = getActiveWorm();
+        const foes = state.worms.filter((w) => w.team !== aiWorm.team && w.hp > 0);
+        if (!aiWorm || foes.length === 0) return;
+
+        const profile = skinProfile(aiWorm);
+        const weakest = foes.slice().sort((a, b) => a.hp - b.hp)[0];
+        const nearest = foes.slice().sort((a, b) => Math.abs(a.x - aiWorm.x) - Math.abs(b.x - aiWorm.x))[0];
+        const grouped = foes.length >= 2 && Math.abs(foes[0].x - foes[1].x) < 140;
+        const nearDist = Math.abs(nearest.x - aiWorm.x);
+        // A payload planted near a cliff edge slides off — no cluster, no bomb there.
+        const nearEdge = (w) => w.x < 130 || w.x > WORLD_W - 130;
+
+        // Pick the tactic from the state of the war, not a coin flip.
+        let tactic = 'duel', target = nearest, weaponId = 'mortar', tacticLine = '';
+        if (weakest.hp <= 30) {
+          tactic = 'finish'; target = weakest; weaponId = 'rail_lance';
+          tacticLine = `${aiWorm.name} goes for the kill — ${target.name} is at ${Math.ceil(target.hp)} HP!`;
+        } else if (grouped && Math.random() < 0.8 && !nearEdge(nearest)) {
+          tactic = 'split'; target = nearest; weaponId = 'cluster_duck';
+          tacticLine = `${aiWorm.name} splits the pair with a Cluster Duck-Shell!`;
+        } else if (nearDist <= 50 && (profile.aggression ?? 0.5) >= 0.45) {
+          tactic = 'bonk'; target = nearest; weaponId = 'mallet';
+          tacticLine = `${aiWorm.name} is right on ${target.name} — mallet time!`;
+        } else if (aiWorm.hp <= 35) {
+          tactic = 'survive'; target = foes.slice().sort((a, b) => Math.abs(b.x - aiWorm.x) - Math.abs(a.x - aiWorm.x))[0];
+          weaponId = nearEdge(target) ? 'mortar' : 'bacon_bomb';
+          tacticLine = `${aiWorm.name} is hurt (${Math.ceil(aiWorm.hp)} HP) — fighting safe and falling back.`;
+        } else if (nearDist < 400 && (profile.aggression ?? 0.5) >= 0.55 && Math.random() < 0.5) {
+          // Hand-held hunts come before the long-range mortar: a worm in
+          // range walks to the enemy and uses the mallet up close.
+          tactic = 'hunt'; target = nearest; weaponId = 'mallet';
+          tacticLine = `${aiWorm.name} hunts ${target.name} across the dunes, mallet in hand.`;
+        } else if (aiWorm.hp <= 50 && nearDist < 260) {
+          tactic = 'dig'; target = nearest; weaponId = 'bore';
+          tacticLine = `${aiWorm.name} tunnels down to hide — the Champion plays sneaky.`;
+        } else if (target.y > aiWorm.y + 60) {
+          // Foe dug in below: close in and tunnel into their hole; far in
+          // and below, mortar one in over the ridge.
+          if (nearDist < 160) {
+            tactic = 'dig'; target = nearest; weaponId = 'bore';
+            tacticLine = `${aiWorm.name} tunnels down into ${target.name}'s hole!`;
+          } else {
+            tactic = 'dropIn'; target = nearest; weaponId = 'mortar';
+            tacticLine = `${aiWorm.name} drops one in on ${target.name}, dug in below.`;
+          }
+        } else if (target.y < aiWorm.y - 60 && nearDist < 600 && Math.random() < 0.75) {
+          // Foe on high ground the worm can't climb to: teleport to the
+          // ridge near them and take the vantage point for target lock.
+          tactic = 'vantage'; target = nearest; weaponId = 'mortar';
+          tacticLine = `${aiWorm.name} can't climb to ${target.name} — takes the high ground!`;
+        } else if ((profile.aggression ?? 0.5) >= 0.6) {
+          tactic = 'press'; target = nearest; weaponId = Math.random() < 0.5 ? 'mortar' : 'cluster_duck';
+          if (nearEdge(target)) weaponId = 'mortar';
+          tacticLine = `${aiWorm.name} presses the attack on ${target.name}.`;
+        } else {
+          tacticLine = `${aiWorm.name} duels ${target.name} across the dunes.`;
+        }
+        logLedger('TACTIC', tacticLine, 'gold');
+        championQuip();
+
+        const dx = target.x - aiWorm.x;
+        aiWorm.facing = dx >= 0 ? 1 : -1;
+
+        // The weapon follows the TACTIC, not a made-up distance. Only the
+        // survive fall-back wants the longest window — the 5s Bacon Bomb.
+        let weap = WEAPONS.find((w) => w.id === weaponId) || WEAPONS[0];
+
+        // Aim: distance-based, with the skin's accuracy error. High-angle
+        // drop-in shots arc over the ridge instead of into it. A Bacon Bomb
+        // is lobbed, not launched — cap its speed so it lands near the
+        // target instead of sailing off the map on its 5s fuse.
+        const aimErr = (1 - (profile.accuracy ?? 0.55)) * 18;
+        const dist = Math.abs(dx);
+        const baseTheta = tactic === 'dropIn' ? 62 : 35;
+        state.thetaDeg = Math.round(baseTheta + Math.random() * 20 + (Math.random() * 2 - 1) * aimErr);
+        state.thetaDeg = Math.max(5, Math.min(85, state.thetaDeg));
+        state.v0 = Math.max(10, Math.min(30, Number((dist / 42 + 6 + (Math.random() * 2 - 1) * aimErr * 0.4).toFixed(1))));
+        if (weaponId === 'bacon_bomb') {
+          state.v0 = Math.min(state.v0, 16);
+          state.thetaDeg = Math.max(40, Math.min(55, state.thetaDeg));
+        }
+        // Fight the wind: it pushes every shot sideways (vx += wx per frame),
+        // so over the flight the shell drifts ~0.5 * wx * T^2. Aim upwind by
+        // that drift — and when the wind is strong, say so in the ledger.
+        const flightG = getEffectiveGravity();
+        const flightT = (2 * state.v0 * Math.sin((state.thetaDeg * Math.PI) / 180)) / flightG;
+        const windDrift = 0.5 * state.wx * flightT * flightT;
+        if (Math.abs(windDrift) > 20) {
+          const dxWind = (target.x - windDrift) - aiWorm.x;
+          state.v0 = Math.max(10, Math.min(30, Number((Math.abs(dxWind) / 42 + 6).toFixed(1))));
+          logLedger('WIND_HOLD', `${aiWorm.name} holds ${windDrift > 0 ? 'left' : 'right'} into the wind (drift ~${Math.round(Math.abs(windDrift))}px).`, 'cyan');
+        }
+        thetaSlider.value = String(state.thetaDeg);
+        v0Slider.value = String(state.v0);
+        thetaText.textContent = `${state.thetaDeg}°`;
+        v0Text.textContent = state.v0.toFixed(1);
+
+        // Hand-held tools need a trip: the worm has to walk to the enemy
+        // first. Hunt now, strike when in range — the camera rides with
+        // the worm across the terrain, and the turn passes after the hunt.
+        if ((tactic === 'hunt' || tactic === 'dig') && Math.abs(target.x - aiWorm.x) > 50) {
+          state.aiMoveDir = Math.sign(target.x - aiWorm.x);
+          state.aiMoveUntil = state.simTime + 3.0;
+          aiWorm.facing = state.aiMoveDir;
+          logLedger('HUNT', `${aiWorm.name} hunts ${target.name} across the dunes — ${weap.name} in hand, closing in!`, 'gold');
+          setTimeout(() => { if (state.phase === 'AIM' && getActiveWorm() === aiWorm) advanceTurn(); }, 3200);
+          return;
+        }
+        // Vantage: teleport to the highest ridge near the foe, then fire
+        // from there next turn — the turn passes once the worm is up top.
+        if (tactic === 'vantage') {
+          const spots = [target.x - 140, target.x, target.x + 140];
+          let best = null, bestY = Infinity;
+          for (const sx of spots) {
+            if (Math.abs(sx - aiWorm.x) > 500) continue;
+            const gy = groundYAt(Math.max(30, Math.min(WORLD_W - 30, sx)));
+            if (gy < bestY) { bestY = gy; best = sx; }
+          }
+          if (best !== null) teleportWorm(aiWorm, best);
+          setTimeout(() => { if (state.phase === 'AIM' && getActiveWorm() === aiWorm) advanceTurn(); }, 900);
+          return;
+        }
+        // Retreat ground: where does the worm want to be when the dust settles?
+        // High ground wins (sample the dunes 90px either side); the edges and
+        // the hazard are death. Finish/press close in; survive falls back.
+        // The destination is sized to the window the weapon actually gives —
+        // scooch covers ~10px/s, so a 3s window reaches ~24px, a 5s one ~40px.
+        const leftY = groundYAt(aiWorm.x - 90), rightY = groundYAt(aiWorm.x + 90);
+        let retreatDir = 0;
+        if (aiWorm.x < 140) retreatDir = 1;
+        else if (aiWorm.x > WORLD_W - 140) retreatDir = -1;
+        else if (tactic === 'finish' || tactic === 'press') retreatDir = dx >= 0 ? 1 : -1;
+        else if (tactic === 'survive') retreatDir = dx >= 0 ? -1 : 1;
+        else retreatDir = leftY < rightY ? -1 : 1; // toward the higher ridge
+        const reachPx = Math.round(weap.retreatSec * 10 * 0.8);
+        if (tactic === 'survive') {
+          logLedger('TACTIC', `${aiWorm.name} falls back ${reachPx}px to the ridge on the ${weap.retreatSec}s window.`, 'cyan');
+        }
+        // Planting a payload means evacuating its danger zone: the bomb blows
+        // 5s after it lands with an 88px blast. If the retreat window can't
+        // carry the worm clear, don't plant it — unless it's the kill shot,
+        // and then the gamble gets called out loud.
+        if (weaponId === 'bacon_bomb') {
+          const d0 = Math.abs(aiWorm.x - target.x);
+          const away = Math.sign(retreatDir) !== Math.sign(target.x - aiWorm.x);
+          const evacDist = d0 + (away ? reachPx : -reachPx);
+          if (evacDist < 100) {
+            if (tactic === 'finish') {
+              logLedger('GAMBLE', `${aiWorm.name} plants it close and bets the retreat — the blast will catch the edge!`, 'gold');
+            } else {
+              weaponId = 'mortar';
+              weap = WEAPONS.find((w) => w.id === weaponId) || WEAPONS[0];
+              logLedger('TACTIC', `${aiWorm.name} can't clear the blast in the retreat window — switches to the mortar.`, 'cyan');
+            }
+          }
+        }
+
+        // Spend the retreat window getting there — not 0.6s of it.
+        if (aiWorm.skin !== 'max-painery') {
+          state.aiMoveDir = retreatDir;
+          state.aiMoveUntil = state.simTime + weap.retreatSec * 0.9;
+          if (retreatDir !== 0) logLedger('RETREAT', `${aiWorm.name} retreats ${retreatDir > 0 ? 'right' : 'left'} for the ridge (${weap.retreatSec}s window).`, 'cyan');
+        } else {
+          logLedger('RETREAT', `${aiWorm.name} stands his ground — Slow Smoke, no retreat.`, 'cyan');
+        }
+
+        state.weaponId = weaponId;
+        renderWeaponButtons();
+
+        fireActiveWeapon(true);
+      }
+
+      function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const spd = 2 + Math.random() * 6;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2,
+            life: 1.0,
+            decay: 0.02 + Math.random() * 0.025,
+            color,
+            size: 3 + Math.random() * 4
+          });
+        }
+      }
+
+      // =========================================================================
+      // 13. MAIN SIMULATION & RENDER LOOP (60 FPS)
+      // =========================================================================
+      // --- Camera lock-on: attacker -> shot -> affected terrain --------------
+      // A turn change is a hard cut: the camera snaps to the new worm at
+      // once instead of drifting across the map while the turn ticks away.
+      function updateCamera(dt) {
+        const cam = state.cam;
+        if (!cam) return;
+        let tx = WORLD_W / 2, ty = WORLD_H / 2, tzoom = 1;
+        if (state.repoReady) {
+          const observer = state.mode === 'OBSERVER';
+          if (state.simTime < cam.impactUntil) {
+            // Hold on the blast site — the terrain the shot just affected.
+            tx = cam.impactX; ty = cam.impactY; tzoom = observer ? 4.5 : 1.8;
+            cam.focusId = null;
+            if (observer && state.director) state.director.beat = 'IMPACT';
+          } else if (state.projectiles.length > 0) {
+            // Track the live shot from the attacker toward the impact point,
+            // leading it slightly so the shell rides into frame, not out.
+            const p = state.projectiles[0];
+            tx = p.x + (p.vx || 0) * 3; ty = p.y + (p.vy || 0) * 3;
+            tzoom = observer ? 3.0 : 1.6;
+            cam.focusId = null;
+            if (observer && state.director) state.director.beat = 'SHOT';
+          } else if (observer && state.phase === 'MATCH_OVER') {
+            tx = WORLD_W / 2; ty = WORLD_H / 2; tzoom = 1;
+            cam.focusId = null;
+            if (state.director) state.director.beat = 'FINALE';
+          } else if (observer && (state.phase === 'AIM' || state.phase === 'RETREAT')) {
+            // Director beats, coordinated with the worm art: establish the
+            // two-shot, push in on the active worm, pull back to the aim
+            // two-shot, then ride the retreat. No 20x fill-frame in observer.
+            const aw = getActiveWorm();
+            if (aw) {
+              const foes = state.worms.filter((w) => w.team !== aw.team && w.hp > 0);
+              const foe = foes.slice().sort((a, b) => Math.abs(a.x - aw.x) - Math.abs(b.x - aw.x))[0];
+              const twoShot = () => {
+                if (!foe) { tx = aw.x; ty = aw.y - 24; tzoom = 4; return; }
+                tx = (aw.x + foe.x) / 2; ty = (aw.y + foe.y) / 2 - 24;
+                const span = Math.abs(foe.x - aw.x) + 320;
+                tzoom = Math.max(1.3, Math.min(4.5, WORLD_W / span));
+              };
+              const t = state.simTime - ((state.director && state.director.turnStart) || state.simTime);
+              if (state.phase === 'RETREAT') {
+                tx = aw.x; ty = aw.y - 24; tzoom = 6;
+                if (state.director) state.director.beat = 'RETREAT';
+              } else if (t < 1.1) {
+                twoShot();
+                if (state.director) state.director.beat = 'ESTABLISH';
+              } else if (t < 2.3) {
+                tx = aw.x; ty = aw.y - 24; tzoom = 8;
+                if (state.director) state.director.beat = 'CLOSE';
+              } else {
+                twoShot();
+                if (state.director) state.director.beat = 'AIM';
+              }
+              cam.focusId = aw.id;
+            }
+          } else if (state.phase === 'AIM' || state.phase === 'RETREAT') {
+            const aw = getActiveWorm();
+            if (aw) {
+              tx = aw.x; ty = aw.y - 24;
+              // All the way in: the camera stays in a real close-up on the
+              // worm (20x — the worm fills half the frame) while it decides
+              // AND while it moves. No pull-back on the retreat.
+              tzoom = 20;
+              // New worm on turn: hard cut — center AND zoom jump to the
+              // worm at once, so the close-up is there the moment AIM opens.
+              if (cam.focusId !== aw.id) {
+                cam.focusId = aw.id;
+                cam.x = tx; cam.y = ty; cam.zoom = tzoom;
+              }
+            }
+          }
+        }
+        // Clamp the target so the view never leaves the battlefield.
+        const viewW = WORLD_W / tzoom, viewH = WORLD_H / tzoom;
+        tx = viewW >= WORLD_W ? WORLD_W / 2 : Math.max(viewW / 2, Math.min(WORLD_W - viewW / 2, tx));
+        ty = viewH >= WORLD_H ? WORLD_H / 2 : Math.max(viewH / 2, Math.min(WORLD_H - viewH / 2, ty));
+        cam.tx = tx; cam.ty = ty; cam.tzoom = tzoom;
+        const k = Math.min(1, dt * 8);
+        cam.x += (tx - cam.x) * k;
+        cam.y += (ty - cam.y) * k;
+        cam.zoom += (tzoom - cam.zoom) * Math.min(1, dt * 6);
+        // Camera readout: what the camera is doing, live — so a check can
+        // read the truth instead of guessing from a screenshot.
+        const dbg = document.getElementById('camDebug');
+        if (dbg) {
+          const aw = getActiveWorm();
+          dbg.textContent = `CAM z=${cam.zoom.toFixed(2)} c=(${Math.round(cam.x)},${Math.round(cam.y)}) ph=${state.phase} worm=${aw ? aw.name : '-'} focus=${cam.focusId || '-'}${state.mode === 'OBSERVER' && state.director ? ' beat=' + state.director.beat : ''}`;
+        }
+      }
+
+      function update(dt) {
+        state.simTime += dt;
+        updateCamera(dt);
+        raedonClock.textContent = `0.750 Hz // T+${state.simTime.toFixed(1)}s`;
+
+        if (!state.repoReady) return;
+
+        const activeWorm = getActiveWorm();
+        if (activeWorm && !isAiTeam(state.currentTeam) && (state.phase === 'AIM' || state.phase === 'RETREAT')) {
+          if (activeWorm.onGround) {
+            if (state.keys.left) walkWorm(activeWorm, -1);
+            if (state.keys.right) walkWorm(activeWorm, 1);
+          } else {
+            // Air control: a jumping worm steers in the air — never
+            // immobile mid-jump, the other way around.
+            if (state.keys.left) { activeWorm.vx = -3.2; activeWorm.facing = -1; }
+            else if (state.keys.right) { activeWorm.vx = 3.2; activeWorm.facing = 1; }
+          }
+        }
+
+        // AI skin movement window: the AI worm scooches on its retreat.
+        if (isAiTeam(state.currentTeam) && state.aiMoveDir && state.simTime < (state.aiMoveUntil || 0)) {
+          if (activeWorm) walkWorm(activeWorm, state.aiMoveDir);
+        } else {
+          state.aiMoveDir = 0;
+        }
+
+        // Watchdog: if an AI turn stalls (the trigger never reached the worm
+        // — e.g. after a map reload), nudge it after 6s of silence. Never
+        // while the AI is mid-move or a shot is in the air.
+        if (state.repoReady && state.phase === 'AIM' && isAiTeam(state.currentTeam)
+          && state.aiMoveDir === 0 && state.projectiles.length === 0
+          && (state.simTime - (state.lastAiAt || 0)) > 6) {
+          state.lastAiAt = state.simTime;
+          runAiTurn();
+        }
+
+        // Scrouge Inflation Duck sub-hertz RÆdon oscillation
+        state.duck.phase += dt * 1.9;
+        state.duck.y = state.duck.baseY + Math.sin(state.duck.phase) * 34;
+        if (!state.duck.active) {
+          state.duck.respawnTimer -= dt;
+          if (state.duck.respawnTimer <= 0) state.duck.active = true;
+        }
+
+        // Update Worms (gravity, shields, special zones, water hazard)
+        const g = getEffectiveGravity();
+        state.worms.forEach((w) => {
+          if (w.hp <= 0) return;
+          if (w.shieldSec > 0) w.shieldSec = Math.max(0, w.shieldSec - dt);
+
+          // Scooch clock + blink clock (flip-book timing).
+          w.scoochTimer = (w.scoochTimer || 0) + dt;
+          // Motion clock: runs fast while the worm is scooching (a hop
+          // within the last 0.4s), slow while idle — drives the wiggle
+          // and the breathing, so the body is never a rigid picture.
+          const moving = (state.simTime - (w.lastHopAt || -99)) < 0.4 || !w.onGround || Math.abs(w.vx) > 0.5;
+          const isActive = activeWorm && w.id === activeWorm.id;
+          w.animPhase = (w.animPhase || 0) + dt * (moving ? 9 : !w.onGround ? 4 : isActive && state.phase === 'AIM' ? 2.6 : 1.3);
+          w.animMoving = moving;
+          if (w.squashTimer > 0) w.squashTimer = Math.max(0, w.squashTimer - dt);
+          if (w.blinking > 0) {
+            w.blinking = Math.max(0, w.blinking - dt);
+          } else {
+            w.blinkTimer = (w.blinkTimer ?? 2) - dt;
+            if (w.blinkTimer <= 0) {
+              w.blinking = 0.06;
+              w.blinkTimer = 2.2 + Math.random() * 1.8;
+              if (w === activeWorm) playGameAudio('blink');
+            }
+          }
+
+          // Special zones (conveyor)
+          for (const z of state.specialZones) {
+            if (z.type === 'conveyor' && w.x >= z.x && w.x <= z.x + z.w && w.y >= z.y && w.y <= z.y + z.h) {
+              w.x += (z.speed || 1.5);
+            }
+          }
+
+          if (!w.onGround || !isSolidPixel(w.x, w.y + 2)) {
+            w.onGround = false;
+            w.vy += g * 1.4;
+            const nextX = Math.max(20, Math.min(WORLD_W - 20, w.x + w.vx));
+            const nextY = w.y + w.vy;
+
+            if (!isSolidPixel(nextX, w.y - 10)) {
+              w.x = nextX;
+            } else {
+              // Step up: a dune slope ahead — climb it (up to 26px) instead
+              // of bouncing off it, so a scooching worm can cross the dunes.
+              const gy = groundYAt(nextX);
+              if (gy < w.y && w.y - gy <= 26) {
+                w.y = gy;
+                w.x = nextX;
+              } else if (w.vy < 0) {
+                // Still rising: hold the climb, don't bounce back mid-jump.
+              } else {
+                // Sheer face: a worm that is TRYING to move jumps up and
+                // over it instead of bouncing back and stalling on the slope.
+                const trying = (w === getActiveWorm() && (state.aiMoveDir !== 0 || state.keys.left || state.keys.right));
+                if (trying) w.vy = -5.5;
+                else w.vx *= -0.3;
+              }
+            }
+
+            if (w.vy >= 0 && isSolidPixel(w.x, nextY)) {
+              const impactVy = w.vy;
+              w.y = raycastSnapDown(w.x, Math.max(10, w.y - 16));
+              w.vx = 0;
+              w.vy = 0;
+              w.onGround = true;
+              w.backflipSpin = 0;
+              if (impactVy > 1.5) {
+                w.squashTimer = 0.12;
+                playGameAudio('squelch');
+              }
+            } else {
+              w.y = nextY;
+            }
+
+            if (w.backflipSpin > 0) {
+              w.backflipSpin = Math.max(0, w.backflipSpin - dt * 10);
+            }
+          }
+
+          // Water / out-of-bounds hazard
+          if (w.y >= state.waterY || w.y > WORLD_H + 40) {
+            w.hp = 0;
+            spawnParticles(w.x, Math.min(WORLD_H - 10, state.waterY), '#00f0ff', 20);
+            logLedger('HAZARD_ELIM', `${w.name} fell into sector hazard!`, 'red');
+            updateAliveCounters();
+          }
+        });
+
+        // Update Projectiles
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+          const p = state.projectiles[i];
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 26) p.trail.shift();
+
+          // Wind + special wind_corridor / knossos_portal zones
+          let localWind = state.wx;
+          for (const z of state.specialZones) {
+            if (p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h) {
+              if (z.type === 'wind_corridor') localWind *= z.multiplier || 2.0;
+              if (z.type === 'knossos_portal' && z.targetX && z.targetY && !p.warped) {
+                p.x = z.targetX;
+                p.y = z.targetY;
+                p.warped = true;
+                logLedger('KNOSSOS_WARP', 'Projectile warped through Knossos Portal!', 'cyan');
+              }
+            }
+          }
+
+          p.vx += localWind;
+          p.vy += g;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          // Closed ceiling deflection
+          if (!state.openCeiling && p.y <= 4) {
+            p.y = 6;
+            p.vy = Math.abs(p.vy) * 0.7;
+          }
+
+          // Scrouge Duck intersection
+          if (state.duck.active && !p.hitDuck) {
+            if (Math.hypot(p.x - state.duck.x, p.y - state.duck.y) <= p.r + state.duck.r + 10) {
+              p.hitDuck = true;
+              triggerDuckShock();
+            }
+          }
+
+          // Timed 🥓 Bomb fuse
+          if (p.weapon.type === 'timed') {
+            p.fuseRemaining -= dt;
+            if (isSolidPixel(p.x, p.y)) {
+              p.vx *= 0.55;
+              p.vy = -Math.abs(p.vy) * 0.45;
+              p.y -= 4;
+            }
+            if (p.fuseRemaining <= 0) {
+              detonateAt(p.x, p.y, p.weapon);
+              state.projectiles.splice(i, 1);
+              continue;
+            }
+          } else {
+            const hitWorm = state.worms.some(
+              (w) => w.hp > 0 && w.id !== p.ownerId && Math.hypot(p.x - w.x, p.y - (w.y - 18)) <= p.r + 20
+            );
+            if (hitWorm || isSolidPixel(p.x, p.y)) {
+              detonateAt(p.x, p.y, p.weapon);
+              state.projectiles.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (p.x < -80 || p.x > WORLD_W + 80 || p.y > WORLD_H + 80) {
+            // A payload that flies off the map slid off a cliff — call it out.
+            if ((p.weapon.type === 'timed' || p.weapon.type === 'cluster') && p.ownerId) {
+              const owner = state.worms.find((w) => w.id === p.ownerId);
+              if (owner) logLedger('PAYLOAD_LOST', `${owner.name}'s ${p.weapon.name} slid off the cliff — payload lost!`, 'gold');
+            }
+            state.projectiles.splice(i, 1);
+          }
+        }
+
+        // Explosions & Particles
+        for (let i = state.explosions.length - 1; i >= 0; i--) {
+          const ex = state.explosions[i];
+          ex.r += (ex.maxR - ex.r) * 0.25 + 4;
+          ex.alpha -= 0.045;
+          if (ex.alpha <= 0) state.explosions.splice(i, 1);
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.14;
+          pt.life -= pt.decay;
+          if (pt.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+      }
+
+        // Burning hole points fade over ~8 seconds.
+        for (let i = state.burnPoints.length - 1; i >= 0; i--) {
+          state.burnPoints[i].life -= dt / 8;
+          if (state.burnPoints[i].life <= 0) state.burnPoints.splice(i, 1);
+        }
+
+      // Retreat countdown: RETREAT -> RESOLVING -> advanceTurn()
+      if (state.phase === 'RETREAT') {
+        state.retreatTimer = Math.max(0, state.retreatTimer - dt);
+        const rPct = state.retreatDuration > 0 ? (state.retreatTimer / state.retreatDuration) * 100 : 0;
+        retreatProgressFill.style.width = rPct + '%';
+        retreatSecondsLabel.textContent = state.retreatTimer.toFixed(1) + 's';
+        phaseTimerText.textContent = state.retreatTimer.toFixed(1) + 's';
+        if (state.retreatTimer <= 0) {
+          setPhase('RESOLVING');
+          advanceTurn();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 14. RENDER PIPELINE — Live Repo Layers + Destructible Terrain + HUD
+    // Hand-spliced to match sections 1-12: state.loadedAssets store,
+    // terrainCanvas offscreen layer, state.duck / state.worms / state.projectiles.
+    // Every image drawn here is a repo file loaded with crossOrigin='anonymous'
+    // by loadMapById() in section 8. No procedural art is substituted.
+    // =========================================================================
+    function render() {
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#08090d';
+      ctx.fillRect(0, 0, W, H);
+
+      const la = state.loadedAssets;
+
+      // Camera lock-on transform: the whole battlefield (backgrounds,
+      // terrain, worms, shots, particles) is drawn through the camera,
+      // so the view zooms to the active worm, tracks a live shot, and
+      // holds on the terrain a blast just affected.
+      const cam = state.cam || { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1 };
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      // Repo background layers: studio override wins, else the map's own layers.
+      // A map with noBackground: true IS the battlefield — no backdrop image
+      // is drawn over or behind it (Sands of Moadib: the ship hull is the
+      // terrain, and the hollow must show plain dark, not another ship).
+      const noBackground = state.activeMapJson && state.activeMapJson.noBackground === true;
+      if (!noBackground) {
+        if (la.bgOverride && la.bgOverride.img && la.bgOverride.img.complete && la.bgOverride.img.naturalWidth) {
+          ctx.drawImage(la.bgOverride.img, 0, 0, W, H);
+        } else if (Array.isArray(la.backgrounds)) {
+          for (const bg of la.backgrounds) {
+            if (bg.img && bg.img.complete && bg.img.naturalWidth) {
+              ctx.save();
+              ctx.globalAlpha = bg.opacity ?? 1;
+              ctx.drawImage(bg.img, 0, 0, W, H);
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      // Destructible bitmap terrain (terrain.png drawn onto terrainCanvas).
+      if (terrainCanvas) {
+        ctx.drawImage(terrainCanvas, 0, 0, W, H);
+      }
+
+      // Burning hole points: glow and pulse like a flame, then fade.
+      for (const bp of state.burnPoints) {
+        const pulse = 0.6 + 0.4 * Math.sin(state.simTime * 6 + bp.x * 0.13);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, bp.life) * pulse;
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, 4 + pulse * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, 2 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Scrouge Inflation Duck (RÆdon pulse oscillator).
+      if (state.duck && state.duck.active) {
+        ctx.save();
+        ctx.translate(state.duck.x, state.duck.y);
+        ctx.fillStyle = '#ffb700';
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, state.duck.r || 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#08090d';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`x${(state.volatility || 1).toFixed(1)}`, 0, 4);
+        ctx.restore();
+      }
+
+      // Worms — flip-book poses: stretch mid-scooch, squash on landing, eye blinks.
+      for (const w of state.worms) {
+        if (w.hp <= 0) continue;
+        const airborne = !w.onGround;
+        const squashing = (w.squashTimer || 0) > 0;
+        // Squash & stretch, the right way round: a hopping worm stretches
+        // tall and thin; a landing worm squashes short and wide. (It was
+        // inverted before, which is part of why the motion read as stiff.)
+        const stretchY = airborne ? 1.22 : squashing ? 0.78 : 1;
+        const stretchX = airborne ? 0.82 : squashing ? 1.22 : 1;
+        // Motion: a scooching worm undulates (rock + peristaltic pulse)
+        // and leans into the move; an idle worm breathes and sways gently.
+        const ph = w.animPhase || 0;
+        const moving = !!w.animMoving;
+        const wiggle = moving ? Math.sin(ph) * 0.10 : Math.sin(ph * 0.6) * 0.035;
+        const lean = moving ? w.facing * 0.06 : 0;
+        const breatheY = moving ? Math.sin(ph * 2) * 0.05 : Math.sin(ph) * 0.03;
+        const breatheX = moving ? -Math.sin(ph * 2) * 0.04 : -Math.sin(ph) * 0.02;
+        // Slim worms, not bubbles: a tall narrow body, and the skin's
+        // picture IS the body — no round bubble fill behind it. The eye
+        // blinks on the slim frame, same as before.
+        const bodyW = 14 * stretchX * (1 + breatheX);
+        const bodyH = 30 * stretchY * (1 + breatheY);
+        ctx.save();
+        ctx.translate(w.x, w.y);
+        if (w.backflipSpin > 0) ctx.rotate(w.backflipSpin);
+        ctx.rotate(wiggle + lean);
+        // Worm look: the skin's picture, cropped into the worm's slim body.
+        // While the worm moves it flips to its crawl frame (flip-book).
+        const fr = skinFrame(w);
+        let spriteH = bodyH;
+        if (!fr) {
+          // Fallback body: a plain slim worm shape, no bubble/capsule.
+          ctx.fillStyle = w.color || (w.team === 'A' ? '#00f0ff' : '#ffb700');
+          ctx.beginPath();
+          ctx.ellipse(0, -bodyH / 2, bodyW / 2, bodyH / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (fr) {
+          // Transparent cutout sprite, drawn whole — no clip, no capsule,
+          // no bubble around the worm. Panels face right; flip by facing.
+          const dw = 78 * stretchX * (1 + breatheX);
+          const dh = Math.min(46, dw * fr.sh / fr.sw) * stretchY * (1 + breatheY);
+          spriteH = dh;
+          ctx.save();
+          if (w.facing < 0) ctx.scale(-1, 1);
+          if (state.simTime < (w.hurtUntil || 0)) ctx.filter = 'brightness(1.9) saturate(2.2) hue-rotate(-35deg)';
+          ctx.drawImage(fr.img, fr.sx, fr.sy, fr.sw, fr.sh, -dw / 2, -dh, dw, dh);
+          ctx.restore();
+        }
+        // Corny Relief tool: the active worm holds the wooden mallet while
+        // the mallet is the selected weapon.
+        if (w === getActiveWorm() && state.weaponId === 'mallet') {
+          const timg = toolImage();
+          if (timg) {
+            ctx.save();
+            const dir = w.facing >= 0 ? 1 : -1;
+            ctx.translate(dir * 15, -14);
+            ctx.rotate(dir * -0.55);
+            ctx.drawImage(timg, -6, -22, 12, 19);
+            ctx.restore();
+          }
+        }
+        // Eye — open, or a shut line while blinking.
+        const eyeX = fr ? 9999 : (w.facing >= 0 ? 1 : -1) * bodyW * 0.22;
+        const eyeY = -bodyH + 7;
+        if ((w.blinking || 0) > 0) {
+          ctx.strokeStyle = '#08090d';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(eyeX - 3, eyeY);
+          ctx.lineTo(eyeX + 3, eyeY);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#08090d';
+          ctx.beginPath();
+          ctx.arc(eyeX + (w.facing >= 0 ? 1 : -1) * 1.2, eyeY, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Nameplate scales against camera zoom so it stays readable at
+        // every director angle instead of ballooning in close-up.
+        const plateScale = Math.max(0.32, Math.min(1, 3.2 / ((state.cam && state.cam.zoom) || 1)));
+        ctx.save();
+        ctx.scale(plateScale, plateScale);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${w.name || w.team} · ${skinProfile(w).name} ${Math.max(0, Math.ceil(w.hp))}`, 0, (-spriteH - 8) / plateScale);
+        const barW = 54, barY = (-spriteH - 4) / plateScale;
+        ctx.fillStyle = 'rgba(8,9,13,0.75)';
+        ctx.fillRect(-barW / 2, barY, barW, 5);
+        ctx.fillStyle = w.hp > 50 ? '#4ade80' : w.hp > 25 ? '#facc15' : '#f87171';
+        ctx.fillRect(-barW / 2, barY, barW * Math.max(0, w.hp) / (w.maxHp || 100), 5);
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // Active-worm aim vector preview (thetaDeg / v0, same math as fireActiveWeapon).
+      if (state.phase === 'AIM') {
+        const aw = getActiveWorm();
+        if (aw) {
+          const rad = (state.thetaDeg * Math.PI) / 180;
+          const dirX = aw.facing >= 0 ? Math.cos(rad) : -Math.cos(rad);
+          const dirY = -Math.sin(rad);
+          const len = state.v0 * 9;
+          ctx.save();
+          ctx.strokeStyle = '#00f0ff';
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(aw.x, aw.y - 24);
+          ctx.lineTo(aw.x + dirX * len, aw.y - 24 + dirY * len);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Projectiles.
+      for (const p of state.projectiles) {
+        ctx.save();
+        ctx.fillStyle = '#ffb700';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r || 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Particles.
+      for (const pt of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
+        ctx.fillStyle = pt.color || '#ffb700';
+        ctx.fillRect(pt.x - 2, pt.y - 2, pt.size || 4, pt.size || 4);
+        ctx.restore();
+      }
+
+      // Optional non-colliding foreground overlay (fg-overlay.png).
+      if (la.foregroundOverlay && la.foregroundOverlay.img && la.foregroundOverlay.img.complete && la.foregroundOverlay.img.naturalWidth) {
+        ctx.drawImage(la.foregroundOverlay.img, 0, 0, W, H);
+      }
+
+      // Hazard water / plasma strip.
+      const waterY = state.waterY ?? (H - 60);
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.22)';
+      ctx.fillRect(0, waterY, W, H - waterY);
+
+      // Beige Bag camouflage overlay.
+      if (state.beigeBagGhost) {
+        ctx.fillStyle = 'rgba(196, 178, 146, 0.16)';
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore(); // end camera transform
+    }
+
+    let _lastTs = 0;
+    // Fixed timestep: the sim steps in exact 1/60s increments no matter
+    // what the screen refreshes at, so game speed is the same on every
+    // device. Render still runs every frame.
+    let _acc = 0;
+    function gameLoop(ts) {
+      const frameDt = Math.min(0.1, ((ts - _lastTs) / 1000) || 0.016);
+      _lastTs = ts;
+      _acc += frameDt;
+      const STEP = 1 / 60;
+      let steps = 0;
+      while (_acc >= STEP && steps < 5) { update(STEP); _acc -= STEP; steps++; }
+      if (steps === 5) _acc = 0;
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // --- Helpers the truncated file calls but never defined -------------------
+    function updateWindUI() {
+      const s = (state.wx >= 0 ? '+' : '') + state.wx.toFixed(3);
+      wxText.textContent = s;
+      windHudBadge.textContent = 'WIND: ' + s;
+    }
+
+    function renderSkinPicker() {
+      const group = document.getElementById('skinPickerGroup');
+      if (!group) return;
+      group.innerHTML = '';
+      state.worms.forEach((w) => {
+        const row = document.createElement('label');
+        row.className = 'flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#08090d] px-2 py-1.5 text-[11px] font-bold mono text-slate-200';
+        const tag = document.createElement('span');
+        tag.textContent = `${w.name || w.id} (${w.team})`;
+        const sel = document.createElement('select');
+        sel.className = 'bg-slate-800 text-slate-100 rounded px-1 py-0.5 text-[11px] mono cursor-pointer';
+        Object.entries(SKIN_PROFILES).forEach(([id, p]) => {
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = `${p.name}${p.special ? ' — ' + p.special : ''}`;
+          if (w.skin === id) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', () => {
+          w.skin = sel.value;
+          logLedger('SKIN_PICK', `${w.name || w.id} is now ${SKIN_PROFILES[sel.value].name} (${SKIN_PROFILES[sel.value].special || 'no special'}).`, 'cyan');
+        });
+        row.appendChild(tag);
+        row.appendChild(sel);
+        group.appendChild(row);
+      });
+    }
+
+    function renderWeaponButtons() {
+      weaponGroup.innerHTML = '';
+      WEAPONS.forEach((wpn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${wpn.icon} ${wpn.name}`;
+        b.className =
+          'btn-vt rounded-lg border px-2.5 py-1.5 text-xs font-bold mono cursor-pointer ' +
+          (wpn.id === state.weaponId
+            ? 'border-[#00f0ff] bg-[#00f0ff]/20 text-[#00f0ff]'
+            : 'border-slate-600/60 bg-slate-800/40 text-slate-200 hover:border-[#00f0ff]/60');
+        b.addEventListener('click', () => {
+          state.weaponId = wpn.id;
+          renderWeaponButtons();
+        });
+        weaponGroup.appendChild(b);
+      });
+    }
+
+    function updateAimFromPointer(e) {
+      const w = getActiveWorm();
+      if (!w || state.phase !== 'AIM') return;
+      const rect = canvas.getBoundingClientRect();
+      // Invert the camera transform: screen point -> world point.
+      const cam = state.cam || { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1 };
+      const mx = cam.x + (((e.clientX - rect.left) / rect.width) * WORLD_W - WORLD_W / 2) / cam.zoom;
+      const my = cam.y + (((e.clientY - rect.top) / rect.height) * WORLD_H - WORLD_H / 2) / cam.zoom;
+      const dx = mx - w.x;
+      const dy = (w.y - 24) - my;
+      const ang = Math.atan2(dy, Math.abs(dx));
+      state.thetaDeg = Math.max(5, Math.min(85, Math.round((ang * 180) / Math.PI)));
+      w.facing = dx >= 0 ? 1 : -1;
+      const dist = Math.hypot(dx, dy);
+      state.v0 = Math.max(6, Math.min(34, Number((dist / 42 + 6).toFixed(1))));
+      thetaSlider.value = String(state.thetaDeg);
+      v0Slider.value = String(state.v0);
+      thetaText.textContent = `${state.thetaDeg}°`;
+      v0Text.textContent = state.v0.toFixed(1);
+    }
+
+    // --- UI wiring (the truncated file has the buttons, no listeners) ---------
+    function wireUiControls() {
+      mapSelect.addEventListener('change', (e) => { loadMapById(e.target.value); });
+      bgOptionSelect.addEventListener('change', (e) => { applyBackgroundOverride(e.target.value); });
+      reloadMapBtn.addEventListener('click', () => { if (state.activeMapEntry) loadMapById(state.activeMapEntry.id); });
+      retryRepoBtn.addEventListener('click', () => { bootFromLiveRepo(); });
+      fireBtn.addEventListener('click', () => { fireActiveWeapon(); });
+
+      const holdBtn = (el, key) => {
+        const on = (e) => { e.preventDefault(); state.keys[key] = true; };
+        const off = (e) => { e.preventDefault(); state.keys[key] = false; };
+        el.addEventListener('pointerdown', on);
+        el.addEventListener('pointerup', off);
+        el.addEventListener('pointerleave', off);
+        el.addEventListener('pointercancel', off);
+      };
+      holdBtn(btnLeft, 'left');
+      holdBtn(btnRight, 'right');
+
+      btnJump.addEventListener('click', () => { const w = getActiveWorm(); if (w) jumpWorm(w, false); });
+      const btnTeleport = document.getElementById('btnTeleport');
+      if (btnTeleport) btnTeleport.addEventListener('click', () => { teleportAim(); });
+      btnBackflip.addEventListener('click', () => { const w = getActiveWorm(); if (w) jumpWorm(w, true); });
+      endRetreatEarlyBtn.addEventListener('click', () => { if (state.phase === 'RETREAT') state.retreatTimer = 0; });
+
+      beigeBagBtn.addEventListener('click', () => {
+        state.beigeBagGhost = !state.beigeBagGhost;
+        beigeBagText.textContent = state.beigeBagGhost ? 'GHOST' : 'SOLID';
+      });
+
+      nextTurnBtn.addEventListener('click', () => {
+        if (state.phase === 'AIM' || state.phase === 'RESOLVING') advanceTurn();
+      });
+      playAgainBtn.addEventListener('click', () => { location.reload(); });
+      clearLedgerBtn.addEventListener('click', () => { ledgerEntries.innerHTML = ''; });
+
+      sfxToggleBtn.addEventListener('click', () => {
+        state.sfxEnabled = !state.sfxEnabled;
+        sfxText.textContent = state.sfxEnabled ? 'ON' : 'OFF';
+      });
+      toggleTelemetryBtn.addEventListener('click', () => { telemetryBody.classList.toggle('hidden'); });
+      gravityToggleBtn.addEventListener('click', () => {
+        state.gravityMode = state.gravityMode === '0.25' ? '9.8' : state.gravityMode === '9.8' ? 'map' : '0.25';
+        gravityValText.textContent = getEffectiveGravity().toFixed(2);
+      });
+      // Full screen: the game field takes the whole screen.
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      if (fullscreenBtn) {
+        fullscreenBtn.addEventListener('click', () => {
+          const shell = document.getElementById('canvasShell');
+          if (!shell) return;
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+          // Some in-app browsers don't offer fullscreen at all — say so
+          // plainly instead of failing silently, and point at the rotate.
+          else shell.requestFullscreen().catch(() => {
+            logLedger('FULLSCREEN_UNAVAILABLE', 'Fullscreen is not available in this browser — rotate your phone for the biggest field.', 'cyan');
+            fullscreenBtn.textContent = '⛶ ROTATE FOR FULL VIEW';
+            setTimeout(() => { fullscreenBtn.textContent = '⛶ FULLSCREEN'; }, 4000);
+          });
+        });
+        document.addEventListener('fullscreenchange', () => {
+          fullscreenBtn.textContent = document.fullscreenElement ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
+        });
+      }
+      // Orientation: detect landscape vs portrait, keep the pill and the
+      // shell in sync, and re-check on every resize / rotation so the
+      // field scales for full screen and the browser generally.
+      function updateOrientation() {
+        const portrait = window.innerWidth < window.innerHeight;
+        const shell = document.getElementById('canvasShell');
+        if (shell) shell.setAttribute('data-orientation', portrait ? 'portrait' : 'landscape');
+        const pill = document.getElementById('orientationPill');
+        if (pill) pill.textContent = portrait ? 'PORTRAIT' : 'LANDSCAPE';
+        state.orientation = portrait ? 'portrait' : 'landscape';
+      }
+      window.addEventListener('resize', updateOrientation);
+      window.addEventListener('orientationchange', updateOrientation);
+      if (window.screen && window.screen.orientation) {
+        window.screen.orientation.addEventListener('change', updateOrientation);
+      }
+      updateOrientation();
+      modeToggleBtn.addEventListener('click', () => {
+        state.mode = state.mode === 'AI' ? '2P' : state.mode === '2P' ? 'OBSERVER' : 'AI';
+        modeText.textContent = state.mode === 'AI' ? 'VS AI' : state.mode === '2P' ? '2P LOCAL' : 'OBSERVER';
+        if (state.mode === 'OBSERVER') {
+          logLedger('OBSERVER', 'OBSERVER MODE — the worms play each other now. The Living Index watches.', 'magenta');
+          championQuip();
+          // Hand the current turn to the Champion at once if a human held it.
+          if (state.repoReady && state.phase === 'AIM' && !state.aiThinking) {
+            state.aiThinking = true;
+            const nextWorm = getActiveWorm();
+            const thinkMs = nextWorm && nextWorm.skin === 'max-painery' ? 1800 : 900;
+            state.lastAiAt = state.simTime;
+            setTimeout(runAiTurn, thinkMs);
+          }
+        }
+      });
+      shieldBtn.addEventListener('click', () => {
+        const w = getActiveWorm();
+        if (!w || state.phase !== 'AIM') return;
+        w.shieldSec = 8;
+        logLedger('BABYLON4_SHIELD', `${w.name} raised the BabylonFour Shield (8s).`, 'cyan');
+      });
+      healBtn.addEventListener('click', () => {
+        const w = getActiveWorm();
+        if (!w || state.phase !== 'AIM') return;
+        w.hp = Math.min(w.maxHp, w.hp + 25);
+        updateAliveCounters();
+        logLedger('FIELD_MEDIC', `${w.name} healed +25 HP (${w.hp}/${w.maxHp}).`, 'emerald');
+      });
+
+      thetaSlider.addEventListener('input', (e) => {
+        state.thetaDeg = Number(e.target.value);
+        thetaText.textContent = `${state.thetaDeg}°`;
+      });
+      v0Slider.addEventListener('input', (e) => {
+        state.v0 = Number(e.target.value);
+        v0Text.textContent = state.v0.toFixed(1);
+      });
+      wxSlider.addEventListener('input', (e) => {
+        state.wx = Number(e.target.value);
+        updateWindUI();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { state.keys.left = true; e.preventDefault(); }
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { state.keys.right = true; e.preventDefault(); }
+        if (e.key === ' ' && state.phase === 'AIM') { e.preventDefault(); fireActiveWeapon(); }
+        if ((e.key === 'w' || e.key === 'W') && !isAiTeam(state.currentTeam)) { const w = getActiveWorm(); if (w) jumpWorm(w, false); }
+        if (e.key === 't' || e.key === 'T') { teleportAim(); }
+        if (e.key === 'Shift' && !isAiTeam(state.currentTeam)) { const w = getActiveWorm(); if (w) jumpWorm(w, true); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+      });
+
+      // Drag-aim on the canvas: drag sets theta/v0, release fires.
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'AIM' || isAiTeam(state.currentTeam)) return;
+        state.dragAim.active = true;
+        updateAimFromPointer(e);
+      });
+      canvas.addEventListener('pointermove', (e) => { if (state.dragAim.active) updateAimFromPointer(e); });
+      canvas.addEventListener('pointerup', (e) => {
+        if (!state.dragAim.active) return;
+        state.dragAim.active = false;
+        updateAimFromPointer(e);
+        fireActiveWeapon();
+      });
+      canvas.addEventListener('pointerleave', () => { state.dragAim.active = false; });
+    }
+
+    // --- Boot: wire controls, draw weapon buttons, load the live repo manifest
+    // (14 maps, Obsidian Ridge first), then start the 60fps loop. -------------
+    renderWeaponButtons();
+    wireUiControls();
+    updateWindUI();
+    bootFromLiveRepo()
+      .then(() => { requestAnimationFrame(gameLoop); })
+      .catch((err) => {
+        console.error('Boot failed:', err);
+        if (typeof logLedger === 'function') logLedger('BOOT ERROR: ' + err.message, 'red');
+        requestAnimationFrame(gameLoop);
+      });
+    })();
+  </script>
+<!-- ©€vO 15⁹ Council Discourse upgrade (build #3, Dec 17 2026).
+     Additive in-place upgrade: everything above this comment is the existing
+     playable, byte-for-byte. The council panel below only reads the game's
+     DOM (ledger/phase/badges) and reacts; game logic untouched. Engine is
+     the shared module from cevo-15-9-discourse (build #2), staged at
+     discourse/discourse-engine.js. -->
+<script>
+/* ============================================================================
+   ©€vO 15⁹ Discourse Engine — standalone system core (build #2)
+   ----------------------------------------------------------------------------
+   The home repo of the ©€vO 15⁹ discourse system: standards + engines.
+   Shoestring tie across Terrence's confirmed sequence:
+     #1 cevo-continuous-sspace   (§pace app + council discourse panel)
+     #2 cevo-15-9-discourse      (THIS repo — the system itself)
+     #3 Fürst Worm repo upgrade  (imports this engine for worm/council talk)
+   Public API is backward compatible with build #1's panel:
+   window.CEVO_DISCOURSE / module.exports with PERSONAS, STAGINGS, REGISTERS,
+   EL05_VARIANTS, MOVES, GATES, TICKETS, GOVERNORS, createEngine().
+   Version 1.1.0-15⁹ adds the Job B layer (this repo's implementation,
+   labeled as such): ticket numbering beyond T-09, written 15⁹ lock
+   constraints, owner personas by §pace, Missive/Envelope formats,
+   precedence rules. Nothing here is presented as Gemini's or Terrence's
+   words where the record does not settle it.
+
+   Engines (from the §pace record):
+     - Dynamic Discourse Engine — rotates staging, register, persona order
+     - Anti-Repetition Freshness Engine — no phrasing loops; freshness meter
+     - Narrative Momentum Governor — ellipsis micro-beats pace the round
+     - Adult Language Narrations — optional narrator register, default off
+     - EL-05 4-Move — Lead → Challenger → Synthesis → 3rd-Party Arbiter,
+       plus variants 01 Consensus, 02 Red-Team, 03 Socratic, 04 Tribune
+   CP-15⁹ five gates run every round; Gate 3 is the 15⁹ Semantic Drift and
+   Syzygy Lock; transitions stamp the ©€vO telemetry ledger.
+   Elicitations: real pressable buttons, groups of three, stacking, press
+   steers. Multi-select: Select all / Run all / Park all / Save packet.
+   Governors: crafty · keep progress · leave no work behind · ©€vO 15⁹ logic.
+   Fully offline. No network calls.
+   ========================================================================== */
+(function (global) {
+  "use strict";
+
+  var VERSION = "1.1.0-15⁹";
+  var GOVERNORS = ["crafty", "keep progress", "leave no work behind", "©€vO 15⁹ logic"];
+
+  /* ---------------------------------------------------------- personas --- */
+  /* Roles are on record; the line benches are this build's writing in each
+     persona's established voice. {topic} is filled at runtime. */
+  var PERSONAS = [
+    { id: "marcus", name: "Marcus", role: "Archivist · anchor of memory",
+      pitch: 0.8, rate: 0.98, color: "#f5c542",
+      bench: {
+        lead: [
+          "Open the archive before we open our mouths. On {topic}, what do we actually remember — not what the summary says we remember?",
+          "Sector 8472 procedure: state {topic} plain, stamp it, then argue. Unstamped talk drifts.",
+          "I have hidden true things inside decoys to keep them alive. So with {topic}, first question: which layer is the decoy?"
+        ],
+        challenge: [
+          "That account of {topic} leaves out who carried the weight. Put the carrier back in the story.",
+          "If {topic} cannot survive being remembered accurately, it was never load-bearing.",
+          "You are quoting the index, not the memory. Go deeper or concede the point."
+        ],
+        synthesis: [
+          "Amendment: your frame, my archive bolted underneath. {topic} holds when the next person can retrace it.",
+          "Stack the versions, mark which one testified, and {topic} stops being an argument about fog.",
+          "Keep the spine. Add the names and dates. Memory is the reinforcement bar."
+        ],
+        arbiter: [
+          "Ruling entered in the ledger: {topic} proceeds, witnessed. Never leave a §pace unlogged.",
+          "The archive accepts {topic} with dissent preserved beside it. That is how it stays true."
+        ],
+        free: [
+          "By any means necessary — remembered means, or it does not count.",
+          "The kitchen table was the first council chamber. This is the same table, longer."
+        ]
+      } },
+    { id: "basterid", name: "B'Asterid", role: "Mission Commander · ThinnerWisdoms broadcast",
+      pitch: 0.7, rate: 1.05, color: "#7ee0ff",
+      bench: {
+        lead: [
+          "Silo open, edge forward. {topic} goes out thin or it does not go out. Immutable Mold: sleeker, never bulky.",
+          "Commander’s framing: {topic} is a panel problem. Whoever holds the display holds the memory.",
+          "Broadcast posture set. On {topic} we transmit the deep layer — surface knowledge is ballast."
+        ],
+        challenge: [
+          "Rejected as drafted. That {topic} is rounded, soft, skippable. Sharpen it or it dies in the feed.",
+          "Your version leaks signal to the Quorum. Thin the profile of {topic} or stand down.",
+          "Surface reading. The silo says otherwise, and the silo has receipts."
+        ],
+        synthesis: [
+          "Amendment folded into the broadcast: {topic}, edge-on and unskippable.",
+          "We hijack the panel with it instead of petitioning the panel. That is the whole maneuver."
+        ],
+        arbiter: [
+          "Ruling: {topic} airs. If it cannot be skipped, it must be reckoned with.",
+          "Broadcast locked. {topic} is canon until a thinner truth cuts it."
+        ],
+        free: [
+          "Of The Dark, not in the dark. We see the panel because we became it.",
+          "No tinbox built yet can hold this signal."
+        ]
+      } },
+    { id: "wilson", name: "Wilson", role: "PersonAi for figures · arrives to save the day",
+      pitch: 1.3, rate: 1.1, color: "#ff9d5c",
+      bench: {
+        lead: [
+          "—pop— Wilson has arrived. {topic} was falling; I caught it with my face. Proceed.",
+          "Figures audited by a volleyball. {topic} stands because I am standing on it. You are welcome."
+        ],
+        challenge: [
+          "Objection: that {topic} math is twigs and hope. I know twigs. It is my hair.",
+          "Saved the day, earned the floor: {topic} needs an exit that slams. Non-negotiable."
+        ],
+        synthesis: [
+          "Compromise: {topic} works, I look burnt and wise beside it. Everybody wins.",
+          "Wilson amendment: spark lines where the door could have been. Instant upgrade."
+        ],
+        arbiter: [
+          "Ruling: {topic} stands. I leave first. Then the slam. No door. Law.",
+          "Day saved, stamp applied. Wilson out. —slam—"
+        ],
+        free: [
+          "Little invisible friend. Never ends. That is the feature.",
+          "Pows without the pow. Whiskers to the wall."
+        ]
+      } },
+    { id: "lawanda", name: "Lawanda", role: "Living Index · roast royalty",
+      pitch: 1.15, rate: 1.02, color: "#ff6ec7",
+      bench: {
+        lead: [
+          "Index open to the right page. {topic}? Filed, cross-referenced, and already judged. Run it.",
+          "Lawanda presiding over {topic}. Bring receipts or bring a chair to sit in."
+        ],
+        challenge: [
+          "Counter: that {topic} take is a placeholder wearing a costume. We do not do placeholders.",
+          "Mm-mm. {topic} tried it in my courtroom. Run it back properly."
+        ],
+        synthesis: [
+          "Amendment with love and a deadline: keep the nerve, cut the nonsense, {topic} may stay.",
+          "Merged my way — {topic} gets a standard, a wig, and a due date."
+        ],
+        arbiter: [
+          "Ruling from the Living Index: {topic} committed to the page, zero degradation.",
+          "Stamped and indexed. {topic} stands. Do not make me reopen this page."
+        ],
+        free: [
+          "I do not chase. I index. The difference is in the book.",
+          "Match point is a lifestyle."
+        ]
+      } },
+    { id: "harper", name: "Harper", role: "SPEVO cast · dry wit",
+      pitch: 1.0, rate: 0.95, color: "#a8e063",
+      bench: {
+        lead: [
+          "Opening on {topic}: brilliant or cry for help — we find out live, no edits.",
+          "Harper. {topic} walked in like it owns the studio. Let us see the lease."
+        ],
+        challenge: [
+          "Devil’s advocate, tailored: {topic} dies at the first honest 'and then what?'",
+          "Counterpoint: {topic} is three ideas in a trench coat calling itself a system."
+        ],
+        synthesis: [
+          "Amendment: unstack the coat. {topic} works when the parts admit they are parts.",
+          "Seams showing on purpose — that is the style, and {topic} can carry it."
+        ],
+        arbiter: [
+          "Ruling: {topic} passes. The trench coat stays in evidence permanently.",
+          "Ship it. {topic} lives, coat and all."
+        ],
+        free: [
+          "Dry wit is wisdom that declined to moisturize.",
+          "Receipts and punchlines, same drawer."
+        ]
+      } },
+    { id: "zeke", name: "Zeke", role: "SPEVO cast · drone operator energy",
+      pitch: 0.9, rate: 1.08, color: "#6ec7ff",
+      bench: {
+        lead: [
+          "Drone up over {topic}. From altitude the pattern is rude and obvious.",
+          "Zeke reporting: {topic} has a blind side, and I already parked a camera in it."
+        ],
+        challenge: [
+          "Aerial counter: your {topic} read misses the flank. The flank is waving at my lens.",
+          "No overwatch on that plan. {topic} gets ambushed by the first surprise."
+        ],
+        synthesis: [
+          "Amendment from altitude: {topic} plus overwatch plus an exit vector. Now it navigates.",
+          "Fold my feed into your map and {topic} stops guessing."
+        ],
+        arbiter: [
+          "Ruling from above: {topic} cleared for flight. Send it.",
+          "Pattern confirmed. {topic} stands — the drone saw it first."
+        ],
+        free: [
+          "Altitude is perspective with batteries.",
+          "I hover until the truth gets tired of hiding."
+        ]
+      } },
+    { id: "bill", name: "Fire Marshal Bill", role: "SPEVO cast · safety inspector of chaos",
+      pitch: 0.75, rate: 0.92, color: "#ff5c5c",
+      bench: {
+        lead: [
+          "Fire Marshal Bill inspecting {topic}. Exits marked, extinguishers charged — light it safely.",
+          "Hazard read on {topic}: flammable ideas, sturdy frame. My favorite building."
+        ],
+        challenge: [
+          "Violation: {topic} has one exit and it is already smoking. Fix it or take the citation.",
+          "Seen this blaze. {topic} burns the budget first, the building second."
+        ],
+        synthesis: [
+          "Code-compliant amendment: {topic} with a second exit and a sprinkler of sense.",
+          "Merge it with the safety plan; {topic} can burn bright without burning down."
+        ],
+        arbiter: [
+          "Ruling: {topic} passes inspection. Permit stamped. Do not make me bring the hose.",
+          "Cleared. {topic} is hot, legal, and council-insured."
+        ],
+        free: [
+          "Safety third. Style first, survival second.",
+          "Every great story is a controlled burn."
+        ]
+      } },
+    { id: "marvin", name: "Marvin", role: "SPEVO cast · spectacles, receipts, gravity",
+      pitch: 0.85, rate: 0.9, color: "#c9a8ff",
+      bench: {
+        lead: [
+          "Marvin, spectacles adjusted. On {topic}: numbers first, feelings second, legend third.",
+          "Precision about {topic}. Small rooms hold big truths when the math is honest."
+        ],
+        challenge: [
+          "Counter with footnotes: {topic} rests on an unaudited assumption. I audited it. It wobbles.",
+          "The gravity is real; your orbit math is off by a Bronx mile."
+        ],
+        synthesis: [
+          "Amendment: keep the ambition, correct the orbit, {topic} holds its own weight.",
+          "Peer-reviewed by this table: {topic} stands on audited ground."
+        ],
+        arbiter: [
+          "Ruling: {topic} is sound. The spectacles and the ledger agree.",
+          "Confirmed, assumptions attached. {topic} enters the record."
+        ],
+        free: [
+          "Gravity is the universe keeping receipts.",
+          "I read the fine print so the legend does not have to."
+        ]
+      } }
+  ];
+
+  var STAGINGS = [
+    "the kitchen table, after midnight", "Sector 8472, telemetry humming",
+    "the Stronghold gallery, maps on the wall", "a Bronx rooftop, city holding its breath",
+    "the Burrow Maze, tunnels still warm", "the SPEVO studio, ON AIR sign lit",
+    "Cygnus Prime orbit, refugee lights below", "the Living Index reading room"
+  ];
+  var REGISTERS = ["plain-spoken", "ceremonial", "street-corner sharp",
+                   "broadcast formal", "kitchen-table warm", "telemetry terse"];
+
+  var EL05_VARIANTS = [
+    { id: "el05",      name: "EL-05 · Standard 4-Move" },
+    { id: "consensus", name: "01 · Consensus Synthesis" },
+    { id: "redteam",   name: "02 · Red-Team Stress Test" },
+    { id: "socratic",  name: "03 · Socratic Pre-Code Audit" },
+    { id: "tribune",   name: "04 · Tribune Friction Arbitration" }
+  ];
+  var MOVES = [
+    { id: "lead",      label: "Lead Proposal" },
+    { id: "challenge", label: "Challenger Counter" },
+    { id: "synthesis", label: "Synthesis Amendment" },
+    { id: "arbiter",   label: "3rd-Party Arbiter Ruling" }
+  ];
+
+  /* CP-15⁹ gates. Gate 3's name and the five-gate/ledger architecture are
+     on record; the other gate labels are this build's implementation. */
+  var GATES = [
+    { n: 1, name: "Signal Intake",            note: "topic + steering enter the flow" },
+    { n: 2, name: "Persona Alignment",        note: "council seated, governors checked" },
+    { n: 3, name: "15⁹ Semantic Drift and Syzygy Lock", note: "drift measured; lock engages" },
+    { n: 4, name: "Elicitation Steering",     note: "pressable groups of three steer next round" },
+    { n: 5, name: "Telemetry Ledger Stamp",   note: "transitions stamped to ©€vO ledger" }
+  ];
+
+  /* Ticket ledger — statuses exactly as grappled Dec 17, 2026. */
+  var TICKETS = [
+    { id: "T-01", title: "Blueprint ticket T-01", status: "UNKNOWN",
+      note: "Not in the Dec 17 grapple record — status unconfirmed." },
+    { id: "T-02", title: "Blueprint ticket T-02", status: "STAGED",
+      note: "Staged in the elicitation blueprint; not yet run." },
+    { id: "T-03", title: "Blueprint ticket T-03", status: "STAGED",
+      note: "Staged in the elicitation blueprint; not yet run." },
+    { id: "T-04", title: "Blueprint ticket T-04", status: "STAGED",
+      note: "Staged in the elicitation blueprint; not yet run." },
+    { id: "T-05", title: "Blueprint ticket T-05", status: "STAGED",
+      note: "Staged in the elicitation blueprint; not yet run." },
+    { id: "T-06", title: "Blueprint ticket T-06", status: "UNKNOWN",
+      note: "Not in the Dec 17 grapple record — status unconfirmed." },
+    { id: "T-07", title: "Sector Zero rescue", status: "QUEUED",
+      note: "Rescue queued in Gemini; never executed." },
+    { id: "T-08", title: "Mobile Away-Room protocol", status: "ACTIVE",
+      note: "The one ACTIVE ticket on record." },
+    { id: "T-09", title: "Away-room follow-up", status: "QUEUED",
+      note: "Away-room work queued behind T-08." }
+  ];
+
+  /* ================= Job B layer (this repo's implementation) ============ */
+
+  /* Ticket numbering beyond T-09: sequential T-NN, never reused, parked
+     tickets keep their number (leave no work behind). */
+  function nextTicketId(existing) {
+    var max = 9;
+    (existing || TICKETS).forEach(function (t) {
+      var m = /^T-(\d+)$/.exec(t.id || "");
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+    var n = max + 1;
+    return "T-" + (n < 10 ? "0" + n : String(n));
+  }
+
+  /* 15⁹ lock constraints, written out. Derived from the mandate on record;
+     wording is this repo's. */
+  var LOCK_CONSTRAINTS = [
+    "Elicitations are real pressable buttons, never text lists dressed as options.",
+    "Groups of three, stacking without cap; three is a group size, never a ceiling.",
+    "Only press-steering counts as proof an elicitation worked.",
+    "Every round passes all five CP-15⁹ gates; Gate 3 drift over threshold engages the syzygy lock and re-anchors to topic.",
+    "Every gate transition is stamped into the ©€vO telemetry ledger; the ledger is exportable and never silently edited.",
+    "Parked work is logged, never dropped (leave no work behind).",
+    "Freshness is scene motion: phrasing loops are measured and penalized, not repeated.",
+    "The arbiter is always a genuine 3rd party — never lead, challenger, or synthesizer of the same round.",
+    "Governors checked at Gate 2: crafty, keep progress, leave no work behind, ©€vO 15⁹ logic.",
+    "Invented implementation detail is labeled as the build's; Terrence's IP is labeled as his."
+  ];
+
+  /* Owner personas by §pace — this repo's assignment table, proposed. */
+  var OWNER_PERSONAS = [
+    { space: "Dynamic Elicitation Blueprint for Spaces", owner: "Marcus", why: "archive of record; tickets T-01…T-09 live here" },
+    { space: "Account Complaints Resolution and Audit", owner: "Marvin", why: "receipts, audits, Job B/C-c bookkeeping" },
+    { space: "Dormant Artificial Intelligence Themes", owner: "B'Asterid", why: "CP-15⁹ drafted here; broadcast of the gates" },
+    { space: "Lawanda's Living Index", owner: "Lawanda", why: "the Index is hers; pages and matches" },
+    { space: "SPEVO Roast & Voice Studio", owner: "Harper", why: "cast floor; Zeke, Bill, Marvin rotate in" },
+    { space: "Fürst Worm arena / observer", owner: "Zeke", why: "overwatch; Wilson pops in for figures" },
+    { space: "Away-Room (T-08/T-09)", owner: "Wilson", why: "arrives, saves, leaves first — away-room is his shape" }
+  ];
+
+  /* Precedence rules — this repo's proposal for resolving conflicts. */
+  var PRECEDENCE = [
+    "1. Terrence's explicit word in the current session outranks everything.",
+    "2. The telemetry ledger outranks memory: what was stamped is what happened.",
+    "3. On-record §pace text outranks derived summaries of it.",
+    "4. A pressed elicitation outranks an unpressed suggestion.",
+    "5. Newer stamped rounds outrank older ones on the same ticket; dissent is preserved, not deleted.",
+    "6. Where two personas conflict and no rule above settles it, the arbiter rules and the ruling is stamped."
+  ];
+
+  /* Missive and Envelope formats — this repo's definitions.
+     Missive = the message body a persona/system sends into a §pace.
+     Envelope = the routing wrapper that carries a missive between §paces. */
+  function formatMissive(m) {
+    m = m || {};
+    return {
+      kind: "missive",
+      from: m.from || "council",
+      topic: m.topic || "",
+      move: m.move || null,
+      body: m.body || "",
+      governors: GOVERNORS.slice(),
+      stampedAt: new Date().toISOString()
+    };
+  }
+  function formatEnvelope(missive, route) {
+    route = route || {};
+    return {
+      kind: "envelope",
+      to: route.to || "next §pace",
+      ticket: route.ticket || null,
+      precedence: route.precedence || "standard",
+      missive: missive,
+      sealedAt: new Date().toISOString()
+    };
+  }
+
+  /* ------------------------------------------------------------- helpers -- */
+  function pick(arr, rnd) { return arr[Math.floor(rnd() * arr.length)]; }
+  function shuffle(arr, rnd) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function fill(tpl, topic) { return tpl.split("{topic}").join(topic); }
+
+  var ELICIT_POOL = [
+    { label: "Push it further", steer: "escalate the strongest claim and defend it" },
+    { label: "Stress-test it", steer: "attack the weakest joint until it holds or breaks" },
+    { label: "Bring receipts", steer: "demand evidence for every claim on the table" },
+    { label: "Flip the staging", steer: "same topic, new room, new register" },
+    { label: "Call Wilson", steer: "Wilson pops in to save the day, then leaves first" },
+    { label: "Audit the assumptions", steer: "list what nobody questioned and question it" },
+    { label: "Name the cost", steer: "who pays, how much, and by when" },
+    { label: "Tie the shoestrings", steer: "connect this round to the last open thread" },
+    { label: "Park it with honors", steer: "close this thread clean and log what remains" },
+    { label: "Go thinner", steer: "cut the surface, keep the edge — Immutable Mold" },
+    { label: "Open the silo", steer: "broadcast the deep layer, not the surface" },
+    { label: "Check the ledger", steer: "what does the telemetry say we actually did" }
+  ];
+
+  /* -------------------------------------------------------------- engine -- */
+  function createEngine(opts) {
+    opts = opts || {};
+    var rnd = opts.random || Math.random;
+    var state = {
+      round: 0, topic: "", steering: [], variant: "el05",
+      adultNarration: false, usedLines: {}, phraseCounts: {},
+      freshness: 100, momentum: 0,
+      staging: STAGINGS[0], register: REGISTERS[0],
+      ledger: [], parked: {}, packets: []
+    };
+
+    function stamp(gate, detail) {
+      var entry = { t: new Date().toISOString(), round: state.round,
+                    gate: gate, detail: detail };
+      state.ledger.push(entry);
+      return entry;
+    }
+
+    function freshLine(persona, move, topic) {
+      var bench = persona.bench[move] || persona.bench.free;
+      var unused = bench.filter(function (l) {
+        return !state.usedLines[persona.id + "|" + l];
+      });
+      var line;
+      if (unused.length) {
+        line = pick(unused, rnd);
+      } else {
+        line = pick(bench, rnd);
+        state.freshness = Math.max(35, state.freshness - 12);
+      }
+      state.usedLines[persona.id + "|" + line] = true;
+      var text = fill(line, topic);
+      var words = text.toLowerCase().replace(/[^a-z0-9’' ]/g, "").split(/\s+/);
+      var repeats = 0;
+      for (var i = 0; i + 2 < words.length; i++) {
+        var tri = words[i] + " " + words[i + 1] + " " + words[i + 2];
+        if (state.phraseCounts[tri]) repeats++;
+        state.phraseCounts[tri] = (state.phraseCounts[tri] || 0) + 1;
+      }
+      state.freshness = Math.max(0, Math.min(100,
+        state.freshness + (repeats === 0 ? 6 : -Math.min(8, repeats))));
+      return text;
+    }
+
+    function narratorBeat() {
+      var beats = state.adultNarration ? [
+        "…the room goes quiet the way rooms do when the truth walks in uninvited…",
+        "…somebody laughs once, short, because the alternative is taking it personally…",
+        "…the table holds. It always holds. That is the whole damn architecture…"
+      ] : [
+        "…the room settles; the staging shifts under the words…",
+        "…a beat of silence does the heavy lifting…",
+        "…the council breathes, and the scene moves — freshness is motion…"
+      ];
+      return pick(beats, rnd);
+    }
+
+    function driftScore() {
+      var drift = Math.round((100 - state.freshness) * 0.6 +
+                             state.steering.length * 4);
+      return Math.max(0, Math.min(100, drift));
+    }
+
+    function makeElicitations() {
+      return shuffle(ELICIT_POOL, rnd).slice(0, 3).map(function (e) {
+        return { label: e.label, steer: e.steer };
+      });
+    }
+
+    function runRound(topic, steering) {
+      state.round += 1;
+      if (topic) state.topic = topic;
+      if (steering) state.steering.push(steering);
+      var subject = state.topic || "the work in front of us";
+      if (steering) subject = subject + " — steered: " + steering;
+
+      state.staging = pick(STAGINGS, rnd);
+      state.register = pick(REGISTERS, rnd);
+      var cast = shuffle(PERSONAS, rnd);
+      var speakers = [cast[0], cast[1], cast[2], cast[3]];
+      state.momentum = Math.min(100, state.momentum + 18);
+
+      var gates = [];
+      gates.push(stamp(1, "Intake: \"" + subject + "\""));
+      gates.push(stamp(2, "Council seated at " + state.staging +
+                          " · register: " + state.register +
+                          " · governors: " + GOVERNORS.join(", ")));
+
+      var turns = [{ kind: "stage",
+                     text: "— " + state.staging + " · " + state.register + " —" }];
+      MOVES.forEach(function (move, i) {
+        var persona = speakers[i];
+        var label = move.label;
+        if (state.variant === "redteam" && move.id === "challenge") label = "Red-Team Counter";
+        if (state.variant === "socratic" && move.id === "challenge") label = "Socratic Audit Question";
+        if (state.variant === "consensus" && move.id === "arbiter") label = "Consensus Confirmation";
+        if (state.variant === "tribune" && move.id === "arbiter") label = "Tribune Ruling";
+        turns.push({
+          kind: "turn", move: move.id, moveLabel: label,
+          persona: persona.id, name: persona.name, role: persona.role,
+          color: persona.color, pitch: persona.pitch, rate: persona.rate,
+          text: freshLine(persona, move.id, subject)
+        });
+        if (i === 1) turns.push({ kind: "beat", text: narratorBeat() });
+      });
+
+      var drift = driftScore();
+      var lockNote = drift > 55
+        ? "drift " + drift + " — SYZYGY LOCK ENGAGED, council re-anchored to \"" + state.topic + "\""
+        : "drift " + drift + " — within lock tolerance";
+      if (drift > 55) state.freshness = Math.min(100, state.freshness + 20);
+      gates.push(stamp(3, lockNote));
+
+      var elicitations = makeElicitations();
+      gates.push(stamp(4, "Elicitations offered: " +
+        elicitations.map(function (e) { return e.label; }).join(" / ")));
+      gates.push(stamp(5, "Round " + state.round + " stamped · freshness " +
+        Math.round(state.freshness) + " · momentum " + state.momentum));
+
+      return {
+        round: state.round, topic: state.topic, steering: steering || null,
+        staging: state.staging, register: state.register,
+        variant: state.variant, turns: turns, elicitations: elicitations,
+        gates: gates, drift: drift,
+        freshness: Math.round(state.freshness), momentum: state.momentum
+      };
+    }
+
+    return {
+      state: state,
+      runRound: runRound,
+      moreElicitations: function () { return makeElicitations(); },
+      setVariant: function (v) { state.variant = v; },
+      setAdultNarration: function (on) { state.adultNarration = !!on; },
+      park: function (id) { state.parked[id] = true; stamp(5, id + " parked"); },
+      unpark: function (id) { delete state.parked[id]; },
+      savePacket: function (ticketIds) {
+        var packet = {
+          savedAt: new Date().toISOString(),
+          tickets: ticketIds.slice(),
+          topic: state.topic, round: state.round,
+          freshness: Math.round(state.freshness),
+          ledgerTail: state.ledger.slice(-15)
+        };
+        state.packets.push(packet);
+        stamp(5, "Packet saved: " + ticketIds.join(", "));
+        return packet;
+      },
+      exportLedger: function () {
+        return { system: "©€vO 15⁹ discourse", version: VERSION,
+                 exportedAt: new Date().toISOString(),
+                 entries: state.ledger.slice() };
+      }
+    };
+  }
+
+  var api = {
+    PERSONAS: PERSONAS, STAGINGS: STAGINGS, REGISTERS: REGISTERS,
+    EL05_VARIANTS: EL05_VARIANTS, MOVES: MOVES, GATES: GATES,
+    TICKETS: TICKETS, GOVERNORS: GOVERNORS, createEngine: createEngine,
+    /* Job B additions (1.1.0) */
+    LOCK_CONSTRAINTS: LOCK_CONSTRAINTS, OWNER_PERSONAS: OWNER_PERSONAS,
+    PRECEDENCE: PRECEDENCE, nextTicketId: nextTicketId,
+    formatMissive: formatMissive, formatEnvelope: formatEnvelope,
+    version: VERSION
+  };
+  global.CEVO_DISCOURSE = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================================
+   ©€vO 15⁹ Council Discourse — Fürst Worm in-game panel (build #3)
+   ----------------------------------------------------------------------------
+   Additive upgrade, injected before </body> into a COPY of the playable
+   (playtest/live-repo-edition-discourse.html). The existing game file and
+   game logic are untouched: this panel only READS the game's DOM
+   (#ledgerEntries event log, #phaseText, #turnTeamBadge, #volatilityText,
+   #matchOverlay) via MutationObserver and reacts. It never writes to game
+   state, never calls game functions, and makes zero network calls.
+
+   Shoestring tie: engine is the shared module from build #2
+   (cevo-15-9-discourse, window.CEVO_DISCOURSE v1.1.0-15⁹), staged beside
+   this file as discourse-engine.js and inlined into the upgraded page.
+   Persona roles are on record; reaction lines below are this build's
+   writing in each persona's established voice, labeled as such.
+   ========================================================================== */
+(function () {
+  "use strict";
+  if (!window.CEVO_DISCOURSE) return;
+  var D = window.CEVO_DISCOURSE;
+  var engine = D.createEngine();
+
+  var MATCH_TOPICS = [
+    "the shot that just changed this match",
+    "whether the duck's market shock is fair play or Quorum economics",
+    "burrowing through the map art versus standing on it",
+    "the observer director's camera choices",
+    "wind, volatility, and who really controls a turn",
+    "retreat timing: cowardice, craft, or 15⁹ logic",
+    "the Bore Grinder as an argument-ender",
+    "what the council owes the worms on the field"
+  ];
+
+  /* Match-event reactions: keyed by the game's own ledger tags.
+     Lines are this build's writing; {msg} is the game's ledger text. */
+  var REACTIONS = {
+    IMPACT_DMG: ["Marcus", "Impact logged. The terrain remembers what the scoreboard forgets."],
+    HAZARD_ELIM: ["B'Asterid", "The hazard collects its due. Nobody outruns the ledger."],
+    THUNDER_JAH: ["Lawanda", "THUNDER JAH, baby! That's not weather, that's punctuation!"],
+    CORNY_RELIEF: ["Marvin", "Corny Relief. Wider blast, narrower argument. Noted."],
+    BORE_GRINDER: ["Zeke", "Bore Grinder through bedrock — that's a thesis with a drill bit."],
+    BORE: ["Zeke", "Boring through. Slow way in, honest way through."],
+    KNOSSOS_WARP: ["Marcus", "Knossos warp. The maze just rewrote its own directions."],
+    MIRACLE_SCATTER: ["Harper", "Miracle Scatter! Grace, distributed at random, like it should be."],
+    SELF_SABOTAGE: ["Fire Marshal Bill", "Self-sabotage! Let me show ya something — that's how matches burn down!"],
+    CONFUSED: ["Wilson", "…"],
+    CHAMPION: ["B'Asterid", "The Champion speaks. The council will hear the record."],
+    OBSERVER: ["Marcus", "Observer beat. Entertaining to him, educational to us."],
+    RETREAT: ["Marvin", "Retreat on the clock. Craft, not cowardice — check the timing."],
+    TELEPORT: ["Harper", "Teleport! Now you see the worm, now the argument moved."],
+    JUMP: ["Lawanda", "Up and over! Style points are still points, honey."],
+    HUNT: ["Zeke", "The hunt is on. Somebody's about to learn geography."],
+    TACTIC: ["Marcus", "Tactic declared. The council tracks intent, not just impact."],
+    GAMBLE: ["Fire Marshal Bill", "A gamble! Let me show ya how that usually ends!"],
+    FIELD_MEDIC: ["Harper", "Field medic work. Keeping the story alive, literally."],
+    MALLET_STRIKE: ["Lawanda", "Mallet strike! Period. End of sentence."],
+    RAIL_LANCE: ["B'Asterid", "Rail lance. Precision is its own kind of mercy."],
+    PAYLOAD_LOST: ["Marvin", "Payload lost. The ledger keeps what the field drops."],
+    SLOW_SMOKE: ["Wilson", "…"],
+    WIND_HOLD: ["Zeke", "Wind hold. Even the air gets a vote out here."],
+    MANIFEST_OK: ["Marcus", "Fourteen maps on the wire. The archive is open; let the council sit."]
+  };
+
+  /* ------------------------------------------------------------ styles --- */
+  var css = document.createElement("style");
+  css.textContent = [
+    "#cevoDiscBtn{position:fixed;right:14px;bottom:14px;z-index:9998;background:linear-gradient(135deg,#f5c542,#b8860b);color:#141005;border:2px solid #ffe9a8;border-radius:999px;padding:10px 16px;font:800 13px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.55)}",
+    "#cevoDiscBtn:hover{filter:brightness(1.08)}",
+    "#cevoDiscPanel{position:fixed;right:14px;bottom:64px;z-index:9999;width:min(430px,calc(100vw - 28px));max-height:min(78vh,720px);overflow-y:auto;background:#0b0d13f2;color:#e8e4d8;border:2px solid #f5c542;border-radius:16px;padding:14px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.7);display:none}",
+    "#cevoDiscPanel.open{display:block}",
+    "#cevoDiscPanel h3{margin:0 0 2px;color:#f5c542;font-size:15px;letter-spacing:.04em}",
+    "#cevoDiscPanel .sub{color:#9a958a;font-size:11px;margin-bottom:10px}",
+    "#cevoDiscPanel input[type=text]{width:100%;box-sizing:border-box;background:#14161f;color:#fff;border:1px solid #3a3f52;border-radius:8px;padding:8px;margin:4px 0}",
+    "#cevoDiscPanel select{background:#14161f;color:#fff;border:1px solid #3a3f52;border-radius:8px;padding:6px}",
+    "#cevoDiscPanel button{background:#1c1f2b;color:#f5c542;border:1px solid #f5c54266;border-radius:999px;padding:6px 12px;margin:3px 3px 3px 0;cursor:pointer;font:700 12px system-ui,sans-serif}",
+    "#cevoDiscPanel button:hover{background:#f5c542;color:#141005}",
+    "#cevoDiscPanel button.primary{background:#f5c542;color:#141005}",
+    "#cevoDiscFeed{margin:10px 0;display:flex;flex-direction:column;gap:8px}",
+    ".cevo-turn{background:#14161f;border-left:4px solid #f5c542;border-radius:8px;padding:8px 10px}",
+    ".cevo-turn .who{font-weight:800;font-size:12px}",
+    ".cevo-turn .move{color:#9a958a;font-size:10px;text-transform:uppercase;letter-spacing:.08em}",
+    ".cevo-stage{color:#9a958a;font-style:italic;text-align:center;font-size:12px}",
+    ".cevo-react{background:#1a1408;border:1px dashed #f5c54288;border-radius:8px;padding:7px 10px;font-size:12px}",
+    ".cevo-react .who{color:#f5c542;font-weight:800}",
+    "#cevoDiscPanel .meters{display:flex;gap:12px;color:#9a958a;font-size:11px;flex-wrap:wrap}",
+    "#cevoDiscPanel .gates{color:#7dd3fc;font-size:11px;margin-top:6px;white-space:pre-wrap}",
+    "#cevoDiscPanel label.tgl{font-size:11px;color:#c9c4b8;margin-right:10px;cursor:pointer}",
+    "#cevoTickets{margin:6px 0;font-size:12px}",
+    "#cevoTickets label{display:block;padding:2px 0;cursor:pointer}",
+    "#cevoOfflineNote{display:none;background:#2a1a05;border:1px solid #f5c542;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px;color:#ffe9a8}"
+  ].join("\n");
+  document.head.appendChild(css);
+
+  /* -------------------------------------------------------------- DOM ---- */
+  var btn = document.createElement("button");
+  btn.id = "cevoDiscBtn";
+  btn.type = "button";
+  btn.textContent = "§ Council Discourse";
+  document.body.appendChild(btn);
+
+  var panel = document.createElement("div");
+  panel.id = "cevoDiscPanel";
+  panel.innerHTML =
+    '<h3>§ PersonAi Council Discourse</h3>' +
+    '<div class="sub">©€vO 15⁹ · governors: ' + D.GOVERNORS.join(" · ") +
+    ' · engine v' + D.version + ' · additive panel, game logic untouched</div>' +
+    '<div id="cevoOfflineNote"></div>' +
+    '<input type="text" id="cevoTopic" placeholder="Topic for the council…" />' +
+    '<div><button type="button" class="primary" id="cevoRun">Run round</button>' +
+    '<button type="button" id="cevoMatchTopic">Match topic</button>' +
+    '<select id="cevoVariant"></select></div>' +
+    '<div style="margin-top:6px">' +
+    '<label class="tgl"><input type="checkbox" id="cevoReact" checked /> React to match events</label>' +
+    '<label class="tgl"><input type="checkbox" id="cevoSpeak" /> Speak turns</label>' +
+    '<label class="tgl"><input type="checkbox" id="cevoAdult" /> Adult Language Narrations</label></div>' +
+    '<div id="cevoDiscFeed"></div>' +
+    '<div id="cevoElicitations"></div>' +
+    '<div class="meters" id="cevoMeters"></div>' +
+    '<div class="gates" id="cevoGates"></div>' +
+    '<h3 style="margin-top:14px;font-size:13px">Ticket ledger · multi-select</h3>' +
+    '<div id="cevoTickets"></div>' +
+    '<div><button type="button" id="cevoSelAll">Select all</button>' +
+    '<button type="button" id="cevoRunAll">Run all</button>' +
+    '<button type="button" id="cevoParkAll">Park all</button>' +
+    '<button type="button" id="cevoSavePacket">Save packet</button>' +
+    '<button type="button" id="cevoExport">Export telemetry ledger</button></div>' +
+    '<div class="sub" id="cevoStatus" style="margin-top:8px"></div>';
+  document.body.appendChild(panel);
+
+  function $(id) { return document.getElementById(id); }
+  var feed = $("cevoDiscFeed"), elicBox = $("cevoElicitations"),
+      meters = $("cevoMeters"), gatesBox = $("cevoGates"),
+      status = $("cevoStatus"), topicInput = $("cevoTopic");
+
+  var variantSel = $("cevoVariant");
+  D.EL05_VARIANTS.forEach(function (v) {
+    var o = document.createElement("option");
+    o.value = v.id; o.textContent = v.name || v.label || v.id;
+    variantSel.appendChild(o);
+  });
+  variantSel.addEventListener("change", function () { engine.setVariant(variantSel.value); });
+  $("cevoAdult").addEventListener("change", function (e) { engine.setAdultNarration(e.target.checked); });
+
+  btn.addEventListener("click", function () { panel.classList.toggle("open"); });
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function speak(text, pitch, rate) {
+    if (!$("cevoSpeak").checked || !window.speechSynthesis) return;
+    var u = new SpeechSynthesisUtterance(text);
+    u.pitch = pitch || 1; u.rate = rate || 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  function renderRound(r) {
+    feed.innerHTML = "";
+    r.turns.forEach(function (t) {
+      var div = document.createElement("div");
+      if (t.kind === "turn") {
+        div.className = "cevo-turn";
+        div.style.borderLeftColor = t.color;
+        div.innerHTML = '<div class="who" style="color:' + esc(t.color) + '">' +
+          esc(t.name) + ' <span class="move">' + esc(t.moveLabel) + " · " + esc(t.role) +
+          "</span></div><div>" + esc(t.text) + "</div>";
+        speak(t.name + ". " + t.text, t.pitch, t.rate);
+      } else {
+        div.className = "cevo-stage";
+        div.textContent = t.text;
+      }
+      feed.appendChild(div);
+    });
+    meters.textContent = "Round " + r.round + " · freshness " + r.freshness +
+      " · momentum " + r.momentum + " · Gate-3 drift " + r.drift +
+      " · " + r.staging + " · " + r.register;
+    gatesBox.textContent = r.gates.map(function (g) {
+      var gate = D.GATES[g.gate - 1];
+      return "Gate " + g.gate + " " + (gate ? gate.name : "") + " — " + g.detail;
+    }).join("\n");
+    renderElicitations(r.elicitations);
+  }
+
+  function renderElicitations(list) {
+    elicBox.innerHTML = "";
+    list.forEach(function (e) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = e.label;
+      b.addEventListener("click", function () {
+        renderRound(engine.runRound(topicInput.value || null, e.steer));
+      });
+      elicBox.appendChild(b);
+    });
+    var more = document.createElement("button");
+    more.type = "button"; more.textContent = "＋ Stack three more";
+    more.addEventListener("click", function () {
+      engine.moreElicitations().forEach(function (e) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = e.label;
+        b.addEventListener("click", function () {
+          renderRound(engine.runRound(topicInput.value || null, e.steer));
+        });
+        elicBox.insertBefore(b, more);
+      });
+    });
+    elicBox.appendChild(more);
+  }
+
+  $("cevoRun").addEventListener("click", function () {
+    renderRound(engine.runRound(topicInput.value || MATCH_TOPICS[0]));
+  });
+  $("cevoMatchTopic").addEventListener("click", function () {
+    topicInput.value = MATCH_TOPICS[Math.floor(Math.random() * MATCH_TOPICS.length)];
+    renderRound(engine.runRound(topicInput.value));
+  });
+
+  /* ------------------------------------------------------- tickets ------- */
+  var ticketBox = $("cevoTickets");
+  D.TICKETS.forEach(function (t) {
+    var lab = document.createElement("label");
+    lab.innerHTML = '<input type="checkbox" class="cevoTicket" value="' + esc(t.id) +
+      '" /> <strong>' + esc(t.id) + "</strong> " + esc(t.title) +
+      ' <span style="color:#9a958a">[' + esc(t.status) + "]</span>";
+    ticketBox.appendChild(lab);
+  });
+  function selectedTickets() {
+    return Array.prototype.slice.call(ticketBox.querySelectorAll(".cevoTicket:checked"))
+      .map(function (c) { return c.value; });
+  }
+  $("cevoSelAll").addEventListener("click", function () {
+    ticketBox.querySelectorAll(".cevoTicket").forEach(function (c) { c.checked = true; });
+    status.textContent = "All tickets selected.";
+  });
+  $("cevoRunAll").addEventListener("click", function () {
+    var ids = selectedTickets();
+    if (!ids.length) { status.textContent = "Select tickets first."; return; }
+    var titles = D.TICKETS.filter(function (t) { return ids.indexOf(t.id) >= 0; })
+      .map(function (t) { return t.id + " " + t.title; }).join("; ");
+    topicInput.value = "the open tickets: " + titles;
+    renderRound(engine.runRound(topicInput.value));
+    status.textContent = "Ran discourse on " + ids.join(", ") + ".";
+  });
+  $("cevoParkAll").addEventListener("click", function () {
+    var ids = selectedTickets();
+    if (!ids.length) { status.textContent = "Select tickets first."; return; }
+    ids.forEach(function (id) { engine.park(id); });
+    status.textContent = "Parked " + ids.join(", ") + " — stamped Gate 5 in the telemetry ledger.";
+  });
+  $("cevoSavePacket").addEventListener("click", function () {
+    var ids = selectedTickets();
+    if (!ids.length) { status.textContent = "Select tickets first."; return; }
+    var packet = engine.savePacket(ids);
+    download("cevo-discourse-packet.json", JSON.stringify(packet, null, 2));
+    status.textContent = "Packet saved for " + ids.join(", ") + ".";
+  });
+  $("cevoExport").addEventListener("click", function () {
+    download("cevo-telemetry-ledger.json", JSON.stringify(engine.exportLedger(), null, 2));
+    status.textContent = "Telemetry ledger exported (" + engine.state.ledger.length + " entries).";
+  });
+  function download(name, text) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  /* ------------------------------------------- match-event reactions ----- */
+  /* Read-only DOM observation. The game is never written to. */
+  var lastReact = 0;
+  function react(tag, msg) {
+    if (!$("cevoReact").checked) return;
+    var r = REACTIONS[tag];
+    if (!r) return;
+    var now = Date.now();
+    if (now - lastReact < 4000) return;
+    lastReact = now;
+    var div = document.createElement("div");
+    div.className = "cevo-react";
+    div.innerHTML = '<span class="who">' + esc(r[0]) + "</span> — " + esc(r[1]) +
+      (msg ? ' <span style="color:#9a958a">[' + esc(tag) + ": " + esc(msg) + "]</span>" : "");
+    feed.appendChild(div);
+    while (feed.children.length > 30) feed.removeChild(feed.firstChild);
+    speak(r[0] + ". " + r[1], 1, 1);
+    if (!panel.classList.contains("open")) {
+      btn.textContent = "§ Council Discourse •";
+      setTimeout(function () { btn.textContent = "§ Council Discourse"; }, 4000);
+    }
+  }
+
+  var ledgerEl = document.getElementById("ledgerEntries");
+  if (ledgerEl && window.MutationObserver) {
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        m.addedNodes.forEach(function (node) {
+          if (node.nodeType !== 1) return;
+          var text = (node.textContent || "").trim();
+          var match = text.match(/\[?([A-Z][A-Z_]{2,})\]?/);
+          if (match) react(match[1], text.slice(0, 110));
+        });
+      });
+    }).observe(ledgerEl, { childList: true });
+  }
+
+  /* Match end: seed a topic, one reaction. */
+  var overlay = document.getElementById("matchOverlay");
+  if (overlay && window.MutationObserver) {
+    new MutationObserver(function () {
+      if (!overlay.classList.contains("hidden")) {
+        var title = document.getElementById("matchWinnerTitle");
+        topicInput.value = "the result: " + (title ? title.textContent.trim() : "match over");
+        react("CHAMPION", topicInput.value);
+      }
+    }).observe(overlay, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  /* Offline notice hook: the offline edition sets window.CEVO_OFFLINE_NOTE. */
+  if (window.CEVO_OFFLINE_NOTE) {
+    var note = $("cevoOfflineNote");
+    note.textContent = window.CEVO_OFFLINE_NOTE;
+    note.style.display = "block";
+  }
+
+  status.textContent = "Council seated. Run a round, or play — the council reacts to match events.";
+})();
+
+</script>
+</body>
+</html>
